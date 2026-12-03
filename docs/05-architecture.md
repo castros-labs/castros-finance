@@ -1,0 +1,161 @@
+# App architecture — castros-finance (Flutter)
+
+> Container-level view: [castros-hub C4 L2](https://github.com/castros-labs/castros-hub/blob/main/docs/02-architecture/c4-containers.md). This document is the **component view of the Android app**. The Hub Finance module mirrors the same domain layer in TypeScript.
+
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph presentation["presentation (Flutter widgets)"]
+    UI["Screens · widgets · go_router"]
+    CTRL["Riverpod controllers / notifiers"]
+  end
+  subgraph application["application (use cases)"]
+    UC["AddTransaction · EditTransaction · DeleteTransaction<br/>ConfirmPending · ConfirmBridgeEvent · RecordTrade<br/>MarkDeadlineDone · CloseStatements · TakeNetWorthSnapshot"]
+  end
+  subgraph domain["domain (pure Dart — no Flutter, no Firebase)"]
+    D1["Money · LisbonDate · AccountingMonth"]
+    D2["CategorizationEngine · RoundUp · StatementAllocator"]
+    D3["Holdings · Challenge · Allocation · NetWorth · WarrantyStatus"]
+    D4["EffectsCalculator (effects matrix)"]
+  end
+  subgraph data["data / infrastructure"]
+    LW["LedgerWriter (batch builder)"]
+    REPO["Firestore repositories + mappers (generated contracts)"]
+    DRV["DriveUploader + UploadQueue (Drift + WorkManager)"]
+    NOTIF["AlertScheduler (flutter_local_notifications)"]
+    SEC["BiometricGate · SecureWindow (FLAG_SECURE)"]
+  end
+  UI --> CTRL --> UC
+  UC --> domain
+  UC --> LW & REPO & DRV & NOTIF
+  LW --> D4
+  REPO --> FS[("Firestore offline cache")]
+  DRV --> GD[("Google Drive")]
+```
+
+**Dependency rule:** `presentation → application → domain`; `data` implements the interfaces declared in `application`. `domain` imports nothing from Flutter or Firebase, so it can be tested with plain `dart test` against the shared vectors.
+
+## Source layout
+
+```
+lib/
+├── main_dev.dart · main_prod.dart        # flavors (dart-define-from-file)
+├── app/                                  # bootstrap, router, theme (light/dark/system), l10n pt-PT
+├── core/
+│   ├── auth/                             # Google sign-in + owner claim gate
+│   ├── security/                         # BiometricGate (local_auth), SecureWindow (FLAG_SECURE)
+│   ├── firebase/                         # init, emulators, offline persistence
+│   ├── drive/                            # DriveUploader, folder resolver, sha256 dedupe
+│   ├── queue/                            # Drift tables + WorkManager worker
+│   ├── notifications/                    # AlertScheduler, schedule mirror
+│   └── telemetry/                        # Crashlytics wrapper (no PII)
+├── contracts/                            # GENERATED from castros-hub/contracts — do not edit
+├── domain/                               # pure Dart
+│   ├── shared/                           # Money (int cents), Micros, LisbonDate, YearMonth
+│   ├── ledger/                           # EffectsCalculator, AccountingMonth, StatementAllocator
+│   ├── categorization/
+│   ├── roundup/
+│   ├── investments/                      # Holdings, managed plans, CA schedule
+│   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
+├── application/                          # use cases + repository interfaces
+├── data/                                 # Firestore repositories, LedgerWriter
+└── features/                             # one folder per screen group (see 06-screens.md)
+    ├── home/ · quick_add/ · transactions/ · accounts/ · cards/ · rules/
+    ├── investments/ · savings/ · challenge/ · allocation/
+    ├── warranties/ · vehicles/ · third_parties/ · bridge_inbox/
+    └── settings/ · onboarding/
+test/
+├── domain/vectors_test.dart              # loads castros-hub/contracts/test-vectors/finance-*.json
+├── domain/…                              # unit tests (coverage ≥ 80%)
+├── features/…                            # widget tests (quick add ≤ 3 taps, forms)
+└── goldens/                              # main screens, light + dark
+```
+
+`import_lint` rules: `domain/**` may not import `package:flutter`, `cloud_firestore` or `features/**`. `features/x` may not import `features/y` internals (shared widgets live in `app/widgets`).
+
+## Ledger writer
+
+Every money-affecting write goes through **one** component that turns a domain operation into a Firestore `WriteBatch`. Nothing else writes transactions, balances, summaries or statements.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant UC as AddTransaction (use case)
+  participant EC as EffectsCalculator (domain)
+  participant AM as AccountingMonth (domain)
+  participant SA as StatementAllocator (domain)
+  participant LW as LedgerWriter
+  participant FS as Firestore (local cache)
+
+  UC->>AM: accountingMonth(date, card?)
+  AM-->>UC: "2026-02", statementId "cartaoB_2026-02"
+  UC->>EC: effects(tx, categoryKind, roundUp, share)
+  EC-->>UC: deltas {accounts, summary, statement, entityStats, thirdParty, portfolio}
+  opt Transfer to a credit card
+    UC->>SA: allocate(amount, cachedStatements)
+    SA-->>UC: paid deltas per statement + status changes
+  end
+  UC->>LW: commit(tx, deltas)
+  LW->>LW: batch.set(tx) + batch.update(... FieldValue.increment(delta) ...)
+  LW->>FS: batch.commit() (returns immediately offline)
+  FS-->>UC: local snapshot updated → UI refreshes
+  Note over FS: Synced to the server when online. Increments merge safely across devices.
+```
+
+| Operation | Batch content |
+|---|---|
+| add | `set(tx)` + `apply(+1)` |
+| edit | `update(tx)` + `apply(old, −1)` + `apply(new, +1)` |
+| delete | `update(tx.deletedAt)` + `apply(old, −1)` + `set(audit entry)` |
+| confirm pending | `update(tx.status)` + `apply(+1)` (+ bridge event update) |
+
+The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
+
+## State management and data flow
+
+- **Riverpod** providers expose Firestore streams (`snapshots(includeMetadataChanges: true)`), so the UI can show "pendente de sincronização" via `hasPendingWrites`.
+- Lists use the **current month only** by default (`accountingMonth == M`), plus paging on scroll. This keeps reads low (RNF-02).
+- Rules, categories, accounts and payment methods are small collections loaded once and kept in memory.
+
+## Local storage (Drift)
+
+| Table | Purpose |
+|---|---|
+| `upload_queue` | Drive uploads (state machine in [castros-hub seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)) |
+| `alert_mirror` | Scheduled local notifications (id, kind, sourceId, fireAt) so diffs can be computed and the home screen can list upcoming alerts offline |
+| `app_prefs` | Last opened month, onboarding step, last background timestamp (biometric re-lock) |
+
+Firestore's own offline persistence holds all domain data. Drift holds only device-local state.
+
+## Security components
+
+| Component | Behaviour |
+|---|---|
+| `BiometricGate` | Shown at cold start and when resuming after > 2 min in background. `local_auth` with device-credential fallback. Blocks the router until it succeeds |
+| `SecureWindow` | `FLAG_SECURE` set in `MainActivity.onCreate` (always on in finance) |
+| `Telemetry` | Crashlytics: no custom keys with amounts, entity names or descriptions. Lint rule forbids interpolating `Transaction` fields into logs |
+| Sign-out | `FirebaseAuth.signOut` + `clearPersistence()` + wipe Drift tables |
+
+## Key packages
+
+| Concern | Package |
+|---|---|
+| State / routing | `flutter_riverpod`, `go_router` |
+| Firebase | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics` |
+| Google / Drive | `google_sign_in` (authorisation API for `drive.file`), `http` |
+| Local DB / background | `drift`, `workmanager` |
+| Notifications | `flutter_local_notifications`, `timezone` |
+| Security | `local_auth` |
+| Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256) |
+| Charts | `fl_chart` |
+| Models | Generated from JSON Schema (`quicktype` or `json_schema` → `freezed`/`json_serializable`), decided in R0 |
+
+## Testing pyramid
+
+| Level | What | Gate |
+|---|---|---|
+| Unit (domain) | All rules + **shared vectors** (`finance-*.json`) | ≥ 80% coverage, required |
+| Widget | Quick add (≤ 3 taps), forms validation, pending confirm | Required |
+| Golden | Início, Movimentos, Património (light/dark) | Required on main screens |
+| Integration | Emulator: add/edit/delete keeps balances and summaries consistent; Hub vs app parity | Nightly / pre-release |

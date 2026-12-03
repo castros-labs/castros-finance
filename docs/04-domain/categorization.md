@@ -1,0 +1,121 @@
+# Auto-categorisation algorithm
+
+> Requirements: RF-FIN-21…27 · Gherkin: CAT-01…14 · Vectors: `finance-categorization.json` (17 cases). The engine is a **pure function** implemented in Dart (`lib/domain/categorization/`) and TypeScript (`src/domain/finance/categorization/`). Both run the same vectors.
+
+## Signature
+
+```
+categorize(tx, rules, entityStats, categoryKinds) -> { categoryId | null, source }
+source ∈ { ruleCompound, ruleEntity, history, manual, uncategorized }
+```
+
+## Precedence
+
+| Level | Rule kind | Matches when | Result `source` | Applied |
+|---|---|---|---|---|
+| 0 | Neutral types | `type` ∈ {transfer, investment, settlement} | `manual` (system category) | Automatic |
+| 1a | `entityKeyword` | same entity **and** keyword found in description **and** (no type filter or same type) | `ruleCompound` | Automatic |
+| 1b | `globalKeyword` | keyword found in description (any entity) **and** type filter ok | `ruleCompound` | Automatic |
+| 2 | `entityType` | same entity **and** same transaction type | `ruleEntity` | Automatic |
+| 3 | History | entity's top category of the same kind has **≥ 2 uses** and **≥ 50%** of that entity's uses of that kind | `history` | **Suggestion** (highlighted, kept unless changed) |
+| 4 | — | nothing matched | `uncategorized` | "Por categorizar" |
+
+**Ties** inside a level: lower `priority` first, then the **longer keyword**, then `id` (deterministic).
+
+**Text normalisation** (description, keywords, entity names): Unicode NFD → strip diacritics → lower-case → collapse whitespace → trim. Matching is therefore **case-insensitive and accent-insensitive**. A keyword is a **prefix** that must **start at a word boundary**: `(^|[^a-z0-9]) + keyword`. Punctuation and hyphens count as boundaries.
+
+| Keyword | Text | Match |
+|---|---|---|
+| `gasol` | Gasóleo | ✔ (prefix) |
+| `gasoleo` | GASÓLEO aditivado | ✔ |
+| `gasóleo` | gasoleo | ✔ |
+| `gasol` | Megasolina | ✘ (middle of a word) |
+| `propina` | Propina (Janeiro) | ✔ |
+| `anual` | Assinatura-anual | ✔ (hyphen is a boundary) |
+| `wo` | Workshop | ✔. Keywords shorter than 3 letters trigger a warning in the UI |
+
+These cases are the `keywordMatch` section of `finance-categorization.json`.
+
+**Kinds:** for history, `expense` transactions consider categories of kind `expense` or `activity`; `income` considers `income` or `activity`.
+
+## Sequence — quick add with categorisation
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Owner
+  participant UI as Quick add sheet
+  participant C as CategorizationEngine (pure)
+  participant R as RulesCache (Riverpod, from Firestore cache)
+  participant LW as LedgerWriter
+  participant FS as Firestore (local cache → server)
+
+  O->>UI: 43,74 → entity "Hipermercado A" (recent)
+  UI->>R: rules (enabled), entityStats["hiperA"]
+  R-->>UI: cached lists (no network)
+  UI->>C: categorize({type: expense, entity: hiperA, description: ""})
+  C-->>UI: {supermarket, ruleEntity}
+  UI-->>O: Chip "Supermercado" (tap to change)
+  O->>UI: Edit description "Gasolina 95"
+  UI->>C: categorize(… description "Gasolina 95")
+  C-->>UI: {vehicles, ruleCompound}
+  UI-->>O: Chip "Veículos · regra"
+  O->>UI: Guardar
+  UI->>LW: save(tx with categoryId, categorySource)
+  LW->>FS: batch(tx, balances, summary, statement, entityStats.vehicles += 1, rule.hits += 1)
+  FS-->>UI: local write committed (pending sync)
+```
+
+## Activity — engine
+
+```mermaid
+flowchart TD
+  A([tx]) --> B{type is transfer,<br/>investment or settlement?}
+  B -- yes --> B1[System category:<br/>card transfer → Pagamento de Cartão<br/>transfer → Transferência<br/>investment → Investimento<br/>settlement → Acerto Terceiros] --> Z([result])
+  B -- no --> C[normalise description]
+  C --> D{"L1a: entityKeyword rules<br/>for this entity whose keyword<br/>matches at a word start?"}
+  D -- yes --> D1[best by priority, keyword length, id<br/>source = ruleCompound] --> Z
+  D -- no --> E{"L1b: globalKeyword rules<br/>matching (type filter ok)?"}
+  E -- yes --> E1[best → ruleCompound] --> Z
+  E -- no --> F{"L2: entityType rule<br/>(entity, type)?"}
+  F -- yes --> F1[best → ruleEntity] --> Z
+  F -- no --> G{"L3: top history category<br/>≥ 2 uses and ≥ 50%?"}
+  G -- yes --> G1[category → history<br/>UI shows 'Sugerido pelo histórico'] --> Z
+  G -- no --> H[null → uncategorized] --> Z
+```
+
+## Learning from corrections
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor O as Owner
+  participant UI as Transaction detail
+  participant LW as LedgerWriter
+  participant FS as Firestore
+
+  O->>UI: Change category Supermercado → Habitação & Casa
+  UI-->>O: Sheet "Guardar como regra?"<br/>• Sempre para Hipermercado A<br/>• Quando a descrição tiver "gas" (editable)<br/>• Só desta vez
+  O->>UI: "Quando a descrição tiver" → "garrafa"
+  UI->>LW: update(tx, categoryId: home, categorySource: manual)
+  LW->>FS: batch: tx · summaries byCategory (−old, +new) · entityStats (−1 supermarket, +1 home)
+  UI->>FS: add categoryRules {kind: entityKeyword, entity: hiperA, keyword: "garrafa", category: home, priority: 10, source: learned}
+```
+
+- Suggested keyword: the first word with ≥ 3 letters in the normalised description that is not part of the entity name. The owner can edit it.
+- "Sempre para {entidade}" creates or updates the `entityType` rule for (entity, type).
+- The engine **never re-categorises existing transactions** by itself. Only the Hub's "Aplicar aos por categorizar" (RF-FIN-26) touches old data, and it is logged in `audit/`.
+
+## Rule management (Hub)
+
+| Feature | Behaviour |
+|---|---|
+| List | Filter by kind, entity, category, enabled. Shows `hits` and `lastHitAt` |
+| Priority | Drag-and-drop within each level (rewrites `priority` in steps of 10) |
+| Test | Runs the engine **in memory** over the last 200 transactions with the edited rule set and lists "antes → depois". No writes |
+| Apply to uncategorised | Batch over `categorySource == uncategorized` only, updating summaries |
+| Conflicts | Warns when two enabled rules of the same level match the same sample transaction with different categories |
+
+## Starter rules
+
+[Seed data](../07-seed-data.md#starter-rules-optional) offers optional starter rules (supermarkets, fuel, education…). The owner can import or skip them in onboarding.

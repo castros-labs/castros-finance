@@ -1,0 +1,92 @@
+# Screens — app and Hub Finance module
+
+> UI language PT-PT, formats `1 234,56 €` and `dd/MM/yyyy`, light/dark/system theme. Finance accent colour: **emerald** (Hub module switcher).
+
+## App navigation (Android)
+
+```mermaid
+flowchart TB
+  L[Biometric lock] --> HOME
+  subgraph nav["Bottom navigation"]
+    HOME["Início"]
+    MOV["Movimentos"]
+    PAT["Património"]
+    MORE["Mais"]
+  end
+  FAB(("＋ Registo rápido")) --> QA["Quick add sheet"]
+  HOME --> FAB
+  MOV --> FAB
+  HOME --> PEND["Pendentes<br/>recorrentes · ponte · extratos"]
+  HOME --> ALERTS["Próximos alertas"]
+  MOV --> TXD["Detalhe do movimento<br/>editar · categoria · regra"]
+  MOV --> FILT["Filtros: mês · conta · categoria · terceiro"]
+  PAT --> NW["Património líquido"]
+  PAT --> INV["Investimentos<br/>carteiras · trades · posições"]
+  PAT --> SAV["Poupança<br/>CA (lotes) · PPR"]
+  PAT --> CH["Desafio"]
+  PAT --> CALC["Calculadora"]
+  MORE --> ACC["Contas e cartões<br/>extratos · plafond"]
+  MORE --> WAR["Garantias"]
+  MORE --> VEH["Veículos"]
+  MORE --> TP["Terceiros"]
+  MORE --> RUL["Regras (edição rápida)"]
+  MORE --> SET["Definições<br/>métodos · categorias · buffers · alertas · ponte · segurança"]
+```
+
+## Quick add (≤ 3 taps)
+
+| Step | Interaction | Defaults |
+|---|---|---|
+| 1 | Tap **＋**. The numeric keypad has focus; type the amount | Type `Despesa` (switch to Receita / Transferência at the top) |
+| 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine; payment method = default; date = today |
+| 3 | Tap **Guardar** | — |
+| optional | "Mais detalhes": description, date, method, "Por conta de" (third party + split), "Tem garantia", "Sem Round Up", notes | — |
+
+Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer**, plus a "sincronização pendente" dot while offline.
+
+## Screen inventory (app)
+
+| Screen | Main content | Requirements |
+|---|---|---|
+| Início ("Hoje") | **Atenção** first (pending items, alerts in the next 7 days), quick add, balances carousel, month card vs. the same day last month, investment of the week; cards can be hidden/reordered except Atenção | RF-FIN-38, 76 |
+| Movimentos | Month list grouped by day, totals, search, filters; badge for history suggestions and uncategorised | RF-FIN-12…20 |
+| Detalhe do movimento | All fields, category change → "Guardar como regra?" | RF-FIN-19, 24 |
+| Pendentes | Recurring and bridge items, 1-tap confirm with edit, skip | RF-FIN-18, 72 |
+| Contas e cartões | Balances, card statements (open/closed/paid, due), available limit, "Pagar cartão" | RF-FIN-28…34 |
+| Investimentos | Portfolios, positions (qty, average cost, value, gain), trades, managed plans "Atualizar valor" | RF-FIN-45…51 |
+| Poupança | CA lots (capital vs interest, next capitalisation), PPR (invested vs value), Familiar A / Familiar B checklists | RF-FIN-52…57 |
+| Desafio | 12 months with target, done, accumulated, value, P/L | RF-FIN-58…60 |
+| Calculadora | Accounts vs buffers, commitments, available / deficit | RF-FIN-61…62 |
+| Garantias | List by status (Falta pouco first), detail with invoice | RF-FIN-63…66 |
+| Veículos | Vehicles with countdown chips, "Marcar como feito" | RF-FIN-67…70 |
+| Terceiros | Balances, history, "Registar acerto" | RF-FIN-15…17 |
+| Regras | Search, enable/disable, create from transaction | RF-FIN-27 |
+| Definições | Payment methods (Round Up), categories, buffers, alerts, funding-key map, net worth goals, security | RF-FIN-05, 07, 08, 73 |
+| Configuração inicial | Wizard (accounts → cards → methods → categories → buffers → [R4] positions…) | RF-FIN-01…08 |
+
+## Hub — Finance module
+
+```mermaid
+flowchart LR
+  D["Dashboard"] --- M["Movimentos<br/>(table, bulk edit, CSV export)"]
+  D --- C["Contas & Cartões<br/>(statements)"]
+  D --- R["Regras<br/>(full management, Testar, Aplicar)"]
+  D --- I["Investimentos"]
+  D --- P["Poupança (CA, PPR)"]
+  D --- DC["Desafio & Calculadora"]
+  D --- G["Garantias"]
+  D --- V["Veículos"]
+  D --- T["Terceiros"]
+  D --- B["Ponte<br/>(multi-select confirm)"]
+  D --- S["Definições & Configuração inicial"]
+```
+
+| Page | Hub-only capabilities (beyond the app) |
+|---|---|
+| Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), drill-down with filters kept in the URL |
+| Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter |
+| Regras | Full CRUD, drag priority, **Testar** on the last 200, **Aplicar aos por categorizar** |
+| Ponte | Multi-select confirm, funding-key mapping inline |
+| Garantias | Drag-and-drop invoice upload (through the PWA queue) |
+
+Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos.

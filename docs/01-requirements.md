@@ -1,0 +1,337 @@
+# Requisitos — castros-finance (`US-FIN` / `RF-FIN`)
+
+> Âmbito: a app Android **castros-finance** e o **módulo Finance do Castro's Hub**. Um requisito sem indicação aplica-se aos dois. Os RNF globais (`RNF-01…32`) e os requisitos transversais (`RF-HUB`) estão no [castros-hub](https://github.com/castros-labs/castros-hub/tree/main/docs/01-requirements).
+>
+> **Prioridade:** `M` Must · `S` Should · `C` Could. **Release:** ver o [roadmap](https://github.com/castros-labs/castros-hub/blob/main/docs/07-roadmap.md). As regras de negócio detalhadas estão em [04-domain](04-domain/).
+
+## Resumo por épico
+
+| Épico | US | RF | Release |
+|---|---|---|---|
+| E1 — Configuração inicial e contas | US-FIN-01…03 | RF-FIN-01…08 | R1 (posições: R4) |
+| E2 — Registo de movimentos | US-FIN-04…08 | RF-FIN-09…20 | R1 |
+| E3 — Categorização automática | US-FIN-09…11 | RF-FIN-21…27 | R1 |
+| E4 — Cartões de crédito | US-FIN-12…14 | RF-FIN-28…34 | R1 |
+| E5 — Round Up | US-FIN-15 | RF-FIN-35…37 | R1 |
+| E6 — Resumos, dashboards e património | US-FIN-16…18 | RF-FIN-38…44, 76 | R1 (património: R4) |
+| E7 — Investimentos | US-FIN-19…21 | RF-FIN-45…51 | R4 |
+| E8 — Certificados de Aforro e PPR | US-FIN-22…23 | RF-FIN-52…57 | R4 |
+| E9 — Desafio e Calculadora de Alocação | US-FIN-24…25 | RF-FIN-58…62 | R4 |
+| E10 — Garantias | US-FIN-26 | RF-FIN-63…66 | R4 |
+| E11 — Veículos e alertas | US-FIN-27…28 | RF-FIN-67…71 | R4 |
+| E12 — Ponte com a Castro's Tech (consumidor) | US-FIN-29 | RF-FIN-72…73 | R2 |
+| E13 — Segurança da app | US-FIN-30 | RF-FIN-74…75 | R0/R1 |
+
+---
+
+## E1 — Configuração inicial e contas
+
+### US-FIN-01 — Configurar as minhas contas com saldos de abertura · `M` · R1
+
+**Como** dono, **quero** criar as minhas contas com o saldo atual **para** começar do zero sem migrar o histórico do Excel.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-01** | **Assistente de configuração inicial** (app e Hub), por passos: contas → cartões → métodos de pagamento → categorias → buffers → (R4) posições, CA, PPR, Desafio, veículos e garantias ativas. Cada passo pode ser saltado e retomado mais tarde. | • O progresso é guardado (`finance/main.onboardingCompletedAt` só no fim).<br>• A app funciona com o assistente incompleto. |
+| **RF-FIN-02** | **Tipos de conta**: `cash` (Numerário), `checking` (Conta à ordem / Multibanco / Banco A), `broker` (corretoras: saldo em dinheiro), `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard`. Campos: nome, instituição, cor, ordem, `includeInNetWorth`. | • Os tipos determinam o grupo no património (ver [net worth](04-domain/net-worth-and-dashboards.md)). |
+| **RF-FIN-03** | **Saldo e data de abertura** por conta. Não é possível registar movimentos com data anterior à data de abertura da conta. | • O saldo inicial é igual a `openingBalanceCents`.<br>• Tentar uma data anterior mostra "Data anterior à abertura da conta". |
+| **RF-FIN-04** | Uma conta com movimentos **não pode ser apagada**, apenas **arquivada** (fica oculta nas listas de escolha e mantém o histórico). | • Arquivar uma conta com saldo diferente de zero pede confirmação. |
+
+### US-FIN-02 — Configurar os meus métodos de pagamento · `M` · R1
+
+**Como** dono, **quero** definir os métodos de pagamento e a conta que cada um debita **para** que o registo rápido e o Round Up funcionem sem pensar.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-05** | Métodos de pagamento com `kind` (`cash`, `debitCard`, `creditCard`, `mbway`, `transfer`, `directDebit`), conta associada e configuração de **Round Up** (ativo, passo, multiplicador, carteira de destino). Um método é o **pré-definido** no registo rápido. | • Os métodos de cartão de crédito só podem estar associados a contas `creditCard`.<br>• O Round Up só pode ser ativado em métodos de contas `broker` ou `checking`. |
+
+### US-FIN-03 — Registar posições e compromissos que já tenho · `M` · R1/R4
+
+**Como** dono, **quero** introduzir as posições atuais (ETFs, CA, PPR), as categorias e as preferências **para** ver o património correto desde o primeiro dia.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-06** | (R4) **Posições de abertura**: trades com `source: opening` (quantidade e preço médio à data), lotes de CA com saldo atual, planos PPR com capital investido e valor atual. **Não geram movimentos de dinheiro.** | • As posições de abertura não alteram saldos de contas nem resumos mensais. |
+| **RF-FIN-07** | **Categorias**: as 23 categorias iniciais ([seed](07-seed-data.md)) são criadas na configuração e podem ser renomeadas, reordenadas e arquivadas, e podem ser criadas novas. As categorias de sistema (neutras) não podem ser apagadas nem mudar de tipo. | • Arquivar uma categoria em uso mantém-na nas transações existentes. |
+| **RF-FIN-08** | **Definições**: buffers por conta (Calculadora), dias de alerta (garantias 30; veículos 30/15/7; contagem regressiva 90), dia do lembrete do cartão (16), dia do lembrete do PPR (28), objetivos anuais de património. | • Valores pré-definidos conforme o [seed](07-seed-data.md#default-settings). |
+
+## E2 — Registo de movimentos
+
+### US-FIN-04 — Registar uma despesa em segundos · `M` · R1
+
+**Como** dono, **quero** registar uma despesa em ≤ 3 toques **para** deixar de adiar o registo como fazia no Excel.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-09** | **Registo rápido** (botão flutuante na app; atalho `N` no Hub): teclado numérico com foco imediato → entidade (recentes + pesquisa) → **Guardar**. A categoria é sugerida automaticamente, o método é o pré-definido e a data é hoje. Os restantes campos (descrição, data, método, terceiro, garantia, notas) ficam num painel "Mais detalhes". | • Com uma entidade recente: valor + 1 toque na entidade + "Guardar" = **≤ 3 toques, < 10 s** (RNF-03).<br>• A categoria aparece antes de guardar e pode ser trocada com 1 toque. |
+| **RF-FIN-10** | Cada gravação é **um batch atómico** que funciona offline: transação + saldos + resumo mensal + extrato do cartão + estatísticas da entidade + saldo do terceiro + Round Up, tudo com `increment()`. Ver o [Ledger Writer](05-architecture.md#ledger-writer). | • Sem rede, o movimento aparece de imediato na lista e nos saldos.<br>• Depois de sincronizar, os saldos são iguais em todos os dispositivos. |
+| **RF-FIN-11** | **Entidades**: criadas automaticamente ao escrever um nome novo. Deduplicação por `normalizedName` (minúsculas, sem acentos, espaços normalizados). Possibilidade de fundir duas entidades. | • "Café Central" e "cafe  central" correspondem à mesma entidade.<br>• Fundir move as transações e soma as estatísticas de categoria. |
+
+### US-FIN-05 — Registar receitas, transferências, investimentos e levantamentos · `M` · R1
+
+**Como** dono, **quero** registar todos os tipos de movimento **para** que os saldos de todas as contas batam certo.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-12** | Tipos: `income`, `expense`, `transfer`, `investment`, `settlement`. Campos obrigatórios por tipo conforme a [matriz de efeitos](04-domain/transactions-and-third-parties.md#effects-matrix). | • O formulário só mostra os campos aplicáveis ao tipo. |
+| **RF-FIN-13** | **Transferência** de A para B (contas diferentes). Um **levantamento** é uma transferência de uma conta para o Numerário (atalho "Levantamento"). Um **pagamento ou adiantamento do cartão** é uma transferência para uma conta `creditCard` (atalho "Pagar cartão"). | • Uma transferência nunca entra em Rendimentos vs. Gastos.<br>• Um levantamento nunca gera Round Up. |
+| **RF-FIN-14** | Os efeitos de cada tipo em saldos e resumos seguem a [matriz de efeitos](04-domain/transactions-and-third-parties.md#effects-matrix) (as categorias de atividade, como Segunda Mão, ficam separadas). | • Testes unitários cobrem todas as linhas da matriz. |
+
+### US-FIN-06 — Acertos com terceiros · `M` · R1
+
+**Como** dono, **quero** marcar despesas pagas por mim em nome de outras pessoas (ex.: Familiar A) e registar os reembolsos **para** saber quanto me devem sem que isso conte como gasto meu.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-15** | Numa despesa ou receita, um campo opcional **"Por conta de"** (terceiro) com **partilha**: 100% (por defeito), 50/50 ou percentagem livre (1–100). A parte do terceiro (`shareCents`) é **neutra**: não conta como gasto meu e aumenta o saldo do terceiro. | • Uma despesa de 40,00 € 100% Familiar A: gastos do mês +0 €, Familiar A deve +40,00 €.<br>• Uma despesa de 40,00 € 50/50: gastos +20,00 €, Familiar A deve +20,00 €. |
+| **RF-FIN-16** | **Acerto** (`settlement`) com direção `in` (o terceiro paga-me ou adianta) ou `out` (eu pago-lhe). Movimenta a conta e o saldo do terceiro; é neutro nos relatórios. | • Um adiantamento do Familiar A de 300,00 € (`in`) deixa o saldo do Familiar A em −300,00 € (crédito a favor dele). |
+| **RF-FIN-17** | Lista de **terceiros** com saldo (positivo = devem-me; negativo = devo eu) e histórico das transações associadas. | • O saldo é igual à soma das partes e dos acertos (verificado por um teste de reconstrução). |
+
+### US-FIN-07 — Movimentos recorrentes como pendentes · `M` · R1
+
+**Como** dono, **quero** que o salário e as subscrições apareçam como pendentes no dia certo **para** os confirmar com 1 toque, ajustando o valor se for preciso.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-18** | **Modelos recorrentes** (mensais, dia 1–28). Ao abrir a app ou o Hub, são criadas transações `pending` para cada mês em falta até hoje. Uma transação pendente **não afeta** saldos nem resumos até ser confirmada. Ações: confirmar (com edição do valor e da data), saltar este mês, desativar o modelo. | • Abrir a app ao fim de 2 meses sem a abrir cria 2 pendentes, não mais.<br>• A geração é idempotente: ID determinístico `rec-{templateId}-{YYYY-MM}`. |
+
+### US-FIN-08 — Editar e eliminar sem estragar os saldos · `M` · R1
+
+**Como** dono, **quero** corrigir ou apagar um movimento **para** manter os saldos e os relatórios corretos.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-19** | **Editar** = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudança de mês de imputação, de conta ou de extrato). | • Mudar a data de 15 para 16 numa compra com cartão move o valor do extrato de janeiro para o de fevereiro. |
+| **RF-FIN-20** | **Eliminar** = soft delete (`deletedAt`) com reversão dos efeitos, entrada em `audit/` e opção "Desfazer" durante 10 s. Movimentos vindos da ponte não podem ser eliminados aqui (só anulados através de um estorno da Tech). | • Depois de eliminar, os saldos e os resumos voltam exatamente aos valores anteriores. |
+
+## E3 — Categorização automática
+
+### US-FIN-09 — Categoria automática ao registar · `M` · R1
+
+**Como** dono, **quero** que a categoria seja escolhida sozinha **para** registar depressa e com consistência.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-21** | Motor de categorização com a **precedência** definida em [categorization.md](04-domain/categorization.md): (1a) entidade + palavra-chave; (1b) palavra-chave global; (2) entidade + tipo; (3) histórico (sugestão destacada); (4) "Por categorizar". Corre no dispositivo, offline. | • Passa 100% dos casos de `finance-categorization.json`. |
+| **RF-FIN-22** | **Normalização do texto**: a comparação ignora maiúsculas e acentos (NFD sem diacríticos, minúsculas, espaços normalizados). A palavra-chave funciona como **prefixo** e tem de começar no início de uma palavra (a pontuação e o hífen contam como separadores). | • "GASOLÍNA" corresponde a "gasolina".<br>• `gasol` e `gasoleo` correspondem a "Gasóleo"; `gasóleo` corresponde a "gasoleo".<br>• "Megasolina" não corresponde.<br>• A app avisa quando uma palavra-chave tem menos de 3 letras.<br>• Passa 100% de `keywordMatch` em `finance-categorization.json`. |
+| **RF-FIN-23** | Os tipos neutros recebem automaticamente a categoria de sistema: transferência para cartão → "Pagamento de Cartão"; outras transferências → "Transferência"; `investment` → "Investimento"; `settlement` → "Acerto Terceiros". | • Estes movimentos nunca ficam "Por categorizar". |
+
+### US-FIN-10 — A app aprende com as minhas correções · `M` · R1
+
+**Como** dono, **quero** que uma correção vire regra **para** não ter de corrigir a mesma coisa duas vezes.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-24** | Ao mudar a categoria de um movimento com entidade, a app pergunta: **"Sempre para {entidade}"** (regra entidade + tipo), **"Quando a descrição tiver '{palavra}'"** (regra entidade + palavra-chave, com uma palavra sugerida) ou **"Só desta vez"**. | • Escolher uma regra cria-a com `source: learned`.<br>• A palavra sugerida é a primeira palavra da descrição com ≥ 3 letras que não faz parte do nome da entidade. |
+| **RF-FIN-25** | `entities/{id}.categoryStats` é atualizado com `increment` em cada gravação, edição (−1 na categoria antiga, +1 na nova) e eliminação. | • A reconstrução a partir das transações dá os mesmos valores. |
+
+### US-FIN-11 — Gerir e testar regras · `S` · R1
+
+**Como** dono, **quero** ver, ordenar, ativar e testar as regras **para** perceber porque é que um movimento caiu numa categoria.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-26** | **Hub — Regras**: tabela (tipo, entidade, palavra-chave, tipo de movimento, categoria, prioridade, ativa, acertos, último uso), criação e edição, reordenar por prioridade, ativar/desativar, **"Testar"** sobre os últimos 200 movimentos (mostra o que mudaria) e **"Aplicar aos por categorizar"**. | • "Testar" nunca altera dados.<br>• "Aplicar" só mexe em movimentos com `categorySource: uncategorized` e regista em `audit/`. |
+| **RF-FIN-27** | **App — edição rápida**: lista de regras com pesquisa e um interruptor para ativar ou desativar; criar uma regra a partir de um movimento. | • A edição completa fica no Hub. |
+
+## E4 — Cartões de crédito
+
+### US-FIN-12 — Imputar os gastos do cartão ao mês em que pago o extrato · `M` · R1
+
+**Como** dono, **quero** que as compras com cartão contem no mês do pagamento do extrato **para** que os relatórios mensais reflitam quando o dinheiro sai de facto.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-28** | `accountingMonth` de um movimento num cartão é calculado pela regra de [credit-card-cycle.md](04-domain/credit-card-cycle.md): dia ≤ fecho (15) → extrato desse mês; caso contrário → extrato do mês seguinte; mês do pagamento (16 > 15) = mês do fecho. `transactionDate` mantém a data real. | • 15/01 → janeiro; 16/01 → fevereiro; 18/12/2025 → janeiro de 2026 (Gherkin CC-01…04). |
+| **RF-FIN-29** | **Extratos** criados automaticamente (`cardStatements/{accountId}_{YYYY-MM}`) com período 16 → 15, total líquido (despesas − créditos) e pagamentos. | • O período de janeiro de 2026 vai de 16/12/2025 a 15/01/2026. |
+
+### US-FIN-13 — Pagar ou adiantar e ver o plafond disponível · `M` · R1
+
+**Como** dono, **quero** registar o pagamento antecipado e os adiantamentos a meio do ciclo **para** saber sempre quanto plafond tenho.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-30** | Um pagamento ou adiantamento (transferência para o cartão) é aplicado ao **extrato mais antigo com valor em dívida** (fechado primeiro, depois o aberto). O excedente fica como crédito no extrato aberto. | • Um adiantamento a meio do ciclo reduz o "em dívida" do extrato aberto. |
+| **RF-FIN-31** | **Plafond disponível** = limite + saldo (o saldo do cartão é negativo quando há dívida). Aviso visual quando a utilização passa de 80%. | • Limite 1 000,00 € e dívida 250,00 € → disponível 750,00 €. |
+
+### US-FIN-14 — Fecho a dia 15/16 com lembrete · `M` · R1
+
+**Como** dono, **quero** um lembrete no dia 16 com o valor a pagar **para** pagar o extrato a tempo.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-32** | Estados do extrato: `open` → `closed` (depois do dia de fecho) → `paid` (pagamentos ≥ total líquido). Ver o diagrama de estados. | • Um extrato com total ≤ 0 (só créditos) passa diretamente a `paid` no fecho. |
+| **RF-FIN-33** | **Lembrete no dia 16** (notificação local): "Extrato {cartão}: {valor} € a pagar". Também aparece em "Pendentes" no ecrã inicial até o extrato estar pago. | • Não há lembrete se o extrato já estiver pago (adiantamento total antes do dia 16). |
+| **RF-FIN-34** | **Créditos no cartão**: cashback (ex.: Cartão A, ~dia 16) é uma receita com a categoria "Cashback & Juros"; devoluções são receitas com a categoria "Devoluções"; anulações de comissões são receitas com a categoria "Devoluções". Todos reduzem a dívida e o total líquido do extrato do seu mês. | • O cashback conta como rendimento no mês de imputação. |
+
+## E5 — Round Up
+
+### US-FIN-15 — Espelhar o arredondamento das corretoras · `M` · R1
+
+**Como** dono, **quero** que as despesas pagas com os cartões da Corretora A ou da Corretora B calculem o arredondamento **para** acompanhar o que é investido automaticamente.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-35** | `roundUpCents = (ceil(valor / passo) × passo − valor) × multiplicador`, só em **despesas**, com método de Round Up ativo e sem desativação pontual. Passo de 1 € e multiplicador ×1 no MVP. | • Passa 100% de `finance-round-up.json` (6,20 € → 0,80 €; 10,00 € → 0,00 €). |
+| **RF-FIN-36** | A conta é debitada em **valor + Round Up**; o Round Up é **neutro** (investimento) e soma às contribuições da carteira de destino (`kind: roundUp`), em `summaries.roundUpCents` e em `investedCents`. | • O gasto do mês conta apenas o valor da despesa. |
+| **RF-FIN-37** | Interruptor **"Sem Round Up"** por transação e total de Round Up do mês visível na carteira e no dashboard. | • Editar o valor recalcula o Round Up. |
+
+## E6 — Resumos, dashboards e património
+
+### US-FIN-16 — Ver o resumo do mês no telemóvel · `M` · R1
+
+**Como** dono, **quero** ver logo ao abrir a app os saldos, o mês e o que está pendente **para** decidir sem abrir o Hub.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-38** | **Ecrã inicial**: botão de registo rápido em destaque; saldos das contas (carrossel) e plafond dos cartões; resumo do mês (rendimentos, gastos, taxa de poupança, atividades); **Pendentes** (recorrentes, ponte, extratos por pagar); próximos alertas (≤ 30 dias). | • Carrega em < 1 s a partir da cache.<br>• Lê no máximo 1 resumo mensal + as contas (sem ler transações). |
+| **RF-FIN-76** | O ecrã inicial segue as regras comuns dos ecrãs **"Hoje"** ([castros-hub 08-daily-dashboards](https://github.com/castros-labs/castros-hub/blob/main/docs/08-daily-dashboards.md)): primeiro **Atenção** (pendentes e alertas dos próximos 7 dias, "Nada pendente" quando vazio), depois saldos, o mês em curso comparado com o mesmo dia do mês anterior (rendimentos, gastos, taxa de poupança, 3 categorias com mais gastos) e o investimento da semana (Desafio, Round Up); cartões reordenáveis e escondíveis exceto "Atenção". | • Cada número abre a lista filtrada.<br>• Mantém o limite de leituras do RF-FIN-38. |
+
+### US-FIN-17 — Dashboards completos no Hub · `M` · R1/R4
+
+**Como** dono, **quero** dashboards no browser **para** analisar a evolução com calma.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-39** | Widgets do dashboard: saldos e plafonds; rendimentos vs. gastos (12 meses); taxa de poupança; gastos por grupo e por categoria (mês/ano); atividades (Segunda Mão: lucro líquido); Round Up; (R4) património vs. objetivo; carteira (investido vs. valor e mais-valia); Desafio; Calculadora; terceiros; garantias e veículos (contagem regressiva). | • Cada widget indica o período e a data de atualização. |
+| **RF-FIN-40** | Todos os agregados vêm de `summaries/*`, `cardStatements/*` e `netWorthSnapshots/*`; os detalhes só são lidos ao abrir um *drill-down*. | • O dashboard anual lê ≤ 30 documentos (RNF-02). |
+| **RF-FIN-41** | **Drill-down**: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | • Os filtros ficam no URL (partilháveis entre separadores). |
+
+### US-FIN-18 — Acompanhar o património face aos objetivos anuais · `M` · R4
+
+**Como** dono, **quero** ver o património líquido mês a mês em € e em % do objetivo **para** saber se estou no caminho certo.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-42** | **Património líquido** = liquidez + fundo de emergência + ETFs (valor de mercado) + planos geridos + CA + PPR próprios − dívida dos cartões (± terceiros, se ativado). Ver [net-worth-and-dashboards.md](04-domain/net-worth-and-dashboards.md). | • Os PPR de acompanhamento (Familiar A / Familiar B) nunca entram. |
+| **RF-FIN-43** | **Snapshot mensal** gravado na primeira abertura de um mês novo (refere-se ao mês anterior). | • Idempotente: um único snapshot por mês. |
+| **RF-FIN-44** | **Objetivos anuais** de património, com progresso em € e em %. | • Sem objetivo definido, mostra apenas a evolução. |
+
+## E7 — Investimentos
+
+### US-FIN-19 — Registar compras e vendas de ETFs · `M` · R4
+
+**Como** dono, **quero** registar cada compra com quantidade, preço e comissões **para** ver o custo médio, o capital investido e a mais-valia.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-45** | **Trade**: data, carteira (plataforma), instrumento (ticker livre, ex.: `VWCE.DE`), lado (compra/venda), quantidade (×10⁶), preço unitário (×10⁶), comissões, origem (`manual`, `challenge`, `opening`…), notas. | • Quantidades fracionárias até 6 casas decimais. |
+| **RF-FIN-46** | Um trade (exceto `opening`) gera uma transação `investment` na conta da corretora (débito na compra, crédito na venda), ligada por `tradeId`. | • O dinheiro na corretora desce exatamente o total do trade. |
+| **RF-FIN-47** | **Posições** calculadas pelo **custo médio**: quantidade, custo de aquisição, mais-valia realizada (vendas) e latente (cotação). | • Passa 100% de `finance-holdings.json`. |
+
+### US-FIN-20 — Valorização automática das posições · `M` · R4
+
+**Como** dono, **quero** que as cotações se atualizem todos os dias **para** ver o valor atual sem abrir a corretora.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-48** | A app mantém `finance/market.activeTickers` com os tickers de quantidade > 0 (RF-HUB-26). | • Uma venda total remove o ticker; uma nova compra volta a adicioná-lo. |
+| **RF-FIN-49** | Valor de mercado = quantidade × última cotação (`quotes/{ticker}`), com a data da cotação visível e o estado "desatualizada" (> 3 dias úteis) (RF-HUB-28). | • Sem cotação, mostra o custo e "sem cotação". |
+
+### US-FIN-21 — Acompanhar planos geridos (Pie, Cashback investido, Round Up) · `S` · R4
+
+**Como** dono, **quero** acompanhar os planos em que a corretora investe por mim **para** incluí-los no património sem registar cada fração.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-50** | Carteiras do tipo `pie`, `investedCashback` e `roundUp` são **planos geridos**: contribuições (automáticas do Round Up ou manuais) e **atualizações manuais do valor** (`currentValueCents`, `lastValueUpdateOn`). | • A mais-valia é o valor atual menos as contribuições. |
+| **RF-FIN-51** | **Cashback investido**: registo mensal "Cashback investido recebido X €" = receita "Cashback & Juros" na conta da corretora + contribuição para a carteira Cashback investido (o mesmo batch). | • O Cashback investido conta como rendimento e como investido. |
+
+## E8 — Certificados de Aforro e PPR
+
+### US-FIN-22 — Gerir os Certificados de Aforro por lote · `M` · R4
+
+**Como** dono, **quero** registar cada subscrição de CA e os juros trimestrais **para** separar o capital dos juros acumulados.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-52** | **Lote**: série (F), data de subscrição, capital, unidades (opcional), conta de origem. A subscrição gera uma transação `investment` da conta de origem para a conta `savingsCertificates`. O período de carência (3 meses) fica assinalado. | • `gracePeriodEndsOn` = subscrição + 3 meses. |
+| **RF-FIN-53** | **Lembrete trimestral por lote**, nas datas subscrição + 3, 6, 9… meses. | • Um lote subscrito a 31/01 tem a 1.ª capitalização a 30/04 (fim de mês ajustado). |
+| **RF-FIN-54** | Registo da capitalização: **juro líquido** (de IRS a 28%) **ou** saldo atual do AforroNet, e a app calcula a diferença. Separação capital / juros. Os juros são **valorização** (património), não rendimento mensal. | • Introduzir o saldo 1 012,34 € com o saldo anterior 1 005,00 € regista um juro de 7,34 €. |
+
+### US-FIN-23 — Acompanhar o PPR e os PPR dos meus pais · `M` · R4
+
+**Como** dono, **quero** registar as entregas fixas do meu PPR e acompanhar as entregas dos PPR de familiares **para** ver o capital e o valor atual.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-55** | **Plano PPR** com entrega mensal fixa → modelo recorrente pendente (`investment` da conta à ordem para a conta `ppr`). Soma automática do capital investido. | • Confirmar a entrega aumenta `investedCents`. |
+| **RF-FIN-56** | **Lembrete no dia 28** para registar o juro ou atualizar o valor (a app calcula o juro pela diferença). | • O lembrete desaparece quando o valor do mês é registado. |
+| **RF-FIN-57** | **Planos de acompanhamento** (`trackingOnly`: PPR Familiar A, PPR Familiar B): checklist mensal de entregas (feita/não feita) e valor opcional. **Sem movimentos** nas minhas contas e **fora do património**. | • Mostra o total entregue no ano por plano. |
+
+## E9 — Desafio e Calculadora de Alocação
+
+### US-FIN-24 — Desafio das 52 semanas · `M` · R4
+
+**Como** dono, **quero** acompanhar o desafio progressivo por mês **para** cumprir a meta anual de investimento.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-58** | Desafio anual com **meta configurável** (1 000 € por defeito) e carteira de destino (`kind: challenge`). | • Pode ser criado a meio do ano. |
+| **RF-FIN-59** | Semana *n* = `n × meta / 1378`; a semana pertence ao mês do *n*-ésimo domingo do ano; o alvo mensal é a soma das suas semanas. O resíduo de arredondamento ao cêntimo é absorvido pela **semana 52, que cai sempre em dezembro**, para que a soma do ano seja exatamente a meta, qualquer que seja o valor configurado. | • 2026 com 1 000 €: janeiro = semanas 1–4 = **7,26 €**; março = semanas 9–13 = **39,91 €**.<br>• Meta não redonda (1 234,57 € em 2028): a soma dos 12 meses é exatamente 1 234,57 € (`finance-challenge.json`). |
+| **RF-FIN-60** | Por mês: checkbox **"Feito"** (ligação opcional aos trades `source: challenge`), acumulado, valor atual (posições da carteira × cotações) e lucro/prejuízo em € e %. | • Marcar "Feito" sem trades pede confirmação. |
+
+### US-FIN-25 — Calculadora de fim de mês · `M` · R4
+
+**Como** dono, **quero** saber no fim do mês quanto posso reforçar nos ETFs **para** investir o excedente sem mexer no que preciso.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-61** | Entradas: saldo atual das contas com buffer definido (ex.: 500 € cada) e **compromissos mensais** configuráveis (Desafio do mês, se não estiver feito; Fundo de Emergência; CA; PPR; outros). | • O compromisso do Desafio vem automaticamente do alvo do mês corrente. |
+| **RF-FIN-62** | Saída: excedente por conta (saldo − buffer, **pode ser negativo**, como no Excel), excedente bruto, total de compromissos e **disponível para ETFs** (negativo = **défice**, a vermelho). | • Passa 100% de `finance-allocation.json`. |
+
+## E10 — Garantias
+
+### US-FIN-26 — Registar garantias e guardar a fatura só quando quero · `M` · R4
+
+**Como** dono, **quero** registar as garantias e anexar a fatura quando faz sentido **para** não perder prazos de reclamação.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-63** | Campos: produto, loja, data de compra, prazo em meses (36 por defeito, editável: ex.: 60 com extensão de garantia da loja), valor, **proprietário** (texto livre: "Eu", "Familiar A"…), ligação opcional à despesa e notas. | • `warrantyMonths` entre 1 e 240. |
+| **RF-FIN-64** | `expiresOn` = data de compra + prazo (fim de mês ajustado). Estado: **Dentro** · **Falta pouco** (< 90 dias) · **Fora**. Alerta 30 dias antes. | • Compra a 31/08/2026 com 6 meses expira a 28/02/2027. |
+| **RF-FIN-65** | A checkbox **"Anexar fatura"** pede o ficheiro (câmara ou ficheiro) e envia-o pela fila de uploads para `Finance/Warranties/{ano}/` (RF-HUB-11…17). Sem a checkbox, nada é pedido. | • Até o upload terminar, a garantia mostra "Fatura pendente". |
+| **RF-FIN-66** | No registo de uma despesa, a opção **"Tem garantia"** cria a garantia pré-preenchida (produto = descrição, loja = entidade, data, valor). | • A garantia fica ligada à transação (`warrantyId` / `transactionId`). |
+
+## E11 — Veículos e alertas
+
+### US-FIN-27 — Prazos dos veículos (meus e de familiares) · `M` · R4
+
+**Como** dono, **quero** acompanhar IUC, seguro, inspeção e manutenção de vários veículos **para** não falhar prazos.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-67** | Veículos com nome, proprietário (`self` / `other` + free label) e matrícula opcional. | • Só os veículos `self` sugerem criar despesa ao marcar um prazo como feito. |
+| **RF-FIN-68** | Prazos por veículo: `iuc`, `insurance`, `inspection`, `maintenance` (km opcional), com recorrência em meses (12 por defeito). | • Pode haver mais do que um prazo do mesmo tipo (ex.: manutenção aos 6 meses). |
+| **RF-FIN-69** | **"Marcar como pago/feito"**: regista `lastDoneOn`, avança `dueDate` pela recorrência e, opcionalmente, cria a despesa (categoria Veículos). | • O prazo seguinte fica agendado no mesmo batch. |
+| **RF-FIN-70** | Contagem regressiva no dashboard a partir dos **90 dias**; notificações aos **30, 15 e 7 dias**. | • Um prazo vencido aparece a vermelho até ser marcado. |
+
+### US-FIN-28 — Todos os lembretes no sítio certo · `M` · R4
+
+**Como** dono, **quero** receber os lembretes no telemóvel **para** não depender de abrir a app.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-71** | Catálogo de alertas da Finance (ver [warranties-vehicles-alerts.md](04-domain/warranties-vehicles-alerts.md#alert-catalogue)): notificações **locais descritivas** no Android, reconstruídas no arranque, e itens em `notifications/main/schedule` (sem texto) para o Web Push genérico (RF-HUB-30). | • Os alertas funcionam em modo de avião.<br>• Reinstalar a app restaura todos os alertas no primeiro arranque. |
+
+## E12 — Ponte com a Castro's Tech (consumidor)
+
+### US-FIN-29 — Confirmar o dinheiro do hobby com 1 toque · `M` · R2
+
+**Como** dono, **quero** ver os pagamentos de WO e as compras do hobby como pendentes **para** manter os saldos certos sem misturar o resultado do hobby com as minhas finanças.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-72** | **Caixa da ponte** (app: secção em Pendentes; Hub: página "Ponte"): lista dos eventos `pending`, confirmação com 1 toque (transação neutra "Castro's Tech" na conta mapeada) ou "Ignorar". Detalhes em RF-HUB-19…22. | • Confirmar várias de uma vez é possível no Hub (seleção múltipla). |
+| **RF-FIN-73** | **Mapeamento `fundingKey → conta`** nas definições (`finance/main.fundingKeyMap`). Uma chave sem mapeamento pede a conta no momento e propõe guardar o mapeamento. | • Se a conta mapeada for um cartão, aplicam-se as regras de extrato e de mês de imputação. |
+
+## E13 — Segurança da app
+
+### US-FIN-30 — Proteger as minhas finanças no telemóvel · `M` · R0/R1
+
+**Como** dono, **quero** que a app exija biometria e não deixe tirar screenshots **para** proteger os saldos se alguém pegar no telemóvel.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-74** | **Biometria obrigatória** (com o PIN/padrão do dispositivo como alternativa) ao abrir a app e após **2 minutos** em segundo plano. | • Sem biometria configurada no dispositivo, exige o PIN do sistema. |
+| **RF-FIN-75** | **`FLAG_SECURE` sempre ativo** (sem screenshots nem gravação, conteúdo oculto nas apps recentes). Os logs do Crashlytics **nunca** incluem valores, entidades ou descrições. | • Um teste de lint proíbe interpolar campos de transações em `log()` e `recordError()`. |
