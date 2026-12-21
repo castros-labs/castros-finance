@@ -1,0 +1,49 @@
+# CI (castros-hub docs/06-operations/ci-cd.md). Actions are pinned by commit SHA. No secrets: the dev flavor
+# builds against the emulator config from dart-defines.example.json. Shared packages come from castros-hub by git.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+
+      - name: Dependencies (from git, as pinned in pubspec.lock)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Format
+        run: dart format --set-exit-if-changed .
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Module boundaries (import_lint)
+        run: dart run tool/check_boundaries.dart
+
+      - name: Build the dev APK
+        run: |
+          mkdir -p env
+          cp dart-defines.example.json env/dev.json
+          flutter build apk --flavor dev --debug --dart-define-from-file=env/dev.json

@@ -1,0 +1,26 @@
+# Dependency updates (castros-hub docs/06-operations/ci-cd.md). Weekly and grouped.
+# castros_core and castros_contracts are git dependencies pinned to castros-hub tags: bump them by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      pub-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
