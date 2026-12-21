@@ -149,7 +149,7 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Security | `local_auth` |
 | Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256) |
 | Charts | `fl_chart` |
-| Models | Generated from JSON Schema (`quicktype` or `json_schema` → `freezed`/`json_serializable`), decided in R0 |
+| Models | Package `castros_contracts` from castros-hub ([ADR-0011](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0011-shared-dart-packages.md)): plain Dart classes generated from the JSON Schemas by the in-repo generator ([ADR-0013](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0013-contract-code-generation.md)); no `build_runner` |
 
 ## Testing pyramid
 
