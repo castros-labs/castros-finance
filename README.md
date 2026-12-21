@@ -35,13 +35,38 @@ Global architecture, Firestore schema, security rules and contracts live in [`ca
 
 Flutter 3 · Dart 3 · Riverpod · go_router · Cloud Firestore (offline persistence) · Firebase Auth (Google) · Drift · WorkManager · flutter_local_notifications · local_auth · Crashlytics.
 
-## Getting started (from R0)
+## Getting started
+
+Flutter 3.50+ (Android SDK, an emulator or a phone) and Node + Java 21 for the Firebase emulators in [castros-hub](https://github.com/castros-labs/castros-hub). Clone castros-hub next to this repository.
 
 ```bash
-cp dart-defines.example.json env/dev.json       # never commit env/*.json
-firebase emulators:start --project demo-castros  # from castros-hub/firebase
+cp dart-defines.example.json env/dev.json        # never commit env/*.json
+```
+
+Create `pubspec_overrides.yaml` (git-ignored) to use the shared packages from the castros-hub checkout:
+
+```yaml
+dependency_overrides:
+  castros_contracts:
+    path: ../castros-hub/packages/castros_contracts
+  castros_core:
+    path: ../castros-hub/packages/castros_core
+```
+
+```bash
+# in ../castros-hub
+npm install && npm run emulators                 # Auth + Firestore emulators (project demo-castros)
+
+# here
+flutter pub get
 flutter run --flavor dev --dart-define-from-file=env/dev.json
 ```
+
+On the sign-in screen, "Conta de teste (emulador)" signs in with any e-mail. Give it the owner claim in castros-hub with `node scripts/admin/set-owner-claim.ts --emulator --email <that e-mail>`, then sign in again.
+
+The `dev` flavor (`pt.castroslabs.finance.dev`, "Finance DEV") and `prod` (`pt.castroslabs.finance`) install side by side. Real Google sign-in needs the Firebase project and its OAuth client (R0 checklist in castros-hub `docs/06-operations/environments.md`).
+
+Checks: `flutter analyze --fatal-infos`, `dart format --set-exit-if-changed .`, `dart run tool/check_boundaries.dart`.
 
 ## Conventions
 

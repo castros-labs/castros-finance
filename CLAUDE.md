@@ -46,7 +46,9 @@ Talk to the owner in **European Portuguese (PT-PT)**. Code, comments, commit mes
 
 | What | Command |
 |---|---|
+| First setup | `cp dart-defines.example.json env/dev.json` · create the git-ignored `pubspec_overrides.yaml` (see README) · Flutter is at `C:\Users\Thinkpad\dev\flutter\bin` |
 | Dependencies | `flutter pub get` |
 | Run (dev) | `flutter run --flavor dev --dart-define-from-file=env/dev.json` |
-| Analyze | `flutter analyze` |
+| Analyze | `flutter analyze --fatal-infos` · `dart format --set-exit-if-changed .` · boundaries: `dart run tool/check_boundaries.dart` |
+| Emulators | in `../castros-hub`: `npm run emulators`; owner claim: `node scripts/admin/set-owner-claim.ts --emulator --email <e>` |
 | Build APK (prod) | `flutter build apk --flavor prod --dart-define-from-file=env/prod.json` |
