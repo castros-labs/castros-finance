@@ -40,7 +40,7 @@ flowchart TB
 
 ```
 lib/
-├── main_dev.dart · main_prod.dart        # flavors (dart-define-from-file)
+├── main.dart                             # one entry; the flavor's config comes from --dart-define-from-file
 ├── app/                                  # bootstrap, router, theme (light/dark/system), l10n pt-PT
 ├── core/                                 # app glue; shared parts come from package castros_core (ADR-0011)
 │   ├── auth/                             # Google sign-in + owner claim gate
@@ -72,7 +72,7 @@ test/
 └── goldens/                              # main screens, light + dark
 ```
 
-`import_lint` rules: `domain/**` may not import `package:flutter`, `cloud_firestore` or `features/**`. `features/x` may not import `features/y` internals (shared widgets live in `app/widgets`).
+`import_lint` rules (in `analysis_options.yaml`, checked by `dart run tool/check_boundaries.dart`): `domain/**` may not import `package:flutter`, `material_ui`, `cloud_firestore` or `features/**`. `features/x` may not import `features/y` internals (shared widgets live in `app/widgets`). Nothing imports castros-tech.
 
 ## Ledger writer
 
