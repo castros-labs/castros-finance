@@ -1,0 +1,60 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - build/**
+    - android/**
+
+formatter:
+  page_width: 120
+
+linter:
+  rules:
+    - always_declare_return_types
+    - prefer_final_locals
+    - prefer_single_quotes
+    - unawaited_futures
+
+# Boundaries (docs/05-architecture.md). The gate is `dart run tool/check_boundaries.dart`; the plugin
+# below only adds the warnings in the IDE.
+plugins:
+  import_lint: 2.0.0
+
+import_lint:
+  rules:
+    # domain/** is pure Dart: no Flutter, no Firebase, no screens.
+    domain_no_flutter:
+      target: "package:castros_finance/domain/**/*.dart"
+      from: "package:flutter/**/*.dart"
+      except: []
+    domain_no_material:
+      target: "package:castros_finance/domain/**/*.dart"
+      from: "package:material_ui/**/*.dart"
+      except: []
+    domain_no_firestore:
+      target: "package:castros_finance/domain/**/*.dart"
+      from: "package:cloud_firestore/**/*.dart"
+      except: []
+    domain_no_features:
+      target: "package:castros_finance/domain/**/*.dart"
+      from: "package:castros_finance/features/**/*.dart"
+      except: []
+    # Never anything from castros-tech: money arrives only through bridge/ events.
+    no_tech:
+      target: "package:castros_finance/**/*.dart"
+      from: "package:castros_tech/**/*.dart"
+      except: []
+    # features/x never imports features/y (shared widgets live in app/widgets). Add a pair of
+    # rules for each new feature.
+    home_not_settings:
+      target: "package:castros_finance/features/home/**/*.dart"
+      from: "package:castros_finance/features/settings/**/*.dart"
+      except: []
+    settings_not_home:
+      target: "package:castros_finance/features/settings/**/*.dart"
+      from: "package:castros_finance/features/home/**/*.dart"
+      except: []
