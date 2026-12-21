@@ -10,13 +10,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Shared packages from castros-hub, pinned by tag (ADR-0011). Locally, pubspec_overrides.yaml
-  # (git-ignored) points to ../castros-hub/packages/… instead.
+  # Shared packages from castros-hub (ADR-0011). castros_core comes from its tag and takes
+  # castros_contracts from that same commit, which pub only matches by the full SHA: when the
+  # core tag moves, set castros_contracts' ref to `git rev-parse core-vX.Y.Z^{commit}`.
+  # Locally, pubspec_overrides.yaml (git-ignored) points to ../castros-hub/packages/… instead.
   castros_contracts:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: contracts-v0.1.0
+      ref: c6820a3b47ebe5e1750a958a7858a3479e2a3e07 # core-v0.1.0
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git

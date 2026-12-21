@@ -53,6 +53,8 @@ dependency_overrides:
     path: ../castros-hub/packages/castros_core
 ```
 
+With the overrides, `flutter pub get` rewrites `pubspec.lock` to local path sources. Never commit that change: `git checkout pubspec.lock` before committing.
+
 ```bash
 # in ../castros-hub
 npm install && npm run emulators                 # Auth + Firestore emulators (project demo-castros)
