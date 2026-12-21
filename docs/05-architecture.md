@@ -42,7 +42,7 @@ flowchart TB
 lib/
 ├── main_dev.dart · main_prod.dart        # flavors (dart-define-from-file)
 ├── app/                                  # bootstrap, router, theme (light/dark/system), l10n pt-PT
-├── core/
+├── core/                                 # app glue; shared parts come from package castros_core (ADR-0011)
 │   ├── auth/                             # Google sign-in + owner claim gate
 │   ├── security/                         # BiometricGate (local_auth), SecureWindow (FLAG_SECURE)
 │   ├── firebase/                         # init, emulators, offline persistence
@@ -50,9 +50,9 @@ lib/
 │   ├── queue/                            # Drift tables + WorkManager worker
 │   ├── notifications/                    # AlertScheduler, schedule mirror
 │   └── telemetry/                        # Crashlytics wrapper (no PII)
-├── contracts/                            # GENERATED from castros-hub/contracts — do not edit
+├── contracts/                            # re-exports package:castros_contracts (ADR-0011) — never edit models
 ├── domain/                               # pure Dart
-│   ├── shared/                           # Money (int cents), Micros, LisbonDate, YearMonth
+│   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
 │   ├── ledger/                           # EffectsCalculator, AccountingMonth, StatementAllocator
 │   ├── categorization/
 │   ├── roundup/
