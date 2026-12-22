@@ -4,6 +4,8 @@
 
 ## Categories (23)
 
+> Source: [`contracts/seed/finance-categories.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/seed/finance-categories.json) in castros-hub, generated into `financeCategoriesSeed`. Change it there, then this table. Creating them needs a connection: the app first asks the server which ones exist, so a renamed category never gets its old name back.
+
 | ID | Label (PT-PT) | Group | Kind | System |
 |---|---|---|---|---|
 | `supermarket` | Supermercado | essentials | expense | |
@@ -62,7 +64,7 @@ Keywords match case-insensitively, without accents, at the start of a word (a pr
 | Warranty alert | 30 days before | `finance/main.alerts.warrantyDays` |
 | Vehicle alerts | 30, 15, 7 days; countdown from 90 | `finance/main.alerts` |
 | Warranty length | 36 months | form default |
-| Operational buffer | 500,00 € (per account where set) | `allocation/settings.buffers` |
+| Operational buffer | 500,00 € (per account where set) | `accounts/{id}.operationalBufferCents` |
 | Desafio goal | 1 000,00 € | `challenges/{year}.annualGoalCents` |
 | Round Up | step 1 €, ×1 | `paymentMethods/{id}.roundUp` |
 | Biometric re-lock | 2 min in background | app constant |

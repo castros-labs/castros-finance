@@ -41,7 +41,8 @@ flowchart TB
 ```
 lib/
 ├── main.dart                             # one entry; the flavor's config comes from --dart-define-from-file
-├── app/                                  # bootstrap, router, theme (light/dark/system), l10n pt-PT
+├── app/                                  # router and Routes, bottom navigation, providers (composition root), shared texts
+│   └── widgets/                          # widgets used by more than one feature
 ├── core/                                 # app glue; shared parts come from package castros_core (ADR-0011)
 │   ├── auth/                             # Google sign-in + owner claim gate
 │   ├── security/                         # BiometricGate (local_auth), SecureWindow (FLAG_SECURE)
@@ -52,6 +53,7 @@ lib/
 │   └── telemetry/                        # Crashlytics wrapper (no PII)
 ├── contracts/                            # re-exports package:castros_contracts (ADR-0011) — never edit models
 ├── domain/                               # pure Dart
+│   ├── setup/                            # rules of accounts, payment methods and categories
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
 │   ├── ledger/                           # EffectsCalculator, AccountingMonth, StatementAllocator
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
@@ -59,13 +61,13 @@ lib/
 │   ├── roundup/
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
-├── application/                          # use cases + repository interfaces
+├── application/                          # use cases + repository interfaces, by area (setup/, …)
 ├── data/                                 # Firestore repositories, LedgerWriter
 └── features/                             # one folder per screen group (see 06-screens.md)
     ├── home/ · quick_add/ · transactions/ · accounts/ · cards/ · rules/
     ├── investments/ · savings/ · challenge/ · allocation/
     ├── warranties/ · vehicles/ · third_parties/ · bridge_inbox/
-    └── settings/ · onboarding/
+    └── settings/ · onboarding/ · payment_methods/ · categories/ · more/
 test/
 ├── domain/vectors_test.dart              # loads castros-hub/contracts/test-vectors/finance-*.json
 ├── domain/…                              # unit tests (coverage ≥ 80%)
@@ -73,7 +75,7 @@ test/
 └── goldens/                              # main screens, light + dark
 ```
 
-`import_lint` rules (in `analysis_options.yaml`, checked by `dart run tool/check_boundaries.dart`): `domain/**` may not import `package:flutter`, `material_ui`, `cloud_firestore` or `features/**`. `features/x` may not import `features/y` internals (shared widgets live in `app/widgets`). Nothing imports castros-tech.
+`import_lint` rules (in `analysis_options.yaml`, checked by `dart run tool/check_boundaries.dart`): `domain/**` may not import `package:flutter`, `material_ui`, `cloud_firestore` or `features/**`. `application/**` may not import `cloud_firestore` or `features/**`, and `features/**` may not import `cloud_firestore`. `features/x` may not import `features/y`: the same script checks every pair, shared widgets live in `app/widgets`, and screens open each other by path (`app/routes.dart`). Nothing imports castros-tech.
 
 ## Ledger writer
 
@@ -125,9 +127,9 @@ The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the sam
 |---|---|
 | `upload_queue` | Drive uploads (state machine in [castros-hub seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)) |
 | `alert_mirror` | Scheduled local notifications (id, kind, sourceId, fireAt) so diffs can be computed and the home screen can list upcoming alerts offline |
-| `app_prefs` | Last opened month, onboarding step, last background timestamp (biometric re-lock) |
+| `app_prefs` | Last opened month, last background timestamp (biometric re-lock) |
 
-Firestore's own offline persistence holds all domain data. Drift holds only device-local state.
+Firestore's own offline persistence holds all domain data. Drift holds only device-local state. It arrives with the upload queue; the step of the setup wizard is a single number and lives in `shared_preferences` (`finance.onboardingStep`).
 
 ## Security components
 
