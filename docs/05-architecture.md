@@ -54,6 +54,7 @@ lib/
 ├── domain/                               # pure Dart
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
 │   ├── ledger/                           # EffectsCalculator, AccountingMonth, StatementAllocator
+│   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
 │   ├── roundup/
 │   ├── investments/                      # Holdings, managed plans, CA schedule
@@ -147,7 +148,8 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Local DB / background | `drift`, `workmanager` |
 | Notifications | `flutter_local_notifications`, `timezone` |
 | Security | `local_auth` |
-| Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256) |
+| Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256), `pdf` (pages → one PDF) |
+| Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition` |
 | Charts | `fl_chart` |
 | Models | Package `castros_contracts` from castros-hub ([ADR-0011](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0011-shared-dart-packages.md)): plain Dart classes generated from the JSON Schemas by the in-repo generator ([ADR-0013](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0013-contract-code-generation.md)); no `build_runner` |
 

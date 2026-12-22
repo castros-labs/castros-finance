@@ -16,6 +16,7 @@
 | **Credit cards** | Statement cycle 16 → 15. Spending is counted in the month the statement is **paid** (day 16). Advances, cashback, refunds, available limit |
 | **Categorisation** | 4-level engine (entity + keyword, global keyword, entity + type, history) that learns from corrections |
 | **Round Up** | Mirrors the brokers' card round-up, per payment method, skippable per transaction |
+| **Receipt scan** | Scan the receipt while adding an expense: amount, date and entity are read on the phone from the AT QR (or the text), and the PDF goes to Google Drive |
 | **Investments** | ETF trades with average cost and daily quotes; managed plans (Pie, Cashback investido, Round Up); Certificados de Aforro lots; PPR |
 | **Desafio & Calculadora** | 52-week savings challenge and an end-of-month allocation calculator |
 | **Warranties & vehicles** | Invoice uploaded to Google Drive only when asked; IUC, insurance, inspection and maintenance alerts |

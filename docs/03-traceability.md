@@ -24,6 +24,17 @@
 | US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) | TC-FIN-18 | I | — |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |
+| US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M | — |
+| US-FIN-31 | RF-FIN-78 | Leitura do QR fiscal da AT (valor, data, NIF, tipo; NC = reembolso) | TC-FIN-78 | U+V+G | FAT-01, FAT-02, FAT-03, `finance-receipt.json` |
+| US-FIN-31 | RF-FIN-79 | Leitura do texto sem QR (total, data, NIF); na dúvida fica vazio | TC-FIN-79 | U+V+G | FAT-04, FAT-05, `finance-receipt.json` |
+| US-FIN-31 | RF-FIN-80 | Entidade identificada pelo NIF (sempre recolhido); nome da ficha, nunca o da fatura | TC-FIN-80 | I+G | FAT-06, FAT-08 |
+| US-FIN-31 | RF-FIN-81 | O dono confirma sempre; campos marcados "da fatura" | TC-FIN-81 | W+G | FAT-01, FAT-05 |
+| US-FIN-31 | RF-FIN-82 | Fatura em PDF no Drive (`Finance/Receipts/{ano}/{mês}/`), partilhada com a garantia | TC-FIN-82 | I+G | FAT-07 |
+| US-FIN-31 | RF-FIN-83 | Processamento só no telemóvel; texto lido nunca guardado nem em logs | TC-FIN-83 | U+M | — |
+| US-FIN-32 | RF-FIN-84 | Página "Entidades" no Hub com pesquisa por nome ou NIF e filtros "Sem NIF" e "Nome parecido" | TC-FIN-84 | W | — |
+| US-FIN-32 | RF-FIN-85 | Ficha do comerciante editável; NIF validado e nunca duplicado (mover ou fundir) | TC-FIN-85 | U+W+G | ENT-01, ENT-02 |
+| US-FIN-32 | RF-FIN-86 | Renomear atualiza o nome em todos os movimentos (lotes ≤ 500) | TC-FIN-86 | I+G | ENT-03 |
+| US-FIN-32 | RF-FIN-87 | Fundir entidades: movimentos, estatísticas, NIF e regras passam para a que fica | TC-FIN-87 | I+G | ENT-04 |
 | US-FIN-09 | RF-FIN-21 | Motor de categorização com a precedência definida em categorization.md | TC-FIN-21 | U+V+G | CAT-01…09, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-22 | Normalização do texto: NFD sem acentos, minúsculas, espaços normalizados | TC-FIN-22 | U+V+G | CAT-01…09, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-23 | Os tipos neutros recebem automaticamente a categoria de sistema | TC-FIN-23 | U+G | CAT-12 |
@@ -87,7 +98,7 @@
 |---|---|
 | RNF-03 (≤ 3 toques, < 10 s) | Widget test TC-FIN-09 + teste cronometrado manual |
 | RNF-04 (arranque < 2 s) | `flutter run --profile` num dispositivo de gama média (checklist de release) |
-| RNF-07 (offline-first) | Testes I em modo offline do emulador: TC-FIN-10, 18, 19, 20 |
+| RNF-07 (offline-first) | Testes I em modo offline do emulador: TC-FIN-10, 18, 19, 20, 77, 82 |
 | RNF-10 (cêntimos inteiros) | Tipos `Money`/`Micros` no domínio; lint proíbe `double` em `domain/ledger` |
 | RNF-15 (biometria + FLAG_SECURE) | TC-FIN-74, TC-FIN-75 |
 | RNF-23 (cobertura ≥ 80% no domínio) | Job `ci` (limite de cobertura) |

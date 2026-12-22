@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização** e **Round Up**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -183,4 +183,94 @@ Funcionalidade: Espelho do Round Up das corretoras
     Quando altero o valor para 6,75 €
     Então o Round Up passa a 0,25 €
     E a carteira "Round Up Corretora A" fica com −0,55 € de contribuição face ao valor anterior
+```
+
+## Funcionalidade: Digitalizar a fatura
+
+```gherkin
+# language: pt
+Funcionalidade: Digitalizar a fatura e preencher a despesa
+  Para registar mais depressa e guardar a fatura
+  Como dono
+  Quero que a app leia a fatura e preencha a despesa, sem gravar nada sozinha
+
+  Contexto:
+    Dado que hoje é 2026-12-21
+    E a entidade "Loja A" com o NIF 501000003 e a categoria "Supermercado"
+
+  Cenário: FAT-01 — o QR fiscal preenche tudo e a entidade é reconhecida
+    Quando digitalizo uma fatura cujo QR tem "A:501000003", "D:FS", "F:20261215" e "O:12.40"
+    Então o valor fica 12,40 €, a data 2026-12-15 e a entidade "Loja A"
+    E a categoria sugerida é "Supermercado"
+    E nada é gravado até eu tocar em "Guardar"
+
+  Cenário: FAT-02 — uma nota de crédito passa a reembolso
+    Quando digitalizo uma fatura cujo QR tem "D:NC" e "O:25.00"
+    Então é proposta uma receita de 25,00 € na categoria "Reembolsos"
+
+  Cenário: FAT-03 — um documento anulado não é usado
+    Quando digitalizo uma fatura cujo QR tem "E:A"
+    Então vejo o aviso "Documento anulado"
+    E os campos são lidos do texto da fatura
+
+  Cenário: FAT-04 — sem QR, a app lê o texto
+    Dado uma fatura sem QR com as linhas "NIF: 501000003", "Data: 15-12-2026", "Total IVA 1,32" e "TOTAL 12,40 EUR"
+    Quando a digitalizo
+    Então o valor fica 12,40 €, a data 2026-12-15 e a entidade "Loja A"
+
+  Cenário: FAT-05 — na dúvida, o campo fica vazio
+    Dado uma fatura ilegível
+    Quando a digitalizo
+    Então o valor, a data e a entidade ficam vazios
+    E o cursor fica no valor
+
+  Cenário: FAT-06 — um NIF novo fica associado à entidade escolhida
+    Dado uma fatura com o NIF 512000000, que nenhuma entidade tem
+    Quando escolho a entidade "Loja B" e gravo
+    Então a entidade "Loja B" passa a ter o NIF 512000000
+    E a próxima fatura com esse NIF escolhe "Loja B" sem perguntar
+
+  Cenário: FAT-07 — a fatura vai para o Drive e serve a garantia
+    Dado que estou sem rede
+    Quando gravo a despesa digitalizada com "Tem garantia"
+    Então a despesa fica gravada com "Fatura pendente"
+    E quando houver rede a fatura é enviada para "Finance/Receipts/2026/12/"
+    E a garantia fica com a mesma fatura
+
+  Cenário: FAT-08 — o nome impresso na fatura não cria outra entidade
+    Quando digitalizo uma fatura com o NIF 501000003 e o nome "LOJA A - COMÉRCIO ALIMENTAR, S.A."
+    Então a entidade é "Loja A"
+    E não é criada nenhuma entidade nova
+```
+
+## Funcionalidade: Ficha do comerciante (Hub)
+
+```gherkin
+# language: pt
+Funcionalidade: Corrigir a ficha do comerciante no Hub
+  Para manter um só nome por empresa
+  Como dono
+  Quero editar o nome, os NIF e as restantes informações de cada entidade
+
+  Contexto:
+    Dado a entidade "Loja A" com o NIF 501000003 e 12 movimentos
+    E a entidade "LOJA A SA" sem NIF e com 3 movimentos
+
+  Cenário: ENT-01 — um NIF inválido é recusado
+    Quando adiciono o NIF 501000004 à ficha de "LOJA A SA"
+    Então vejo o erro "NIF inválido"
+
+  Cenário: ENT-02 — um NIF de outra entidade não é duplicado
+    Quando adiciono o NIF 501000003 à ficha de "LOJA A SA"
+    Então vejo "Pertence a «Loja A». Mover para esta entidade ou fundir as duas?"
+
+  Cenário: ENT-03 — renomear atualiza todos os movimentos
+    Quando mudo o nome de "LOJA A SA" para "Loja A Centro"
+    Então os 3 movimentos mostram "Loja A Centro" na app e no Hub
+
+  Cenário: ENT-04 — fundir junta tudo na entidade que fica
+    Quando fundo "LOJA A SA" em "Loja A"
+    Então "Loja A" fica com 15 movimentos e o NIF 501000003
+    E "LOJA A SA" deixa de aparecer na lista
+    E os totais por categoria do mês não mudam
 ```
