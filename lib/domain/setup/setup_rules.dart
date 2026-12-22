@@ -3,6 +3,7 @@ import 'package:castros_contracts/castros_contracts.dart';
 /// Why a setup change was refused. The screens turn it into text.
 enum SetupIssue {
   openingDateInFuture,
+  openingDateAfterTransactions,
   cardTermsMissing,
   creditCardNeedsCardAccount,
   roundUpNotAllowed,

@@ -1,5 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/castros_core.dart';
 
+import '../domain/ledger/transaction_rules.dart';
 import '../domain/setup/setup_rules.dart';
 
 /// pt-PT texts used by more than one screen.
@@ -16,6 +18,43 @@ abstract final class FinanceStrings {
 
   static String invalidDocuments(int count) =>
       count == 1 ? 'Há 1 registo que não foi possível ler.' : 'Há $count registos que não foi possível ler.';
+
+  static const transfer = 'Transferência';
+  static const withdrawal = 'Levantamento';
+
+  static const _months = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+  static const _weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+  /// `fevereiro de 2026`.
+  static String month(YearMonth month) => '${_months[month.month - 1]} de ${month.year}';
+
+  /// `Sexta, 16/01/2026`.
+  static String day(LisbonDate date) => '${_weekdays[date.weekday - 1]}, ${PtFormat.date(date)}';
+
+  static String transactionType(FinanceTransactionType type) => switch (type) {
+    FinanceTransactionType.expense => 'Despesa',
+    FinanceTransactionType.income => 'Receita',
+    FinanceTransactionType.transfer => transfer,
+    FinanceTransactionType.investment => 'Investimento',
+    FinanceTransactionType.settlement => 'Acerto',
+  };
+
+  static String ledgerIssue(LedgerIssue issue) => switch (issue) {
+    LedgerIssue.descriptionMissing => 'Escreva uma descrição.',
+    LedgerIssue.dateInFuture => 'A data não pode ser futura.',
+    LedgerIssue.dateBeforeOpening => 'Data anterior à abertura da conta.',
+    LedgerIssue.methodMissing => 'Escolha o método de pagamento.',
+    LedgerIssue.methodNotFound => 'O método escolhido já não existe.',
+    LedgerIssue.accountNotFound => 'A conta escolhida já não existe.',
+    LedgerIssue.sameAccount => 'Escolha duas contas diferentes.',
+    LedgerIssue.cardTransfer => 'As transferências de e para cartões ainda não estão disponíveis.',
+    LedgerIssue.categoryNotFound => 'Não foi possível ler a categoria deste movimento.',
+    LedgerIssue.categoryNotAllowed => 'Esta categoria não serve para este tipo de movimento.',
+    LedgerIssue.readOnly => 'Este movimento não se altera aqui.',
+  };
 
   static String accountType(FinanceAccountType type) => switch (type) {
     FinanceAccountType.cash => 'Numerário',
@@ -46,6 +85,8 @@ abstract final class FinanceStrings {
 
   static String issue(SetupIssue issue) => switch (issue) {
     SetupIssue.openingDateInFuture => 'A data de abertura não pode ser futura.',
+    SetupIssue.openingDateAfterTransactions =>
+      'Esta conta já tem movimentos anteriores a essa data. Escolha uma data mais antiga.',
     SetupIssue.cardTermsMissing => 'Indique o limite e os dias do cartão.',
     SetupIssue.creditCardNeedsCardAccount =>
       'Um método de cartão de crédito tem de usar uma conta de cartão de crédito.',

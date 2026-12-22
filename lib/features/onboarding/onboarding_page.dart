@@ -10,7 +10,7 @@ import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
 import '../../app/widgets/setup_tiles.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 enum _Step {

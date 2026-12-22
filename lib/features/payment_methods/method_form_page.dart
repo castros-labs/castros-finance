@@ -7,7 +7,7 @@ import '../../app/providers.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 /// Creates or edits a payment method and its Round Up (RF-FIN-05, 35).

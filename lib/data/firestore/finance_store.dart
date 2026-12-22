@@ -1,0 +1,83 @@
+import 'dart:async';
+
+import 'package:castros_contracts/castros_contracts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../application/doc.dart';
+import 'firestore_json.dart';
+
+/// What the repositories share: `finance/main`, contract-checked reads, batches that do not wait
+/// for the server and the audit trail.
+class FinanceStore {
+  final _writeErrors = StreamController<String>.broadcast();
+
+  // Never cached: signing out terminates the instance and the next session gets a new one.
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  DocumentReference<Map<String, dynamic>> get main => _db.collection('finance').doc('main');
+  CollectionReference<Map<String, dynamic>> collection(String name) => main.collection(name);
+
+  /// Error codes of writes refused by the server.
+  Stream<String> get writeErrors => _writeErrors.stream;
+
+  void dispose() => unawaited(_writeErrors.close());
+
+  Stream<DocList<T>> watch<T>(
+    Query<Map<String, dynamic>> query,
+    T Function(Object? json) decode,
+    int Function(Doc<T> a, Doc<T> b) compare,
+  ) => query.snapshots(includeMetadataChanges: true).map((snapshot) {
+    final docs = [for (final doc in snapshot.docs) ?read(doc, decode)];
+    return DocList(docs..sort(compare), invalid: snapshot.docs.length - docs.length);
+  });
+
+  /// Null when the document does not exist or breaks its contract.
+  Doc<T>? read<T>(DocumentSnapshot<Map<String, dynamic>> doc, T Function(Object? json) decode) {
+    final data = doc.data();
+    if (data == null) return null;
+    try {
+      return Doc(
+        doc.id,
+        decode(toContractJson(data)),
+        pending: doc.metadata.hasPendingWrites,
+        createdAt: switch (data['createdAt']) {
+          final Timestamp t => t.toDate(),
+          _ => null,
+        },
+      );
+    } on ContractViolation catch (violation) {
+      // The field only: values are personal data.
+      debugPrint('finance: invalid document in ${doc.reference.parent.id} at ${violation.path}');
+      return null;
+    }
+  }
+
+  /// The local cache changes at once; the commit itself only ends when the server answers, so
+  /// nothing waits for it.
+  void commit(void Function(WriteBatch batch) fill) {
+    final batch = _db.batch();
+    fill(batch);
+    unawaited(
+      batch.commit().catchError((Object error) {
+        final code = error is FirebaseException ? error.code : error.runtimeType.toString();
+        debugPrint('finance: write refused ($code)');
+        if (!_writeErrors.isClosed) _writeErrors.add(code);
+      }),
+    );
+  }
+
+  /// Append-only entry (RF-HUB-38). No names or amounts in the summary.
+  void audit(
+    WriteBatch batch,
+    DocumentReference<Map<String, dynamic>> target,
+    String summary, {
+    String action = 'delete',
+  }) => batch.set(_db.collection('audit').doc('main').collection('entries').doc(), {
+    'at': FieldValue.serverTimestamp(),
+    'app': 'finance',
+    'action': action,
+    'targetPath': target.path,
+    'summary': summary,
+    'schemaVersion': 1,
+  });
+}

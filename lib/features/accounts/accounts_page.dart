@@ -8,7 +8,7 @@ import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/setup_tiles.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 
 /// Accounts and cards (RF-FIN-02…04).
 class AccountsPage extends ConsumerWidget {

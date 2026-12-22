@@ -8,7 +8,7 @@ import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/category_icons.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 /// Creates a category, or changes the name and icon of one (RF-FIN-07).
