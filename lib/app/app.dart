@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
+import 'routes.dart';
 
 class FinanceApp extends ConsumerStatefulWidget {
   const FinanceApp({super.key});
