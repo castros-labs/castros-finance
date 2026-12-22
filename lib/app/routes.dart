@@ -2,6 +2,8 @@
 abstract final class Routes {
   static const home = '/';
   static const transactions = '/movimentos';
+  static const newTransaction = '/movimentos/novo';
+  static String transaction(String id) => '/movimentos/ver/$id';
   static const wealth = '/patrimonio';
   static const more = '/mais';
 
