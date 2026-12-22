@@ -18,12 +18,12 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: c6820a3b47ebe5e1750a958a7858a3479e2a3e07 # core-v0.1.0
+      ref: 803262c9e3135636534a0593f589a94778da67eb # core-v0.2.0
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_core
-      ref: core-v0.1.0
+      ref: core-v0.2.0
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
   material_ui: 1.14.0

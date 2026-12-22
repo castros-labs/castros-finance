@@ -68,6 +68,8 @@ On the sign-in screen, "Conta de teste (emulador)" signs in with any e-mail. Giv
 
 The `dev` flavor (`pt.castroslabs.finance.dev`, "Finance DEV") and `prod` (`pt.castroslabs.finance`) install side by side. Real Google sign-in needs the Firebase project and its OAuth client (R0 checklist in castros-hub `docs/06-operations/environments.md`).
 
+For a real project, set `USE_EMULATORS` to `"false"` and fill `FIREBASE_API_KEY`, `FIREBASE_APP_ID` and `FIREBASE_MESSAGING_SENDER_ID` in `env/<flavor>.json` from the Firebase console (Project settings > Your apps > the flavor's Android app). No `google-services.json` is needed ([castros_core README](https://github.com/castros-labs/castros-hub/blob/main/packages/castros_core/README.md#configuration)).
+
 Checks: `flutter analyze --fatal-infos`, `dart format --set-exit-if-changed .`, `dart run tool/check_boundaries.dart`.
 
 ## Conventions
