@@ -36,6 +36,28 @@ All rows also do `summaries/{M}.txCount += 1`. Every update uses `FieldValue.inc
 
 **Example (RF-FIN-15):** an expense of 40,00 € at Hipermercado A, 50/50 with Familiar A, paid by Multibanco. Multibanco goes down by 40,00 €, `expenseCents` up by 20,00 €, `neutralCents` up by 20,00 €, and Familiar A's balance up by 20,00 € (he owes 20,00 €).
 
+## Entities (merchants)
+
+> Requirements: RF-FIN-11, 80, 84…87 · Gherkin: FAT-06, FAT-08, ENT-01…04.
+
+An entity is the merchant (or employer, broker…) as the owner wants to see it in lists and reports. The goal is **one name per company**.
+
+| Field | Rule |
+|---|---|
+| `name` | Display name chosen by the owner. Receipts never overwrite it |
+| `normalizedName` | NFD, no accents, lower case, single spaces. Used for search and for the "Nome parecido" filter |
+| `legalName` | Optional. Filled with the name printed on the first receipt that created the entity; editable |
+| `nifs` | Issuer NIFs. **The NIF is the identity**: a receipt with a known NIF always lands on that entity. A brand with several shops can hold several NIFs; a NIF belongs to one entity only |
+| `defaultPaymentMethodId`, `notes` | Editable in the ficha |
+
+**Matching order when recording** (app and Hub): NIF read from a receipt → `normalizedName` of the name typed or read → new entity (confirmed by the owner).
+
+**Ficha do comerciante (Hub):**
+
+- **Add a NIF**: check digit validated ([receipt-scan](receipt-scan.md#nif-check-digit)). If another entity already has it, the owner chooses **Mover** (the NIF changes entity; past transactions stay where they are) or **Fundir**.
+- **Rename**: updates `name`, `normalizedName` and the denormalised `entityName` of every transaction of the entity, in batches of ≤ 500 writes with a progress bar. A name that already exists elsewhere proposes **Fundir**. Summaries are not touched (they are keyed by category, not by entity).
+- **Merge** (source → target): transactions get the target's `entityId` and `entityName`; `categoryStats` are added; `nifs` are united; the source's `entityKeyword` and `entityType` rules are re-pointed to the target (duplicates keep the target's rule); the source gets `deletedAt`; one `audit/` entry records the merge. Batches of ≤ 500 writes; the merge resumes if the page is closed halfway (the source keeps `mergingInto` until done).
+
 ## Third parties
 
 ```mermaid

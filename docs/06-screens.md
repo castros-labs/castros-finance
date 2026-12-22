@@ -40,9 +40,10 @@ flowchart TB
 | 1 | Tap **＋**. The numeric keypad has focus; type the amount | Type `Despesa` (switch to Receita / Transferência at the top) |
 | 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine; payment method = default; date = today |
 | 3 | Tap **Guardar** | — |
+| optional | **Digitalizar fatura** (camera icon next to the amount): document scanner → amount, date and entity filled from the AT QR or the text, marked "da fatura" → **Guardar**. Also "Escolher ficheiro" ([receipt-scan](04-domain/receipt-scan.md)) | Fields that cannot be read stay empty |
 | optional | "Mais detalhes": description, date, method, "Por conta de" (third party + split), "Tem garantia", "Sem Round Up", notes | — |
 
-Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer**, plus a "sincronização pendente" dot while offline.
+Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer**, plus a "sincronização pendente" dot while offline. A transaction with a receipt still in the upload queue shows "Fatura pendente".
 
 ## Screen inventory (app)
 
@@ -50,7 +51,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 |---|---|---|
 | Início ("Hoje") | **Atenção** first (pending items, alerts in the next 7 days), quick add, balances carousel, month card vs. the same day last month, investment of the week; cards can be hidden/reordered except Atenção | RF-FIN-38, 76 |
 | Movimentos | Month list grouped by day, totals, search, filters; badge for history suggestions and uncategorised | RF-FIN-12…20 |
-| Detalhe do movimento | All fields, category change → "Guardar como regra?" | RF-FIN-19, 24 |
+| Detalhe do movimento | All fields, category change → "Guardar como regra?"; receipt: ver no Drive, "Anexar fatura", "Remover fatura" | RF-FIN-19, 24, 77, 82, 83 |
 | Pendentes | Recurring and bridge items, 1-tap confirm with edit, skip | RF-FIN-18, 72 |
 | Contas e cartões | Balances, card statements (open/closed/paid, due), available limit, "Pagar cartão" | RF-FIN-28…34 |
 | Investimentos | Portfolios, positions (qty, average cost, value, gain), trades, managed plans "Atualizar valor" | RF-FIN-45…51 |
@@ -77,6 +78,7 @@ flowchart LR
   D --- G["Garantias"]
   D --- V["Veículos"]
   D --- T["Terceiros"]
+  D --- E["Entidades<br/>(ficha do comerciante)"]
   D --- B["Ponte<br/>(multi-select confirm)"]
   D --- S["Definições & Configuração inicial"]
 ```
@@ -87,6 +89,8 @@ flowchart LR
 | Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter |
 | Regras | Full CRUD, drag priority, **Testar** on the last 200, **Aplicar aos por categorizar** |
 | Ponte | Multi-select confirm, funding-key mapping inline |
+| Entidades | List with search by name or NIF, filters "Sem NIF" and "Nome parecido"; **ficha do comerciante**: name, legal name, NIFs (check digit, never duplicated: move or merge), default payment method, notes, the entity's rules and latest transactions; rename (updates every transaction) and merge (RF-FIN-84…87) |
+| Movimentos | Drag-and-drop "Anexar fatura" on a transaction (no scanning or reading in the Hub) |
 | Garantias | Drag-and-drop invoice upload (through the PWA queue) |
 
 Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos.

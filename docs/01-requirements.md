@@ -9,7 +9,7 @@
 | Épico | US | RF | Release |
 |---|---|---|---|
 | E1 — Configuração inicial e contas | US-FIN-01…03 | RF-FIN-01…08 | R1 (posições: R4) |
-| E2 — Registo de movimentos | US-FIN-04…08 | RF-FIN-09…20 | R1 |
+| E2 — Registo de movimentos | US-FIN-04…08, 31…32 | RF-FIN-09…20, 77…87 | R1 |
 | E3 — Categorização automática | US-FIN-09…11 | RF-FIN-21…27 | R1 |
 | E4 — Cartões de crédito | US-FIN-12…14 | RF-FIN-28…34 | R1 |
 | E5 — Round Up | US-FIN-15 | RF-FIN-35…37 | R1 |
@@ -103,6 +103,31 @@
 |---|---|---|
 | **RF-FIN-19** | **Editar** = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudança de mês de imputação, de conta ou de extrato). | • Mudar a data de 15 para 16 numa compra com cartão move o valor do extrato de janeiro para o de fevereiro. |
 | **RF-FIN-20** | **Eliminar** = soft delete (`deletedAt`) com reversão dos efeitos, entrada em `audit/` e opção "Desfazer" durante 10 s. Movimentos vindos da ponte não podem ser eliminados aqui (só anulados através de um estorno da Tech). | • Depois de eliminar, os saldos e os resumos voltam exatamente aos valores anteriores. |
+
+### US-FIN-31 — Digitalizar a fatura e deixar a app preencher a despesa · `M` · R1
+
+**Como** dono, **quero** digitalizar a fatura ao registar uma despesa e que a app preencha o valor, a data e a entidade **para** registar mais depressa e ter a fatura guardada no Drive.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-77** | **Digitalizar fatura**: no registo rápido, um botão com ícone de câmara ao lado do valor abre o **digitalizador de documentos do telemóvel** (deteção das margens, recorte, correção de perspetiva, até 5 páginas). Alternativas: **"Escolher ficheiro"** (PDF ou imagem, ex.: fatura recebida por email) e, numa transação já gravada, **"Anexar fatura"**. No Hub: anexar por arrastar e largar, sem digitalização nem leitura. | • Funciona sem rede.<br>• Cancelar volta ao registo rápido sem alterar nada.<br>• Cada página fica com ≤ 800 KB (RF-HUB-15). |
+| **RF-FIN-78** | **Leitura do código QR fiscal da AT** (Portaria 195/2020), com prioridade sobre o texto: `O` (total com impostos) → valor, `F` (AAAAMMDD) → data, `A` (NIF do emitente) → entidade, `D` (tipo) e `H` (ATCUD) ficam com a fatura. `FT`, `FS`, `FR` e `ND` → despesa; `NC` (nota de crédito) → **receita** na categoria Reembolsos. Documento anulado (`E` = `A`), tipo não suportado, data futura ou QR incompleto → aviso e leitura do texto. | • Passa 100% dos casos `qr` de `finance-receipt.json`.<br>• Uma fatura com mais de 400 dias é lida, com aviso "Fatura antiga". |
+| **RF-FIN-79** | **Leitura do texto** quando não há QR ou o QR falha: reconhecimento de texto **no telemóvel**. Total = maior valor numa linha com "TOTAL" ou "A PAGAR" que não seja IVA, subtotal, base ou desconto. Data = primeira data válida, não futura e com ≤ 400 dias. NIF do emitente = primeiro NIF válido numa linha com "NIF", "Contribuinte" ou "NIPC" que não seja do cliente/adquirente nem 999999990. **Na dúvida, o campo fica vazio: a app nunca adivinha.** | • Passa 100% dos casos `text` e `nif` de `finance-receipt.json`.<br>• Um campo não encontrado fica vazio e recebe o foco. |
+| **RF-FIN-80** | **Entidade identificada pelo NIF**: o NIF do emitente é **sempre recolhido** (do QR ou do texto) e é a identidade da entidade (`nifs`). NIF conhecido → a entidade é escolhida sem perguntar e aparece com o **nome da ficha**, nunca com o nome impresso na fatura. NIF desconhecido → procura pelo nome lido; sem correspondência, propõe uma entidade nova com esse nome, guardado também como designação legal. Ao gravar, o NIF fica associado à entidade escolhida. Uma marca com várias lojas pode ter vários NIF, mas **um NIF pertence a uma só entidade**. A categoria segue a categorização habitual (RF-FIN-21…27). | • Uma fatura com o NIF da «Loja A» e o nome «LOJA A - COMÉRCIO ALIMENTAR, S.A.» fica na entidade «Loja A».<br>• A segunda fatura do mesmo NIF escolhe a entidade sozinha.<br>• Fundir entidades (RF-FIN-87) junta os NIF. |
+| **RF-FIN-81** | **O dono confirma sempre**: os campos lidos aparecem marcados "da fatura" e são editáveis; **nada é gravado sem tocar em Guardar**. Se o dono já tinha escrito um valor diferente do lido, a app pergunta qual usar. | • Fatura com QR e entidade conhecida: Digitalizar → Guardar (2 toques mais a digitalização).<br>• Nada é gravado automaticamente. |
+| **RF-FIN-82** | **Guardar no Drive**: as páginas juntam-se num PDF que entra na fila de uploads (RF-HUB-11…17) para `Castro's Labs/Finance/Receipts/{ano}/{mês}/`, com o nome `{data}_{entidade}_{valor}.pdf`. A transação guarda a referência `receipt` e mostra **"Fatura pendente"** até ao envio. Com **"Tem garantia"** (RF-FIN-66), a garantia usa a **mesma fatura**, sem segundo envio. | • Gravar a despesa não espera pelo upload (funciona offline).<br>• A garantia criada a partir da despesa fica com o mesmo `fileId`. |
+| **RF-FIN-83** | **Privacidade**: a imagem e o texto são processados **só no telemóvel**, sem serviços externos nem IA na cloud. O texto lido **nunca** é guardado nem registado em logs ou no Crashlytics; só o ficheiro vai para o Drive do dono. Eliminar a transação não apaga a fatura; **"Remover fatura"** apaga-a do Drive. | • Com a rede desligada, a leitura funciona igual.<br>• O lint do RF-FIN-75 também proíbe registar o texto lido. |
+
+### US-FIN-32 — Corrigir a ficha do comerciante no Hub · `M` · R1
+
+**Como** dono, **quero** ver e corrigir a ficha de cada comerciante no Hub **para** manter um só nome por empresa, com o NIF certo.
+
+| RF | Descrição | Critérios de aceitação |
+|---|---|---|
+| **RF-FIN-84** | **Página "Entidades"** no Hub: lista com pesquisa por nome ou NIF, NIF(s), número de movimentos, total gasto nos últimos 12 meses e última utilização. Filtros **"Sem NIF"** e **"Nome parecido"** (nomes normalizados iguais ou um contido no outro). | • Pesquisar "501000003" encontra a entidade com esse NIF.<br>• Abrir uma linha mostra a ficha. |
+| **RF-FIN-85** | **Ficha do comerciante**, editável: nome (o que aparece nas listas), designação legal, NIF(s), método de pagamento pré-definido e notas. Mostra também as regras de categorização da entidade (com ligação às Regras) e os últimos movimentos. Um NIF novo é validado pelo **dígito de controlo**. Um NIF que já pertence a outra entidade não é duplicado: a ficha propõe **mover o NIF** ou **fundir as duas entidades**. | • Um NIF com dígito de controlo errado é recusado.<br>• "Pertence a «Loja B». Mover para esta entidade ou fundir as duas?" |
+| **RF-FIN-86** | **Renomear** atualiza o `normalizedName` e o nome desnormalizado (`entityName`) em todos os movimentos da entidade, em lotes de ≤ 500 escritas, com progresso. Se o novo nome já existir noutra entidade, propõe fundir. | • Depois de renomear, as listas, a pesquisa e os dashboards mostram o novo nome, na app e no Hub. |
+| **RF-FIN-87** | **Fundir** (detalha o RF-FIN-11): escolhe-se a entidade que fica. Os movimentos passam para ela (`entityId` e `entityName`), as `categoryStats` somam-se, os NIF juntam-se, as regras de categorização da entidade que sai passam para a que fica e a que sai é eliminada (soft delete). Fica uma entrada em `audit/`. | • Depois de fundir, nenhum movimento aponta para a entidade eliminada.<br>• Os totais por categoria do mês não mudam. |
 
 ## E3 — Categorização automática
 
