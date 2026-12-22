@@ -1,19 +1,77 @@
+import 'package:castros_core/castros_core.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/accounts/account_form_page.dart';
+import '../features/accounts/accounts_page.dart';
+import '../features/categories/categories_page.dart';
+import '../features/categories/category_form_page.dart';
 import '../features/home/home_page.dart';
+import '../features/more/more_page.dart';
+import '../features/onboarding/onboarding_page.dart';
+import '../features/payment_methods/method_form_page.dart';
+import '../features/payment_methods/methods_page.dart';
 import '../features/settings/settings_page.dart';
-
-abstract final class Routes {
-  static const home = '/';
-  static const settings = '/definicoes';
-}
+import 'routes.dart';
+import 'shell.dart';
 
 /// The router sits under the biometric lock and the owner gate (castros_core), so no route is
 /// reachable without an active owner session.
 GoRouter buildRouter() => GoRouter(
   initialLocation: Routes.home,
   routes: [
-    GoRoute(path: Routes.home, builder: (context, state) => const HomePage()),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigation) => AppShell(navigation),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.home, builder: (context, state) => const HomePage())],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.transactions,
+              builder: (context, state) => const PlaceholderTab(
+                title: 'Movimentos',
+                body: ComingSoon(title: 'Movimentos', release: 'R1'),
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.wealth,
+              builder: (context, state) => const PlaceholderTab(
+                title: 'Património',
+                body: ComingSoon(title: 'Património', release: 'R4'),
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.more, builder: (context, state) => const MorePage())],
+        ),
+      ],
+    ),
     GoRoute(path: Routes.settings, builder: (context, state) => const SettingsPage()),
+    GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingPage()),
+    GoRoute(path: Routes.accounts, builder: (context, state) => const AccountsPage()),
+    GoRoute(path: Routes.newAccount, builder: (context, state) => const AccountFormPage()),
+    GoRoute(path: Routes.newCard, builder: (context, state) => const AccountFormPage(newCard: true)),
+    GoRoute(
+      path: Routes.account(':id'),
+      builder: (context, state) => AccountFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(path: Routes.methods, builder: (context, state) => const MethodsPage()),
+    GoRoute(path: Routes.newMethod, builder: (context, state) => const MethodFormPage()),
+    GoRoute(
+      path: Routes.method(':id'),
+      builder: (context, state) => MethodFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(path: Routes.categories, builder: (context, state) => const CategoriesPage()),
+    GoRoute(path: Routes.newCategory, builder: (context, state) => const CategoryFormPage()),
+    GoRoute(
+      path: Routes.category(':id'),
+      builder: (context, state) => CategoryFormPage(id: state.pathParameters['id']),
+    ),
   ],
 );
