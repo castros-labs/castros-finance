@@ -14,6 +14,14 @@
 
 `status: pending` transactions (recurring, bridge) have **no effects** until confirmed.
 
+## Recording rules
+
+- **Date**: never in the future (what is still to come belongs to the recurring items) and never before the opening date of the accounts it moves.
+- **Expense**: always has a payment method, and the account comes from the method. Income and transfers ask for the account.
+- **Description**: required, 1–120 characters. A transfer comes filled in ("Transferência" or "Levantamento").
+- **Category**: optional. Without one the transaction is "Por categorizar" (`categorySource: uncategorized`): it counts in `incomeCents` or `expenseCents`, but not in `byCategory` or `byGroup`. What is still to categorise is the difference between the two.
+- **Category kinds**: an expense takes `expense` or `activity`, an income takes `income` or `activity`. The `neutral` ones belong to the app.
+
 ## Effects matrix
 
 Let **X** = `amountCents`, **s** = third-party share (`thirdParty.shareCents`, 0 if none), **r** = Round Up cents (0 if none), **M** = `accountingMonth`. "Neutral" means it is added to `summaries/{M}.neutralCents`. The summary never counts it as income or expense.
@@ -97,7 +105,15 @@ flowchart TD
 
 | Operation | Implementation |
 |---|---|
-| Edit | One batch: `apply(old, −1)` followed by `apply(new, +1)` through the [Ledger Writer](../05-architecture.md#ledger-writer). This handles changes of account, month, statement, category, third party or Round Up |
-| Delete | `deletedAt = now` + `apply(old, −1)` + `audit/` entry, with "Desfazer" for 10 s (re-apply) |
+| Edit | The type never changes: another type is another transaction. One batch: `apply(old, −1)` followed by `apply(new, +1)` through the [Ledger Writer](../05-architecture.md#ledger-writer). This handles changes of account, month, statement, category, third party or Round Up |
+| Delete | `deletedAt = now` + `apply(old, −1)` + `audit/` entry, with "Desfazer" for 10 s (re-apply). Undoing clears `deletedAt` and writes a second `audit/` entry, with action `restore` |
 | Bridge-originated | Read-only in Finance (corrections come as reversal events from Tech) |
 | Pending | Free edit or delete (no effects to reverse) |
+
+An edit only recalculates what depends on the fields that changed:
+
+- `accountingMonth` and `statementId`: when the date or the account changes. New closing or payment days of a card never move what is already recorded.
+- `accountId` of an expense: when the payment method changes. A method that now points to another account does not move the expenses it already paid.
+- `roundUp`: when the amount, the method or "Sem Round Up" changes.
+
+A reversal always uses the values stored in the transaction, never a new calculation. The shared vector [`finance-effects.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-effects.json) holds every row of the matrix.

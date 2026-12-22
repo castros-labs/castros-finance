@@ -34,7 +34,7 @@
 |---|---|---|
 | **RF-FIN-01** | **Assistente de configuração inicial** (app e Hub), por passos: contas → cartões → métodos de pagamento → categorias → buffers → (R4) posições, CA, PPR, Desafio, veículos e garantias ativas. Cada passo pode ser saltado e retomado mais tarde. | • O progresso é guardado (`finance/main.onboardingCompletedAt` só no fim).<br>• A app funciona com o assistente incompleto. |
 | **RF-FIN-02** | **Tipos de conta**: `cash` (Numerário), `checking` (Conta à ordem / Multibanco / Banco A), `broker` (corretoras: saldo em dinheiro), `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard`. Campos: nome, instituição, cor, ordem, `includeInNetWorth`. | • Os tipos determinam o grupo no património (ver [net worth](04-domain/net-worth-and-dashboards.md)). |
-| **RF-FIN-03** | **Saldo e data de abertura** por conta. Não é possível registar movimentos com data anterior à data de abertura da conta. | • O saldo inicial é igual a `openingBalanceCents`.<br>• Tentar uma data anterior mostra "Data anterior à abertura da conta". |
+| **RF-FIN-03** | **Saldo e data de abertura** por conta. Não é possível registar movimentos com data anterior à data de abertura da conta. | • O saldo inicial é igual a `openingBalanceCents`.<br>• Tentar uma data anterior mostra "Data anterior à abertura da conta".<br>• A data de abertura não pode passar para depois do primeiro movimento da conta. Esta verificação precisa de ligação à internet. |
 | **RF-FIN-04** | Uma conta com movimentos **não pode ser apagada**, apenas **arquivada** (fica oculta nas listas de escolha e mantém o histórico). | • Arquivar uma conta com saldo diferente de zero pede confirmação. |
 
 ### US-FIN-02 — Configurar os meus métodos de pagamento · `M` · R1
