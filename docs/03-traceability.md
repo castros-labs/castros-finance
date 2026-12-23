@@ -35,10 +35,10 @@
 | US-FIN-32 | RF-FIN-85 | Ficha do comerciante editável; NIF validado e nunca duplicado (mover ou fundir) | TC-FIN-85 | U+W+G | ENT-01, ENT-02 |
 | US-FIN-32 | RF-FIN-86 | Renomear atualiza o nome em todos os movimentos (lotes ≤ 500) | TC-FIN-86 | I+G | ENT-03 |
 | US-FIN-32 | RF-FIN-87 | Fundir entidades: movimentos, estatísticas, NIF e regras passam para a que fica | TC-FIN-87 | I+G | ENT-04 |
-| US-FIN-09 | RF-FIN-21 | Motor de categorização com a precedência definida em categorization.md | TC-FIN-21 | U+V+G | CAT-01…09, `finance-categorization.json` |
+| US-FIN-09 | RF-FIN-21 | Motor de categorização com a precedência definida em categorization.md | TC-FIN-21 | U+V+G | CAT-01…09, CAT-16, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-22 | Normalização do texto: NFD sem acentos, minúsculas, espaços normalizados | TC-FIN-22 | U+V+G | CAT-01…09, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-23 | Os tipos neutros recebem automaticamente a categoria de sistema | TC-FIN-23 | U+G | CAT-12 |
-| US-FIN-10 | RF-FIN-24 | Ao mudar a categoria de um movimento com entidade, a app pergunta | TC-FIN-24 | W+G | CAT-13 |
+| US-FIN-10 | RF-FIN-24 | Ao mudar a categoria de um movimento com entidade, a app pergunta | TC-FIN-24 | W+G | CAT-13, CAT-15 |
 | US-FIN-10 | RF-FIN-25 | entities/{id}.categoryStats é atualizado com increment em cada gravação, edição (−1 n… | TC-FIN-25 | U | — |
 | US-FIN-11 | RF-FIN-26 | Hub — Regras | TC-FIN-26 | I+G | CAT-14 |
 | US-FIN-11 | RF-FIN-27 | App — edição rápida | TC-FIN-27 | W | — |

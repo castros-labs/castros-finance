@@ -109,6 +109,7 @@ sequenceDiagram
 |---|---|
 | add | `set(tx)` + `apply(+1)` |
 | edit | `update(tx)` + `apply(old, −1)` + `apply(new, +1)` |
+| add or edit, with a new entity | the same + `set(entity)` with its first `categoryStats` |
 | delete | `update(tx.deletedAt)` + `apply(old, −1)` + `set(audit entry)` |
 | undo delete | `update(tx.deletedAt = null)` + `apply(+1)` + `set(audit entry, restore)` |
 | confirm pending | `update(tx.status)` + `apply(+1)` (+ bridge event update) |
@@ -123,7 +124,7 @@ The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the sam
 
 - **Riverpod** providers expose Firestore streams (`snapshots(includeMetadataChanges: true)`), so the UI can show "pendente de sincronização" via `hasPendingWrites`.
 - Lists use the **current month only** by default (`accountingMonth == M`), plus paging on scroll. This keeps reads low (RNF-02).
-- Rules, categories, accounts and payment methods are small collections loaded once and kept in memory.
+- Rules, entities, categories, accounts and payment methods are small collections loaded once and kept in memory.
 
 ## Local storage (Drift)
 

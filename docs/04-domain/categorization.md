@@ -1,11 +1,11 @@
 # Auto-categorisation algorithm
 
-> Requirements: RF-FIN-21…27 · Gherkin: CAT-01…14 · Vectors: `finance-categorization.json` (17 cases). The engine is a **pure function** implemented in Dart (`lib/domain/categorization/`) and TypeScript (`src/domain/finance/categorization/`). Both run the same vectors.
+> Requirements: RF-FIN-21…27 · Gherkin: CAT-01…16 · Vectors: `finance-categorization.json` (21 cases). The engine is a **pure function** implemented in Dart (`lib/domain/categorization/`) and TypeScript (`src/domain/finance/categorization/`). Both run the same vectors.
 
 ## Signature
 
 ```
-categorize(tx, rules, entityStats, categoryKinds) -> { categoryId | null, source }
+categorize(tx, rules, entityStats, categoryKinds) -> { categoryId | null, source, ruleId | null }
 source ∈ { ruleCompound, ruleEntity, history, manual, uncategorized }
 ```
 
@@ -20,7 +20,11 @@ source ∈ { ruleCompound, ruleEntity, history, manual, uncategorized }
 | 3 | History | entity's top category of the same kind has **≥ 2 uses** and **≥ 50%** of that entity's uses of that kind | `history` | **Suggestion** (highlighted, kept unless changed) |
 | 4 | — | nothing matched | `uncategorized` | "Por categorizar" |
 
-**Ties** inside a level: lower `priority` first, then the **longer keyword**, then `id` (deterministic).
+**Ties** inside a level: lower `priority` first, then the **longer keyword**, then `id` (deterministic). In the history: more uses, then category `id`.
+
+**A category has to suit the type.** `categoryKinds` holds the active categories. A rule only counts if its category is there and suits the transaction type (see *Kinds* below); otherwise the next rule is tried. So `gasolina` → Veículos never touches an income, and a rule stops working while its category is archived. The history leaves the same categories out of its uses.
+
+**Without a description**, the engine first runs with an empty text, so the rules and the history of the entity decide. If the result is `uncategorized`, it runs again with the **name of the entity** as the text: a first purchase at "Farmácia A" already gets Saúde from the starter rule `farmacia`, but never against "Sempre para Farmácia A".
 
 **Text normalisation** (description, keywords, entity names): Unicode NFD → strip diacritics → lower-case → collapse whitespace → trim. Matching is therefore **case-insensitive and accent-insensitive**. A keyword is a **prefix** that must **start at a word boundary**: `(^|[^a-z0-9]) + keyword`. Punctuation and hyphens count as boundaries.
 
@@ -36,7 +40,7 @@ source ∈ { ruleCompound, ruleEntity, history, manual, uncategorized }
 
 These cases are the `keywordMatch` section of `finance-categorization.json`.
 
-**Kinds:** for history, `expense` transactions consider categories of kind `expense` or `activity`; `income` considers `income` or `activity`.
+**Kinds:** for rules and history, `expense` transactions consider categories of kind `expense` or `activity`; `income` considers `income` or `activity`.
 
 ## Sequence — quick add with categorisation
 
@@ -62,7 +66,8 @@ sequenceDiagram
   UI-->>O: Chip "Veículos · regra"
   O->>UI: Guardar
   UI->>LW: save(tx with categoryId, categorySource)
-  LW->>FS: batch(tx, balances, summary, statement, entityStats.vehicles += 1, rule.hits += 1)
+  LW->>FS: batch(tx, balances, summary, statement, entityStats.vehicles += 1)
+  LW->>FS: rule.hits += 1 (separate write)
   FS-->>UI: local write committed (pending sync)
 ```
 
@@ -102,9 +107,13 @@ sequenceDiagram
   UI->>FS: add categoryRules {kind: entityKeyword, entity: hiperA, keyword: "garrafa", category: home, priority: 10, source: learned}
 ```
 
+- The question also appears for a **new** transaction whose category was chosen by hand, right after it is stored, and only if it has an entity and no rule already gives that category. Closing the sheet is "Só desta vez".
+- "Criar regra" on a stored transaction opens the same sheet. Without an entity it offers the keyword only, as a `globalKeyword` rule.
 - Suggested keyword: the first word with ≥ 3 letters in the normalised description that is not part of the entity name. The owner can edit it.
-- "Sempre para {entidade}" creates or updates the `entityType` rule for (entity, type).
-- The engine **never re-categorises existing transactions** by itself. Only the Hub's "Aplicar aos por categorizar" (RF-FIN-26) touches old data, and it is logged in `audit/`.
+- "Sempre para {entidade}" creates or updates the `entityType` rule for (entity, type). A keyword that already has a rule, for the same entity and type, updates it and switches it on again: never two rules for the same thing.
+- New rules get priority 10 (`entityKeyword`), 20 (`globalKeyword`) or 50 (`entityType`). Keyword rules have no type filter: the category already limits them.
+- `hits` counts how many times a rule decided the category of a stored transaction. It is a statistic: editing or deleting does not lower it. It is written apart from the transaction, so a rule deleted on another device never makes the server refuse the transaction.
+- The engine **never re-categorises existing transactions** by itself. When a transaction "Por categorizar" is edited, it shows a suggestion, which is stored only with **Guardar**. Only the Hub's "Aplicar aos por categorizar" (RF-FIN-26) touches old data, and it is logged in `audit/`.
 
 ## Rule management (Hub)
 
@@ -118,4 +127,4 @@ sequenceDiagram
 
 ## Starter rules
 
-[Seed data](../07-seed-data.md#starter-rules-optional) offers optional starter rules (supermarkets, fuel, education…). The owner can import or skip them in onboarding.
+[Seed data](../07-seed-data.md#starter-rules-optional) offers 13 optional starter rules (fuel, education, health…). The owner picks them in "Regras iniciais", opened from the categories step of the setup or from Regras.
