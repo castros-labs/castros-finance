@@ -5,6 +5,7 @@ import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../application/doc.dart';
 import '../domain/alerts/alert.dart';
 import '../domain/ledger/statements.dart';
 import 'providers.dart';
@@ -20,19 +21,22 @@ class FinanceApp extends ConsumerStatefulWidget {
 
 class _FinanceAppState extends ConsumerState<FinanceApp> {
   final _router = buildRouter();
-  late final StreamSubscription<String> _taps;
+  late final StreamSubscription<AlertTarget> _taps;
 
-  /// Card to open, tapped before there was a session.
-  String? _tapped;
+  /// To open, tapped before there was a session.
+  AlertTarget? _tapped;
 
   /// Last status written to each statement, so that one the server refuses is not written forever.
   final _written = <String, String>{};
 
+  /// Next date of each recurring transaction already asked for, for the same reason.
+  final _generated = <String, LisbonDate>{};
+
   @override
   void initState() {
     super.initState();
-    _taps = ref.read(alertSchedulerProvider).taps.listen((cardId) {
-      _tapped = cardId;
+    _taps = ref.read(alertSchedulerProvider).taps.listen((target) {
+      _tapped = target;
       if (ref.read(ownerSessionProvider).isActive) _openTapped();
     });
     _router.routerDelegate.addListener(_openTapped);
@@ -48,11 +52,16 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
   /// Over what is on screen, so that "back" returns to it. The biometric lock stays above the
   /// router: nothing shows before it is unlocked.
   void _openTapped() {
-    final cardId = _tapped;
+    final target = _tapped;
     // Right after the start, Início is not there yet: the listener calls again.
-    if (cardId == null || _router.routerDelegate.currentConfiguration.isEmpty) return;
+    if (target == null || _router.routerDelegate.currentConfiguration.isEmpty) return;
     _tapped = null;
-    unawaited(_router.push(Routes.card(cardId)));
+    unawaited(
+      _router.push(switch (target.kind) {
+        AlertKind.cardStatement => Routes.card(target.id),
+        AlertKind.recurringPending => Routes.pending,
+      }),
+    );
   }
 
   void _syncAlerts(List<Alert>? alerts) {
@@ -73,6 +82,18 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
     ref.read(ledgerActionsProvider).updateStatementStatus(late);
   }
 
+  /// Creates the pending transactions on opening the app and when the day changes (RF-FIN-18).
+  void _generate(List<Doc<FinanceRecurring>>? due) {
+    final setup = ref.read(ledgerSetupProvider);
+    if (due == null || setup == null || !ref.read(ownerSessionProvider).isActive) return;
+    for (final recurring in due) {
+      final next = recurring.value.nextDueDate;
+      if (_generated[recurring.id] == next) continue;
+      _generated[recurring.id] = next;
+      ref.read(recurringActionsProvider).generate(recurring, setup);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // A new session always starts on the home screen.
@@ -86,11 +107,13 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
     ref.listen(ownerSessionProvider.select((s) => s.status), (_, status) {
       if (status == SessionStatus.signedOut || status == SessionStatus.noAccess) {
         _written.clear();
+        _generated.clear();
         unawaited(ref.read(alertSchedulerProvider).clear());
       }
     });
     ref.listen(alertsProvider, (_, alerts) => _syncAlerts(alerts));
     ref.listen(cardBillsProvider, (_, cards) => _updateStatus(cards));
+    ref.listen(dueRecurringProvider, (_, due) => _generate(due));
     // Biometric lock is mandatory in Finance (RF-FIN-74): CastrosModule.finance turns it on.
     return CastrosApp(module: CastrosModule.finance, routerConfig: _router);
   }

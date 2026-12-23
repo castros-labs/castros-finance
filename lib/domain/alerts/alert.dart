@@ -4,7 +4,10 @@ import '../ledger/statements.dart';
 
 /// Kinds of the alert catalogue (docs/04-domain/warranties-vehicles-alerts.md). The others arrive
 /// with their modules.
-enum AlertKind { cardStatement }
+enum AlertKind { cardStatement, recurringPending }
+
+/// What a tap opens: [id] is the card of a statement; the pending transactions have a page of their own.
+typedef AlertTarget = ({AlertKind kind, String id});
 
 /// Something to remember on [date], at 09:00 in Lisbon.
 final class Alert {
@@ -20,7 +23,7 @@ final class Alert {
   final AlertKind kind;
   final String sourceId;
 
-  /// What a tap opens: the card of a statement.
+  /// See [AlertTarget].
   final String targetId;
   final LisbonDate date;
   final String title;
@@ -56,3 +59,25 @@ List<Alert> cardAlerts(
           body: 'Fechou a ${formatDate(bill.statement.periodEnd)}. Toque para ver o cartão.',
         ),
 ];
+
+/// One reminder a day with everything recurring to confirm on that day (RF-FIN-18, 71). The next
+/// months have theirs too: the app may stay closed until then.
+List<Alert> recurringAlerts(Iterable<({LisbonDate date, String name})> occurrences, {required LisbonDate today}) {
+  final names = <LisbonDate, List<String>>{};
+  for (final (:date, :name) in occurrences) {
+    if (!date.isBefore(today)) names.putIfAbsent(date, () => []).add(name);
+  }
+  return [
+    for (final MapEntry(key: date, value: names) in names.entries)
+      Alert(
+        kind: AlertKind.recurringPending,
+        sourceId: '$date',
+        targetId: '$date',
+        date: date,
+        title: names.length == 1
+            ? '${names.single} por confirmar'
+            : '${names.length} movimentos recorrentes por confirmar',
+        body: names.length == 1 ? 'Toque para confirmar ou saltar este mês.' : '${names.join(', ')}.',
+      ),
+  ];
+}

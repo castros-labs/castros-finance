@@ -1,8 +1,8 @@
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/strings.dart';
-import '../../app/widgets/category_icons.dart';
+import '../strings.dart';
+import 'category_icons.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../../domain/ledger/transaction_rules.dart';
 

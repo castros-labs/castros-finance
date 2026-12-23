@@ -12,22 +12,35 @@ import '../../domain/alerts/alert.dart';
 /// Nothing leaves the phone.
 class LocalAlertScheduler implements AlertScheduler {
   static const _hour = 9;
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'cards',
-      'Cartões',
-      channelDescription: 'Extratos de cartão de crédito por pagar',
-      icon: 'ic_stat_card',
-      importance: Importance.high,
-      priority: Priority.high,
-      category: AndroidNotificationCategory.reminder,
-      // On a locked phone, Android hides the amount if the owner chose to hide private content.
-      visibility: NotificationVisibility.private,
-    ),
-  );
+
+  /// One channel per kind, so that Android lets the owner turn off only one of them.
+  static NotificationDetails _detailsOf(AlertKind kind) {
+    final (id, name, description, icon) = switch (kind) {
+      AlertKind.cardStatement => ('cards', 'Cartões', 'Extratos de cartão de crédito por pagar', 'ic_stat_card'),
+      AlertKind.recurringPending => (
+        'recurring',
+        'Recorrentes',
+        'Movimentos recorrentes por confirmar',
+        'ic_stat_repeat',
+      ),
+    };
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        id,
+        name,
+        channelDescription: description,
+        icon: icon,
+        importance: Importance.high,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.reminder,
+        // On a locked phone, Android hides the text if the owner chose to hide private content.
+        visibility: NotificationVisibility.private,
+      ),
+    );
+  }
 
   final _plugin = FlutterLocalNotificationsPlugin();
-  final _taps = StreamController<String>.broadcast();
+  final _taps = StreamController<AlertTarget>.broadcast();
   late final Location _lisbon;
   late final Future<void> _ready = _init();
 
@@ -52,14 +65,17 @@ class LocalAlertScheduler implements AlertScheduler {
     if (launch?.didNotificationLaunchApp ?? false) _tapped(launch!.notificationResponse?.payload);
   }
 
-  /// Payload: `{date} {targetId}`.
+  static String _payloadOf(Alert alert) => '${alert.date} ${alert.kind.name} ${alert.targetId}';
+
   void _tapped(String? payload) {
-    final separator = payload?.indexOf(' ') ?? -1;
-    if (separator > 0) _taps.add(payload!.substring(separator + 1));
+    if (payload?.split(' ') case [_, final name, final id]) {
+      final kind = AlertKind.values.asNameMap()[name];
+      if (kind != null) _taps.add((kind: kind, id: id));
+    }
   }
 
   @override
-  Stream<String> get taps {
+  Stream<AlertTarget> get taps {
     unawaited(_run(() async {}));
     return _taps.stream;
   }
@@ -77,7 +93,7 @@ class LocalAlertScheduler implements AlertScheduler {
       if (!wanted.containsKey(id)) await _plugin.cancel(id: id);
     }
     for (final MapEntry(key: id, value: alert) in wanted.entries) {
-      final payload = '${alert.date} ${alert.targetId}';
+      final payload = _payloadOf(alert);
       final same = current[id];
       final isSame = same != null && same.title == alert.title && same.body == alert.body && same.payload == payload;
       if (isSame && !_isFirstSync) continue;
@@ -88,7 +104,7 @@ class LocalAlertScheduler implements AlertScheduler {
         body: alert.body,
         payload: payload,
         scheduledDate: time.isAfter(now) ? time : now.add(const Duration(minutes: 1)),
-        notificationDetails: _details,
+        notificationDetails: _detailsOf(alert.kind),
         // A few minutes late is fine, and exact alarms need a permission of their own.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );

@@ -11,6 +11,7 @@ class EntityField extends StatelessWidget {
     required this.controller,
     required this.entities,
     required this.isKnown,
+    required this.newHint,
     required this.onChanged,
     required this.validator,
   });
@@ -24,6 +25,9 @@ class EntityField extends StatelessWidget {
 
   /// The name typed is an entity that exists.
   final bool isKnown;
+
+  /// Under a name that does not exist yet.
+  final String newHint;
   final VoidCallback onChanged;
   final FormFieldValidator<String> validator;
 
@@ -58,7 +62,7 @@ class EntityField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: 'Comerciante',
             counterText: '',
-            helperText: isEmpty || isKnown ? null : 'Novo: é criado ao guardar.',
+            helperText: isEmpty || isKnown ? null : newHint,
             suffixIcon: isEmpty
                 ? null
                 : IconButton(

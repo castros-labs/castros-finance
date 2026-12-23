@@ -9,6 +9,7 @@ import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/new_transaction_button.dart';
+import '../../app/widgets/pending_list.dart';
 import '../../app/widgets/setup_tiles.dart';
 import '../../application/doc.dart';
 import '../../domain/ledger/statements.dart';
@@ -40,6 +41,7 @@ class HomePage extends ConsumerWidget {
                   onTap: () => context.push(Routes.onboarding),
                 ),
               ),
+            const PendingSection(),
             ..._toPay(context, ref, accounts),
             InvalidNotice(accounts.invalid),
             Padding(

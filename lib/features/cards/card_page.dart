@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
+import '../../app/widgets/reminder_notice.dart';
 import '../../domain/ledger/statements.dart';
 import '../../domain/setup/setup_rules.dart';
 
@@ -54,7 +55,7 @@ class CardPage extends ConsumerWidget {
                   label: const Text('Pagar cartão'),
                 ),
               ),
-            const _ReminderNotice(),
+            const ReminderNotice('Lembrete de pagamento desligado'),
             if (!account.value.openingBalanceCents.isZero && card.openingStatementId == null)
               ListTile(
                 leading: const Icon(Icons.info_outline),
@@ -127,27 +128,6 @@ class _Limit extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Only while Android does not let the app show reminders.
-class _ReminderNotice extends ConsumerWidget {
-  const _ReminderNotice();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(alertsAllowedProvider).value ?? true) return const SizedBox.shrink();
-    return ListTile(
-      leading: const Icon(Icons.notifications_off_outlined),
-      title: const Text('Lembrete de pagamento desligado'),
-      subtitle: const Text('Toque para permitir as notificações da Finance.'),
-      onTap: () async {
-        final scheduler = ref.read(alertSchedulerProvider);
-        // Android stops asking after two refusals.
-        if (!await scheduler.requestPermission()) await scheduler.openSettings();
-        ref.invalidate(alertsAllowedProvider);
-      },
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../app/strings.dart';
 
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
@@ -22,6 +23,7 @@ class MorePage extends StatelessWidget {
           item(Icons.account_balance_wallet_outlined, 'Contas e cartões', Routes.accounts),
           item(Icons.credit_card_outlined, 'Métodos de pagamento', Routes.methods),
           item(Icons.people_outline, 'Terceiros', Routes.thirdParties),
+          item(Icons.repeat, FinanceStrings.recurring, Routes.recurring),
           item(Icons.category_outlined, 'Categorias', Routes.categories),
           item(Icons.rule, 'Regras', Routes.rules),
           const Divider(),

@@ -14,6 +14,6 @@ abstract interface class AlertScheduler {
   Future<bool> requestPermission();
   Future<void> openSettings();
 
-  /// Target ids of the notifications that were tapped, including the one that opened the app.
-  Stream<String> get taps;
+  /// Notifications that were tapped, including the one that opened the app.
+  Stream<AlertTarget> get taps;
 }

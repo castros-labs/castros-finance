@@ -28,6 +28,24 @@ final class TransactionDraft {
     this.notes,
   });
 
+  /// What a stored transaction says, to record it again.
+  TransactionDraft.of(FinanceTransaction tx)
+    : this(
+        type: tx.type,
+        amount: tx.amountCents,
+        date: tx.transactionDate,
+        description: tx.description,
+        entityName: tx.entityName ?? '',
+        methodId: tx.paymentMethodId,
+        accountId: tx.accountId,
+        toAccountId: tx.toAccountId,
+        category: (categoryId: tx.categoryId, source: tx.categorySource, ruleId: null),
+        skipRoundUp: tx.roundUp?.skipped ?? false,
+        thirdParty: tx.thirdParty == null ? null : ThirdPartyPart.of(tx.thirdParty!),
+        direction: tx.direction,
+        notes: tx.notes,
+      );
+
   final FinanceTransactionType type;
   final Money amount;
   final LisbonDate date;
@@ -64,7 +82,7 @@ typedef LedgerSetup = ({
   DocList<FinanceThirdParty> thirdParties,
 });
 
-/// Use cases of the transactions (RF-FIN-09…16, 19, 20, 25, 28…30, 35, 36): they check the rules,
+/// Use cases of the transactions (RF-FIN-09…16, 18…20, 25, 28…30, 35, 36): they check the rules,
 /// calculate the effects and write once. A refused change throws [LedgerException].
 final class LedgerActions {
   const LedgerActions(this._repository, this._today);
@@ -85,11 +103,73 @@ final class LedgerActions {
       final changes = -_effects(before.value, setup) + effects;
       _repository.update(before, tx, changes, newStatement: newStatement, newEntity: newEntity);
     }
+    _countHit(draft, tx, before?.value);
+    return Doc(id, tx, pending: true);
+  }
+
+  /// The rule that gave the category, if the transaction did not have it already.
+  void _countHit(TransactionDraft draft, FinanceTransaction tx, FinanceTransaction? before) {
     final applied = tx.categoryId == draft.category.categoryId && tx.categorySource == draft.category.source;
-    if (draft.category.ruleId case final rule? when applied && before?.value.categoryId != tx.categoryId) {
+    if (draft.category.ruleId case final rule? when applied && before?.categoryId != tx.categoryId) {
       _repository.countHit(rule);
     }
-    return Doc(id, tx, pending: true);
+  }
+
+  /// A pending transaction starts to count, as it is or as in [draft] (RF-FIN-18). Card month,
+  /// statements, Round Up and the part of the other person follow the terms of this moment.
+  Doc<FinanceTransaction> confirm(Doc<FinanceTransaction> pending, LedgerSetup setup, {TransactionDraft? draft}) {
+    if (!TransactionRules.isPending(pending.value)) _refuse(LedgerIssue.readOnly);
+    final wanted = draft ?? TransactionDraft.of(pending.value);
+    final (tx, newStatement, newEntity) = _build(wanted, setup, null, origin: pending.value);
+    _repository.update(pending, tx, _effects(tx, setup), newStatement: newStatement, newEntity: newEntity);
+    _countHit(wanted, tx, pending.value);
+    return Doc(pending.id, tx, pending: true);
+  }
+
+  /// "Desfazer": [confirmed] is what [confirm] returned for [pending].
+  void undoConfirm(Doc<FinanceTransaction> confirmed, Doc<FinanceTransaction> pending, LedgerSetup setup) =>
+      _repository.update(confirmed, pending.value, -_effects(confirmed.value, setup));
+
+  /// "Saltar este mês": it stays in the history of the recurring transaction, without effects.
+  void skip(Doc<FinanceTransaction> pending) {
+    if (!TransactionRules.isPending(pending.value)) _refuse(LedgerIssue.readOnly);
+    _setStatus(pending, FinanceTransactionStatus.skipped);
+  }
+
+  void undoSkip(Doc<FinanceTransaction> skipped) => _setStatus(skipped, FinanceTransactionStatus.pending);
+
+  /// Between two statuses without effects.
+  void _setStatus(Doc<FinanceTransaction> tx, FinanceTransactionStatus status) {
+    final other = status == FinanceTransactionStatus.pending
+        ? FinanceTransactionStatus.skipped
+        : FinanceTransactionStatus.pending;
+    _repository.update(
+      Doc(tx.id, tx.value.copyWith(status: other)),
+      tx.value.copyWith(status: status),
+      LedgerEffects.none,
+    );
+  }
+
+  /// What a recurring transaction repeats, after the checks of a transaction made today. [before] is
+  /// the template being changed.
+  FinanceRecurringTemplate templateOf(TransactionDraft draft, LedgerSetup setup, {FinanceRecurringTemplate? before}) {
+    final (tx, _, newEntity) = _build(draft, setup, null, knownEntity: (before?.entityId, before?.entityName));
+    return FinanceRecurringTemplate(
+      type: tx.type,
+      description: tx.description,
+      // A new merchant is created with the first transaction, not before.
+      entityId: newEntity == null ? tx.entityId : null,
+      entityName: tx.entityName,
+      categoryId: tx.categoryId,
+      categorySource: tx.categorySource,
+      amountCents: tx.amountCents,
+      accountId: tx.accountId,
+      paymentMethodId: tx.paymentMethodId,
+      toAccountId: tx.toAccountId,
+      skipRoundUp: draft.skipRoundUp && tx.type == FinanceTransactionType.expense ? true : null,
+      thirdParty: tx.thirdParty,
+      notes: tx.notes,
+    );
   }
 
   /// How a payment of [amount] to a card is split among its statements (RF-FIN-30). An edit that
@@ -140,29 +220,54 @@ final class LedgerActions {
 
   /// The entity with this name, whatever the case and the accents. A name nobody touched keeps the
   /// entity it had, even if it was renamed since.
-  (String?, String?, FinanceEntity?) _entity(TransactionDraft draft, LedgerSetup setup, FinanceTransaction? before) {
+  (String?, String?, FinanceEntity?) _entity(TransactionDraft draft, LedgerSetup setup, (String?, String?) known) {
     final name = draft.entityName.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (name.isEmpty) return (null, null, null);
-    if (before?.entityId != null && before!.entityName == name) return (before.entityId, name, null);
-    if (findEntity(setup, name) case final known?) return (known.id, known.value.name, null);
+    if (known.$1 != null && known.$2 == name) return (known.$1, name, null);
+    if (findEntity(setup, name) case final found?) return (found.id, found.value.name, null);
     final entity = FinanceEntity(name: name, normalizedName: normalizeText(name), schemaVersion: 1);
     return (_repository.newEntityId(), name, entity);
   }
+
+  /// Category that the rules and the history of the merchant give (RF-FIN-21…23).
+  static Categorization suggest(
+    LedgerSetup setup, {
+    required FinanceTransactionType type,
+    required String description,
+    required String entityName,
+    Doc<FinanceEntity>? entity,
+  }) => suggestCategory(
+    type: type,
+    description: description,
+    entityName: entityName,
+    rules: {for (final rule in setup.rules.docs) rule.id: rule.value},
+    categoryKinds: {
+      for (final category in setup.categories.docs)
+        if (!category.value.archived) category.id: category.value.kind,
+    },
+    entityId: entity?.id,
+    entityStats: entity?.value.categoryStats ?? const {},
+  );
 
   static Doc<FinanceEntity>? findEntity(LedgerSetup setup, String name) {
     final wanted = normalizeText(name);
     return wanted.isEmpty ? null : setup.entities.docs.where((e) => e.value.normalizedName == wanted).firstOrNull;
   }
 
+  /// [before] had effects, so what did not change keeps what was stored. [origin] is a pending one:
+  /// it only gives its links, and everything is calculated now.
   (FinanceTransaction, NewStatement?, FinanceEntity?) _build(
     TransactionDraft draft,
     LedgerSetup setup,
-    FinanceTransaction? before,
-  ) {
+    FinanceTransaction? before, {
+    FinanceTransaction? origin,
+    (String?, String?)? knownEntity,
+  }) {
+    final stored = before ?? origin;
     // The type stays: another type is another transaction.
-    final type = before?.type ?? draft.type;
+    final type = stored?.type ?? draft.type;
     final (entityId, entityName, newEntity) = _hasOwnCategory(type)
-        ? _entity(draft, setup, before)
+        ? _entity(draft, setup, knownEntity ?? (stored?.entityId, stored?.entityName))
         : (null, null, null);
     final typed = draft.description.trim();
     final description = typed.isEmpty ? entityName ?? '' : typed;
@@ -208,7 +313,7 @@ final class LedgerActions {
       _ => null,
     };
     final categoryId = systemCategory ?? draft.category.categoryId;
-    final sameCategory = before != null && before.categoryId == categoryId;
+    final sameCategory = stored != null && stored.categoryId == categoryId;
     if (categoryId != null && systemCategory == null && !sameCategory) {
       final category = setup.categories.find(categoryId);
       if (category == null) _refuse(LedgerIssue.categoryNotFound);
@@ -247,7 +352,7 @@ final class LedgerActions {
       entityName: entityName,
       categoryId: categoryId,
       categorySource: sameCategory
-          ? before.categorySource
+          ? stored.categorySource
           : systemCategory != null
           ? FinanceCategorySource.manual
           : draft.category.source,
@@ -260,10 +365,10 @@ final class LedgerActions {
       statementPayments: payments,
       roundUp: isExpense ? _roundUp(draft, method!.value, sameMethod ? before : null) : null,
       thirdParty: thirdParty,
-      recurringId: before?.recurringId,
-      warrantyId: before?.warrantyId,
-      receipt: before?.receipt,
-      receiptPending: before?.receiptPending,
+      recurringId: stored?.recurringId,
+      warrantyId: stored?.warrantyId,
+      receipt: stored?.receipt,
+      receiptPending: stored?.receiptPending,
       notes: notes == null || notes.isEmpty ? null : notes,
       schemaVersion: 1,
     );

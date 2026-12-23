@@ -7,7 +7,7 @@ import '../doc.dart';
 /// Transactions, monthly summaries and card statements. Every write is one atomic batch: the
 /// transaction and its effects, all with increments, so it also works offline (RF-FIN-10).
 abstract interface class LedgerRepository {
-  /// Transactions that count in [month], newest first, without the deleted ones.
+  /// Transactions that count in [month], newest first: without the deleted, pending or skipped ones.
   Stream<DocList<FinanceTransaction>> watchMonth(YearMonth month);
 
   /// Null when it does not exist (or was deleted).
@@ -24,6 +24,12 @@ abstract interface class LedgerRepository {
 
   /// Shared expenses and incomes of a third party and the settlements with them, newest first.
   Stream<DocList<FinanceTransaction>> watchThirdPartyTransactions(String thirdPartyId);
+
+  /// Everything waiting for the owner, oldest first.
+  Stream<DocList<FinanceTransaction>> watchPending();
+
+  /// What a recurring transaction created, whatever its status, newest first.
+  Stream<DocList<FinanceTransaction>> watchOccurrences(String recurringId);
 
   /// Null while nothing was recorded in [month].
   Stream<FinanceMonthSummary?> watchSummary(YearMonth month);

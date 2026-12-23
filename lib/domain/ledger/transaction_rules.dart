@@ -16,6 +16,7 @@ enum LedgerIssue {
   shareNotPossible,
   directionMissing,
   cardSettlement,
+  recurringEnded,
   readOnly,
 }
 
@@ -47,6 +48,10 @@ abstract final class TransactionRules {
       tx.bridgeEventId == null &&
       tx.status == FinanceTransactionStatus.confirmed &&
       tx.type != FinanceTransactionType.investment;
+
+  /// Waiting to be confirmed or skipped (RF-FIN-18).
+  static bool isPending(FinanceTransaction tx) =>
+      tx.bridgeEventId == null && tx.status == FinanceTransactionStatus.pending && recordable.contains(tx.type);
 
   /// Categories the owner can choose for a type. Neutral ones belong to the app.
   static bool allowsCategory(FinanceTransactionType type, FinanceCategoryKind kind) => switch (type) {
