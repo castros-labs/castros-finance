@@ -1,6 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/strings.dart';
 import '../../application/ledger/ledger_actions.dart';
 
 /// Filters of the month on screen. They run on the documents already loaded, so they read nothing.
@@ -24,24 +25,15 @@ final class TransactionFilter {
   bool matches(FinanceTransaction tx, LedgerSetup? setup) {
     if (accountId != null && tx.accountId != accountId && tx.toAccountId != accountId) return false;
     if (categoryId != null && (tx.categoryId ?? uncategorized) != categoryId) return false;
-    final wanted = _plain(text.trim());
+    final wanted = normalizeText(text);
     if (wanted.isEmpty) return true;
     return [
       tx.description,
       tx.entityName,
       tx.notes,
       setup?.categories.find(tx.categoryId)?.value.name,
-    ].any((value) => value != null && _plain(value).contains(wanted));
+    ].any((value) => value != null && normalizeText(value).contains(wanted));
   }
-
-  static const _accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'í': 'i', 'ì': 'i', //
-    'î': 'i', 'ï': 'i', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
-  };
-
-  /// Case and accents do not matter.
-  static String _plain(String text) => text.toLowerCase().split('').map((c) => _accents[c] ?? c).join();
 }
 
 class FilterBar extends StatelessWidget {
@@ -68,7 +60,7 @@ class FilterBar extends StatelessWidget {
           label: 'Categoria',
           selected: filter.categoryId,
           options: {
-            TransactionFilter.uncategorized: 'Por categorizar',
+            TransactionFilter.uncategorized: FinanceStrings.uncategorized,
             for (final category in setup.categories.docs) category.id: category.value.name,
           },
           onSelected: (id) => onChanged(filter.withCategory(id)),

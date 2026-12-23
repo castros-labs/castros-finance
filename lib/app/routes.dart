@@ -22,4 +22,7 @@ abstract final class Routes {
   static const categories = '/categorias';
   static const newCategory = '/categorias/nova';
   static String category(String id) => '/categorias/editar/$id';
+
+  static const rules = '/regras';
+  static const starterRules = '/regras/iniciais';
 }
