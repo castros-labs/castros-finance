@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -13,8 +11,6 @@ import 'statement_fields.dart';
 /// `finance/main` and its setup collections (castros-hub docs/03-data/firestore-schema.md).
 class FirestoreSetupRepository implements SetupRepository {
   const FirestoreSetupRepository(this._store);
-
-  static const _serverTimeout = Duration(seconds: 10);
 
   final FinanceStore _store;
 
@@ -212,7 +208,7 @@ class FirestoreSetupRepository implements SetupRepository {
   // ---------------------------------------------------------------- server checks
 
   @override
-  Future<bool> isAccountInUse(String id) => _any([
+  Future<bool> isAccountInUse(String id) => _store.anyOnServer([
     _transactions.where('accountId', isEqualTo: id),
     _transactions.where('toAccountId', isEqualTo: id),
     _methods.where('accountId', isEqualTo: id),
@@ -226,14 +222,14 @@ class FirestoreSetupRepository implements SetupRepository {
     const page = 20;
     // Future.wait and not a record's `.wait`: it passes on the SetupException as it is.
     final [from, to] = await Future.wait([
-      _fromServer(
+      _store.fromServer(
         _transactions
             .where('accountId', isEqualTo: accountId)
             .where('transactionDate', isLessThan: '$date')
             .orderBy('transactionDate', descending: true)
             .limit(page),
       ),
-      _fromServer(_transactions.where('toAccountId', isEqualTo: accountId)),
+      _store.fromServer(_transactions.where('toAccountId', isEqualTo: accountId)),
     ]);
     bool active(QueryDocumentSnapshot<Map<String, dynamic>> doc) => doc.data()['deletedAt'] == null;
     return from.size == page ||
@@ -242,27 +238,11 @@ class FirestoreSetupRepository implements SetupRepository {
   }
 
   @override
-  Future<bool> isMethodInUse(String id) => _any([_transactions.where('paymentMethodId', isEqualTo: id)]);
+  Future<bool> isMethodInUse(String id) => _store.anyOnServer([_transactions.where('paymentMethodId', isEqualTo: id)]);
 
   @override
   Future<Set<String>> categoryIdsOnServer() async {
-    final snapshot = await _fromServer(_categories);
+    final snapshot = await _store.fromServer(_categories);
     return {for (final doc in snapshot.docs) doc.id};
-  }
-
-  Future<bool> _any(List<Query<Map<String, dynamic>>> queries) async {
-    final results = await Future.wait([for (final query in queries) _fromServer(query.limit(1))]);
-    return results.any((snapshot) => snapshot.docs.isNotEmpty);
-  }
-
-  Future<QuerySnapshot<Map<String, dynamic>>> _fromServer(Query<Map<String, dynamic>> query) async {
-    try {
-      return await query.get(const GetOptions(source: Source.server)).timeout(_serverTimeout);
-    } on TimeoutException {
-      throw const SetupException(SetupIssue.needsConnection);
-    } on FirebaseException catch (error) {
-      if (error.code == 'unavailable') throw const SetupException(SetupIssue.needsConnection);
-      rethrow;
-    }
   }
 }

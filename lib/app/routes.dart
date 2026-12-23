@@ -27,6 +27,13 @@ abstract final class Routes {
   static const newCategory = '/categorias/nova';
   static String category(String id) => '/categorias/editar/$id';
 
+  static const thirdParties = '/terceiros';
+  static const newThirdParty = '/terceiros/novo';
+  static String thirdParty(String id) => '/terceiros/ver/$id';
+  static String editThirdParty(String id) => '/terceiros/editar/$id';
+  static String newSettlement(String thirdPartyId) => '/acertos/novo/$thirdPartyId';
+  static String settlement(String id) => '/acertos/ver/$id';
+
   static const rules = '/regras';
   static const starterRules = '/regras/iniciais';
 }

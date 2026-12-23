@@ -5,6 +5,7 @@ import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/statements.dart';
+import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import '../doc.dart';
 import 'ledger_repository.dart';
@@ -22,6 +23,8 @@ final class TransactionDraft {
     this.toAccountId,
     this.category = uncategorized,
     this.skipRoundUp = false,
+    this.thirdParty,
+    this.direction,
     this.notes,
   });
 
@@ -41,6 +44,12 @@ final class TransactionDraft {
   /// Chosen by hand or by the engine.
   final Categorization category;
   final bool skipRoundUp;
+
+  /// "Por conta de" in an expense or income; who the settlement is with, always at 100%.
+  final ThirdPartyPart? thirdParty;
+
+  /// Settlements only: money received or paid.
+  final FinanceDirection? direction;
   final String? notes;
 }
 
@@ -52,9 +61,10 @@ typedef LedgerSetup = ({
   DocList<FinanceEntity> entities,
   DocList<FinanceCategoryRule> rules,
   DocList<FinanceCardStatement> statements,
+  DocList<FinanceThirdParty> thirdParties,
 });
 
-/// Use cases of the transactions (RF-FIN-09…14, 19, 20, 25, 28…30, 35, 36): they check the rules,
+/// Use cases of the transactions (RF-FIN-09…16, 19, 20, 25, 28…30, 35, 36): they check the rules,
 /// calculate the effects and write once. A refused change throws [LedgerException].
 final class LedgerActions {
   const LedgerActions(this._repository, this._today);
@@ -178,16 +188,28 @@ final class LedgerActions {
       if (!TransactionRules.allowsTransferFrom(account.value.type)) _refuse(LedgerIssue.cardTransfer);
     }
 
+    final isSettlement = type == FinanceTransactionType.settlement;
+    final direction = isSettlement ? draft.direction ?? before?.direction : before?.direction;
+    if (isSettlement) {
+      if (direction == null) _refuse(LedgerIssue.directionMissing);
+      if (!TransactionRules.allowsSettlement(account.value.type)) _refuse(LedgerIssue.cardSettlement);
+    }
+    final thirdParty = isTransfer ? null : _thirdParty(draft, setup, before, isSettlement: isSettlement);
+
     final issue = TransactionRules.checkDate(draft.date, today: _today(), accounts: [account.value, ?toAccount?.value]);
     if (issue != null) _refuse(issue);
 
     final paidCard = toAccount?.value.creditCard;
     final payments = paidCard == null ? null : allocatePayment(toAccount!, draft.amount, setup, before: before);
-    final categoryId = isTransfer
-        ? (paidCard == null ? TransactionRules.transferCategory : TransactionRules.cardPaymentCategory)
-        : draft.category.categoryId;
+    final systemCategory = switch (type) {
+      FinanceTransactionType.transfer when paidCard != null => TransactionRules.cardPaymentCategory,
+      FinanceTransactionType.transfer => TransactionRules.transferCategory,
+      FinanceTransactionType.settlement => TransactionRules.settlementCategory,
+      _ => null,
+    };
+    final categoryId = systemCategory ?? draft.category.categoryId;
     final sameCategory = before != null && before.categoryId == categoryId;
-    if (categoryId != null && !isTransfer && !sameCategory) {
+    if (categoryId != null && systemCategory == null && !sameCategory) {
       final category = setup.categories.find(categoryId);
       if (category == null) _refuse(LedgerIssue.categoryNotFound);
       if (!TransactionRules.allowsCategory(type, category.value.kind)) _refuse(LedgerIssue.categoryNotAllowed);
@@ -214,7 +236,6 @@ final class LedgerActions {
         ? (accountId: owner, period: period)
         : null;
 
-    final party = before?.thirdParty;
     final notes = draft.notes?.trim();
     final tx = FinanceTransaction(
       type: type,
@@ -227,17 +248,18 @@ final class LedgerActions {
       categoryId: categoryId,
       categorySource: sameCategory
           ? before.categorySource
-          : isTransfer
+          : systemCategory != null
           ? FinanceCategorySource.manual
           : draft.category.source,
       amountCents: draft.amount,
       accountId: account.id,
       paymentMethodId: method?.id,
       toAccountId: toAccount?.id,
+      direction: direction,
       statementId: statementId,
       statementPayments: payments,
       roundUp: isExpense ? _roundUp(draft, method!.value, sameMethod ? before : null) : null,
-      thirdParty: party?.copyWith(shareCents: draft.amount.ratio(party.sharePct, 100)),
+      thirdParty: thirdParty,
       recurringId: before?.recurringId,
       warrantyId: before?.warrantyId,
       receipt: before?.receipt,
@@ -246,6 +268,21 @@ final class LedgerActions {
       schemaVersion: 1,
     );
     return (tx, newStatement, newEntity);
+  }
+
+  /// The part of the other person. A settlement is all theirs, and stays with who it was made with.
+  static FinanceThirdPartyShare? _thirdParty(
+    TransactionDraft draft,
+    LedgerSetup setup,
+    FinanceTransaction? before, {
+    required bool isSettlement,
+  }) {
+    final knownId = before?.thirdParty?.thirdPartyId;
+    final id = isSettlement ? knownId ?? draft.thirdParty?.thirdPartyId : draft.thirdParty?.thirdPartyId;
+    if (id == null) return isSettlement ? _refuse(LedgerIssue.thirdPartyNotFound) : null;
+    if (id != knownId && setup.thirdParties.find(id) == null) _refuse(LedgerIssue.thirdPartyNotFound);
+    final part = isSettlement ? ThirdPartyPart.percent(id, 100) : draft.thirdParty!;
+    return part.shareOf(draft.amount) ?? _refuse(LedgerIssue.shareNotPossible);
   }
 
   /// Nothing changed that decides the Round Up → what was applied stays, even if the terms of the

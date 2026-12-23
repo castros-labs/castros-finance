@@ -11,6 +11,9 @@ enum SetupIssue {
   accountInUse,
   methodInUse,
   systemCategoryLocked,
+  thirdPartyNameTaken,
+  thirdPartyNotSettled,
+  thirdPartyInUse,
   needsConnection,
 }
 

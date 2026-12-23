@@ -6,7 +6,7 @@ import '../../application/ledger/ledger_actions.dart';
 
 /// Filters of the month on screen. They run on the documents already loaded, so they read nothing.
 final class TransactionFilter {
-  const TransactionFilter({this.text = '', this.accountId, this.categoryId});
+  const TransactionFilter({this.text = '', this.accountId, this.categoryId, this.thirdPartyId});
 
   /// Value of [categoryId] for "Por categorizar".
   static const uncategorized = '';
@@ -14,17 +14,23 @@ final class TransactionFilter {
   final String text;
   final String? accountId;
   final String? categoryId;
+  final String? thirdPartyId;
 
-  bool get isActive => text.trim().isNotEmpty || accountId != null || categoryId != null;
+  bool get isActive => text.trim().isNotEmpty || accountId != null || categoryId != null || thirdPartyId != null;
 
   TransactionFilter withText(String text) =>
-      TransactionFilter(text: text, accountId: accountId, categoryId: categoryId);
-  TransactionFilter withAccount(String? id) => TransactionFilter(text: text, accountId: id, categoryId: categoryId);
-  TransactionFilter withCategory(String? id) => TransactionFilter(text: text, accountId: accountId, categoryId: id);
+      TransactionFilter(text: text, accountId: accountId, categoryId: categoryId, thirdPartyId: thirdPartyId);
+  TransactionFilter withAccount(String? id) =>
+      TransactionFilter(text: text, accountId: id, categoryId: categoryId, thirdPartyId: thirdPartyId);
+  TransactionFilter withCategory(String? id) =>
+      TransactionFilter(text: text, accountId: accountId, categoryId: id, thirdPartyId: thirdPartyId);
+  TransactionFilter withThirdParty(String? id) =>
+      TransactionFilter(text: text, accountId: accountId, categoryId: categoryId, thirdPartyId: id);
 
   bool matches(FinanceTransaction tx, LedgerSetup? setup) {
     if (accountId != null && tx.accountId != accountId && tx.toAccountId != accountId) return false;
     if (categoryId != null && (tx.categoryId ?? uncategorized) != categoryId) return false;
+    if (thirdPartyId != null && tx.thirdParty?.thirdPartyId != thirdPartyId) return false;
     final wanted = normalizeText(text);
     if (wanted.isEmpty) return true;
     return [
@@ -32,6 +38,7 @@ final class TransactionFilter {
       tx.entityName,
       tx.notes,
       setup?.categories.find(tx.categoryId)?.value.name,
+      setup?.thirdParties.find(tx.thirdParty?.thirdPartyId)?.value.name,
     ].any((value) => value != null && normalizeText(value).contains(wanted));
   }
 }
@@ -65,6 +72,13 @@ class FilterBar extends StatelessWidget {
           },
           onSelected: (id) => onChanged(filter.withCategory(id)),
         ),
+        if (setup.thirdParties.docs.isNotEmpty)
+          _MenuChip(
+            label: 'Terceiro',
+            selected: filter.thirdPartyId,
+            options: {for (final person in setup.thirdParties.docs) person.id: person.value.name},
+            onSelected: (id) => onChanged(filter.withThirdParty(id)),
+          ),
       ],
     ),
   );

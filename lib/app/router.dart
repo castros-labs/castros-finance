@@ -15,6 +15,10 @@ import '../features/payment_methods/methods_page.dart';
 import '../features/rules/rules_page.dart';
 import '../features/rules/starter_rules_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/third_parties/settlement_form_page.dart';
+import '../features/third_parties/third_parties_page.dart';
+import '../features/third_parties/third_party_form_page.dart';
+import '../features/third_parties/third_party_page.dart';
 import '../features/transactions/transaction_form_page.dart';
 import '../features/transactions/transactions_page.dart';
 import 'routes.dart';
@@ -84,6 +88,21 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: Routes.category(':id'),
       builder: (context, state) => CategoryFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(path: Routes.thirdParties, builder: (context, state) => const ThirdPartiesPage()),
+    GoRoute(path: Routes.newThirdParty, builder: (context, state) => const ThirdPartyFormPage()),
+    GoRoute(path: Routes.thirdParty(':id'), builder: (context, state) => ThirdPartyPage(state.pathParameters['id']!)),
+    GoRoute(
+      path: Routes.editThirdParty(':id'),
+      builder: (context, state) => ThirdPartyFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: Routes.newSettlement(':person'),
+      builder: (context, state) => SettlementFormPage(thirdPartyId: state.pathParameters['person']),
+    ),
+    GoRoute(
+      path: Routes.settlement(':id'),
+      builder: (context, state) => SettlementFormPage(id: state.pathParameters['id']),
     ),
     GoRoute(path: Routes.rules, builder: (context, state) => const RulesPage()),
     GoRoute(path: Routes.starterRules, builder: (context, state) => const StarterRulesPage()),
