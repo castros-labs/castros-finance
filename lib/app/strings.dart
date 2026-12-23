@@ -19,6 +19,10 @@ abstract final class FinanceStrings {
   static String invalidDocuments(int count) =>
       count == 1 ? 'Há 1 registo que não foi possível ler.' : 'Há $count registos que não foi possível ler.';
 
+  static const merchantOrDescription = 'Indique o comerciante ou escreva uma descrição.';
+  static const uncategorized = 'Por categorizar';
+  static const starterRules = 'Regras iniciais';
+
   static const transfer = 'Transferência';
   static const withdrawal = 'Levantamento';
 
@@ -43,7 +47,7 @@ abstract final class FinanceStrings {
   };
 
   static String ledgerIssue(LedgerIssue issue) => switch (issue) {
-    LedgerIssue.descriptionMissing => 'Escreva uma descrição.',
+    LedgerIssue.descriptionMissing => merchantOrDescription,
     LedgerIssue.dateInFuture => 'A data não pode ser futura.',
     LedgerIssue.dateBeforeOpening => 'Data anterior à abertura da conta.',
     LedgerIssue.methodMissing => 'Escolha o método de pagamento.',

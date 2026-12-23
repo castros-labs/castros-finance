@@ -27,6 +27,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
   ];
 
   CollectionReference<Map<String, dynamic>> get _transactions => _store.collection('transactions');
+  CollectionReference<Map<String, dynamic>> get _entities => _store.collection('entities');
 
   // ---------------------------------------------------------------- reads
 
@@ -70,10 +71,18 @@ class FirestoreLedgerRepository implements LedgerRepository {
   // ---------------------------------------------------------------- writes
 
   @override
-  void create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement}) => _store.commit((batch) {
-    batch.set(_transactions.doc(), forCreate({..._checked(tx), 'deletedAt': null}));
-    _apply(batch, effects, tx, statement);
-  });
+  String newEntityId() => _entities.doc().id;
+
+  @override
+  String create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement, FinanceEntity? newEntity}) {
+    final doc = _transactions.doc();
+    _store.commit((batch) {
+      batch.set(doc, forCreate({..._checked(tx), 'deletedAt': null}));
+      _apply(batch, effects, tx, statement);
+      _applyEntities(batch, effects, usedId: tx.entityId, created: newEntity);
+    });
+    return doc.id;
+  }
 
   @override
   void update(
@@ -81,6 +90,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
     FinanceTransaction after,
     LedgerEffects effects, {
     CardStatement? statement,
+    FinanceEntity? newEntity,
   }) {
     // deletedAt belongs to delete and restore.
     final json = changes(_checked(before.value)..remove('deletedAt'), _checked(after)..remove('deletedAt'));
@@ -88,8 +98,20 @@ class FirestoreLedgerRepository implements LedgerRepository {
     _store.commit((batch) {
       batch.update(_transactions.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
       _apply(batch, effects, after, statement);
+      final isOther = after.entityId != before.value.entityId;
+      _applyEntities(batch, effects, usedId: isOther ? after.entityId : null, created: newEntity);
     });
   }
+
+  @override
+  void countHit(String ruleId) => _store.commit(
+    (batch) => batch.update(_store.collection('categoryRules').doc(ruleId), {
+      'hits': FieldValue.increment(1),
+      'lastHitAt': Timestamp.now(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+    quiet: true,
+  );
 
   @override
   void delete(String id, LedgerEffects effects) => _store.commit((batch) {
@@ -100,6 +122,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
       'updatedAt': FieldValue.serverTimestamp(),
     });
     _apply(batch, effects);
+    _applyEntities(batch, effects);
     _store.audit(batch, _transactions.doc(id), 'Movimento eliminado');
   });
 
@@ -107,6 +130,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
   void restore(String id, LedgerEffects effects) => _store.commit((batch) {
     batch.update(_transactions.doc(id), {'deletedAt': null, 'updatedAt': FieldValue.serverTimestamp()});
     _apply(batch, effects);
+    _applyEntities(batch, effects);
     _store.audit(batch, _transactions.doc(id), 'Eliminação desfeita', action: 'restore');
   });
 
@@ -117,6 +141,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
   void _apply(WriteBatch batch, LedgerEffects effects, [FinanceTransaction? tx, CardStatement? statement]) {
     final documents = <(LedgerDoc, String), Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in effects.deltas.entries) {
+      if (key.doc == LedgerDoc.entity) continue;
       final fields = documents.putIfAbsent((key.doc, key.id), () => {});
       final increment = FieldValue.increment(value);
       if (key.entry case final entry?) {
@@ -159,6 +184,31 @@ class FirestoreLedgerRepository implements LedgerRepository {
           batch.update(_store.collection('portfolios').doc(id), {...fields, ...updatedAt});
         case LedgerDoc.thirdParty:
           batch.update(_store.collection('thirdParties').doc(id), {...fields, ...updatedAt});
+        case LedgerDoc.entity: // In _applyEntities.
+      }
+    }
+  }
+
+  /// Statistics of the entities (RF-FIN-25). [usedId] is the entity this write starts to use, and
+  /// [created] its document when it is new.
+  void _applyEntities(WriteBatch batch, LedgerEffects effects, {String? usedId, FinanceEntity? created}) {
+    final stats = <String, Map<String, FieldValue>>{?usedId: {}};
+    for (final MapEntry(:key, :value) in effects.deltas.entries) {
+      if (key.doc == LedgerDoc.entity) (stats[key.id] ??= {})[key.entry!] = FieldValue.increment(value);
+    }
+    for (final MapEntry(key: id, value: categories) in stats.entries) {
+      // The device's clock, so that the recent ones are in order offline too.
+      final used = {if (id == usedId) 'lastUsedAt': Timestamp.now()};
+      if (id == usedId && created != null) {
+        final json = FinanceEntity.fromJson(created.toJson()).toJson();
+        batch.set(_entities.doc(id), forCreate({...json, 'categoryStats': categories, ...used, 'deletedAt': null}));
+      } else {
+        batch.update(_entities.doc(id), {
+          // One path per category: a nested map would replace the other ones.
+          for (final MapEntry(key: category, value: count) in categories.entries) 'categoryStats.$category': count,
+          ...used,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       }
     }
   }

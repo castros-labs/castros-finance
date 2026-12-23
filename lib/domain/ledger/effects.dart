@@ -1,8 +1,9 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
-enum LedgerDoc { account, summary, statement, portfolio, thirdParty }
+enum LedgerDoc { account, summary, statement, portfolio, thirdParty, entity }
 
-/// One number inside one document. [entry] is the key when [field] is a map (`byCategory`, `byGroup`).
+/// One number inside one document. [entry] is the key when [field] is a map (`byCategory`, `byGroup`,
+/// `categoryStats`).
 typedef LedgerKey = ({LedgerDoc doc, String id, String field, String? entry});
 
 /// What transactions add to balances and totals: cents (or a count) per number. Effects can be added
@@ -113,6 +114,11 @@ final class LedgerEffects {
         thirdParty(received ? -amount : amount);
     }
     summary('txCount', const Money(1));
+    // The history of the entity (RF-FIN-25): one more transaction in this category.
+    final counts = tx.type == FinanceTransactionType.expense || tx.type == FinanceTransactionType.income;
+    if (tx.entityId case final id? when counts && category != null && category.kind != FinanceCategoryKind.neutral) {
+      add(LedgerDoc.entity, id, 'categoryStats', const Money(1), tx.categoryId);
+    }
     return LedgerEffects._(deltas..removeWhere((_, value) => value == 0));
   }
 }
