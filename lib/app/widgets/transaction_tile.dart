@@ -3,10 +3,10 @@ import 'package:castros_core/castros_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/routes.dart';
-import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
-import '../../app/widgets/category_icons.dart';
+import '../routes.dart';
+import '../strings.dart';
+import 'async_docs.dart';
+import 'category_icons.dart';
 import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 

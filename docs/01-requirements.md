@@ -168,7 +168,7 @@
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-FIN-28** | `accountingMonth` de um movimento num cartão é calculado pela regra de [credit-card-cycle.md](04-domain/credit-card-cycle.md): dia ≤ fecho (15) → extrato desse mês; caso contrário → extrato do mês seguinte; mês do pagamento (16 > 15) = mês do fecho. `transactionDate` mantém a data real. | • 15/01 → janeiro; 16/01 → fevereiro; 18/12/2025 → janeiro de 2026 (Gherkin CC-01…04). |
-| **RF-FIN-29** | **Extratos** criados automaticamente (`cardStatements/{accountId}_{YYYY-MM}`) com período 16 → 15, total líquido (despesas − créditos) e pagamentos. | • O período de janeiro de 2026 vai de 16/12/2025 a 15/01/2026. |
+| **RF-FIN-29** | **Extratos** criados automaticamente (`cardStatements/{accountId}_{YYYY-MM}`) com período 16 → 15, total líquido (despesas − créditos) e pagamentos. A dívida que o cartão já tinha entra no extrato em curso na data de abertura. | • O período de janeiro de 2026 vai de 16/12/2025 a 15/01/2026. |
 
 ### US-FIN-13 — Pagar ou adiantar e ver o plafond disponível · `M` · R1
 
@@ -176,17 +176,17 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-30** | Um pagamento ou adiantamento (transferência para o cartão) é aplicado ao **extrato mais antigo com valor em dívida** (fechado primeiro, depois o aberto). O excedente fica como crédito no extrato aberto. | • Um adiantamento a meio do ciclo reduz o "em dívida" do extrato aberto. |
+| **RF-FIN-30** | Um pagamento ou adiantamento (transferência para o cartão) é aplicado ao **extrato mais antigo com valor em dívida** (fechado primeiro, depois o aberto). O excedente fica como crédito no extrato aberto. O movimento guarda quanto foi para cada extrato, e o formulário mostra-o antes de gravar. Uma transferência **a partir** de um cartão é recusada. | • Um adiantamento a meio do ciclo reduz o "em dívida" do extrato aberto.<br>• Eliminar ou desfazer um pagamento repõe exatamente o que cada extrato tinha. |
 | **RF-FIN-31** | **Plafond disponível** = limite + saldo (o saldo do cartão é negativo quando há dívida). Aviso visual quando a utilização passa de 80%. | • Limite 1 000,00 € e dívida 250,00 € → disponível 750,00 €. |
 
 ### US-FIN-14 — Fecho a dia 15/16 com lembrete · `M` · R1
 
-**Como** dono, **quero** um lembrete no dia 16 com o valor a pagar **para** pagar o extrato a tempo.
+**Como** dono, **quero** um lembrete no dia do pagamento com o valor a pagar **para** pagar o extrato a tempo.
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-32** | Estados do extrato: `open` → `closed` (depois do dia de fecho) → `paid` (pagamentos ≥ total líquido). Ver o diagrama de estados. | • Um extrato com total ≤ 0 (só créditos) passa diretamente a `paid` no fecho. |
-| **RF-FIN-33** | **Lembrete no dia 16** (notificação local): "Extrato {cartão}: {valor} € a pagar". Também aparece em "Pendentes" no ecrã inicial até o extrato estar pago. | • Não há lembrete se o extrato já estiver pago (adiantamento total antes do dia 16). |
+| **RF-FIN-32** | Estados do extrato: `open` → `closed` (depois do dia de fecho) → `paid` (nada em dívida). Um crédito que sobra num extrato abate nos seguintes. O estado é calculado, por isso está certo mesmo sem abrir a app no dia do fecho. Ver o diagrama de estados. | • Um extrato com total ≤ 0 (só créditos) passa diretamente a `paid` no fecho. |
+| **RF-FIN-33** | **Lembrete no dia de pagamento de cada cartão** (dia 16 nos cartões 15/16; notificação local às 09:00): "Extrato {cartão}: {valor} € a pagar". Também aparece em "Por pagar" no ecrã inicial, depois do fecho e até o extrato estar pago. | • Não há lembrete se o extrato já estiver pago (adiantamento total antes desse dia).<br>• Tocar na notificação abre o cartão, depois do desbloqueio. |
 | **RF-FIN-34** | **Créditos no cartão**: cashback (ex.: Cartão A, ~dia 16) é uma receita com a categoria "Cashback & Juros"; devoluções são receitas com a categoria "Devoluções"; anulações de comissões são receitas com a categoria "Devoluções". Todos reduzem a dívida e o total líquido do extrato do seu mês. | • O cashback conta como rendimento no mês de imputação. |
 
 ## E5 — Round Up

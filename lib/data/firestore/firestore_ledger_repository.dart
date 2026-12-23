@@ -7,6 +7,7 @@ import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import 'finance_store.dart';
 import 'firestore_json.dart';
+import 'statement_fields.dart';
 
 /// The Ledger Writer (docs/05-architecture.md): the only code that writes transactions, summaries,
 /// statements and the balances they move.
@@ -27,17 +28,29 @@ class FirestoreLedgerRepository implements LedgerRepository {
   ];
 
   CollectionReference<Map<String, dynamic>> get _transactions => _store.collection('transactions');
+  CollectionReference<Map<String, dynamic>> get _statements => _store.collection('cardStatements');
   CollectionReference<Map<String, dynamic>> get _entities => _store.collection('entities');
 
   // ---------------------------------------------------------------- reads
 
   @override
-  Stream<DocList<FinanceTransaction>> watchMonth(YearMonth month) => _store
-      .watch(
-        _transactions.where('accountingMonth', isEqualTo: '$month').orderBy('transactionDate', descending: true),
-        FinanceTransaction.fromJson,
-        _newestFirst,
-      )
+  Stream<DocList<FinanceTransaction>> watchMonth(YearMonth month) =>
+      _watch(_transactions.where('accountingMonth', isEqualTo: '$month').orderBy('transactionDate', descending: true));
+
+  @override
+  Stream<DocList<FinanceCardStatement>> watchStatements() =>
+      _store.watch(_statements, FinanceCardStatement.fromJson, (a, b) => a.id.compareTo(b.id));
+
+  @override
+  Stream<DocList<FinanceTransaction>> watchStatementTransactions(String statementId) =>
+      _watch(_transactions.where('statementId', isEqualTo: statementId));
+
+  @override
+  Stream<DocList<FinanceTransaction>> watchStatementPayments(String statementId) =>
+      _watch(_transactions.where(FieldPath(['statementPayments', statementId]), isGreaterThan: 0));
+
+  Stream<DocList<FinanceTransaction>> _watch(Query<Map<String, dynamic>> query) => _store
+      .watch(query, FinanceTransaction.fromJson, _newestFirst)
       .map((list) => DocList([...list.docs.where((tx) => !_isDeleted(tx.value))], invalid: list.invalid));
 
   @override
@@ -74,11 +87,11 @@ class FirestoreLedgerRepository implements LedgerRepository {
   String newEntityId() => _entities.doc().id;
 
   @override
-  String create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement, FinanceEntity? newEntity}) {
+  String create(FinanceTransaction tx, LedgerEffects effects, {NewStatement? newStatement, FinanceEntity? newEntity}) {
     final doc = _transactions.doc();
     _store.commit((batch) {
       batch.set(doc, forCreate({..._checked(tx), 'deletedAt': null}));
-      _apply(batch, effects, tx, statement);
+      _apply(batch, effects, newStatement);
       _applyEntities(batch, effects, usedId: tx.entityId, created: newEntity);
     });
     return doc.id;
@@ -89,7 +102,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
     Doc<FinanceTransaction> before,
     FinanceTransaction after,
     LedgerEffects effects, {
-    CardStatement? statement,
+    NewStatement? newStatement,
     FinanceEntity? newEntity,
   }) {
     // deletedAt belongs to delete and restore.
@@ -97,11 +110,25 @@ class FirestoreLedgerRepository implements LedgerRepository {
     if (json.isEmpty) return;
     _store.commit((batch) {
       batch.update(_transactions.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
-      _apply(batch, effects, after, statement);
+      _apply(batch, effects, newStatement);
       final isOther = after.entityId != before.value.entityId;
       _applyEntities(batch, effects, usedId: isOther ? after.entityId : null, created: newEntity);
     });
   }
+
+  /// Quiet: the owner asked for nothing, and the screens calculate the status themselves.
+  @override
+  void updateStatementStatus(Map<String, FinanceStatementStatus> statuses) => _store.commit((batch) {
+    for (final MapEntry(key: id, value: status) in statuses.entries) {
+      batch.update(_statements.doc(id), {
+        'status': status.wire,
+        if (status == FinanceStatementStatus.open) 'closedAt': FieldValue.delete(),
+        if (status == FinanceStatementStatus.closed) 'closedAt': Timestamp.now(),
+        'paidAt': status == FinanceStatementStatus.paid ? Timestamp.now() : FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }, quiet: true);
 
   @override
   void countHit(String ruleId) => _store.commit(
@@ -136,9 +163,8 @@ class FirestoreLedgerRepository implements LedgerRepository {
 
   static Map<String, Object?> _checked(FinanceTransaction tx) => FinanceTransaction.fromJson(tx.toJson()).toJson();
 
-  /// One write per document, all with increments. [statement] and [tx] describe a statement that may
-  /// not exist yet.
-  void _apply(WriteBatch batch, LedgerEffects effects, [FinanceTransaction? tx, CardStatement? statement]) {
+  /// One write per document, all with increments.
+  void _apply(WriteBatch batch, LedgerEffects effects, [NewStatement? newStatement]) {
     final documents = <(LedgerDoc, String), Map<String, Object?>>{};
     for (final MapEntry(:key, :value) in effects.deltas.entries) {
       if (key.doc == LedgerDoc.entity) continue;
@@ -162,21 +188,12 @@ class FirestoreLedgerRepository implements LedgerRepository {
             ...updatedAt,
           }, SetOptions(merge: true));
         case LedgerDoc.statement:
-          final isNew = statement != null && tx?.statementId == id;
-          batch.set(_store.collection('cardStatements').doc(id), {
-            if (isNew) ...{
-              'accountId': tx!.accountId,
-              'accountingMonth': '${statement.accountingMonth}',
-              'periodStart': '${statement.start}',
-              'periodEnd': '${statement.end}',
-              'paidCents': FieldValue.increment(0),
-              // The closed and paid states arrive with the statement screens (RF-FIN-32).
-              'status': FinanceStatementStatus.open.wire,
-              'schemaVersion': 1,
-            },
-            ...fields,
-            ...updatedAt,
-          }, SetOptions(merge: true));
+          final isNew = newStatement != null && newStatement.period.idFor(newStatement.accountId) == id;
+          batch.set(
+            _statements.doc(id),
+            statementFields(fields, created: isNew ? newStatement : null),
+            SetOptions(merge: true),
+          );
         // These exist before a transaction can use them: a missing one refuses the whole batch.
         case LedgerDoc.account:
           batch.update(_store.collection('accounts').doc(id), {...fields, ...updatedAt});

@@ -55,7 +55,7 @@ flowchart TD
 
 | Kind (`schedule.kind`) | Trigger | Offsets (days before) | Android local text (example) | Web Push (generic) |
 |---|---|---|---|---|
-| `cardStatement` | Statement closed with due > 0 | 0 (on the 16th, 09:00) | "Extrato Cartão B: 250,00 € a pagar" | "Tens N alertas pendentes (Finanças)" |
+| `cardStatement` | Statement with due > 0, of a card that is not archived. Also the open one: the app may not be opened again before the payment | 0 (on the payment day of the card, 09:00) | "Extrato Cartão B: 250,00 € a pagar" | "Tens N alertas pendentes (Finanças)" |
 | `pprInterest` | Each month, own PPR plans | 0 (day 28, 09:00) | "PPR: registar juros de novembro" | idem |
 | `caCapitalization` | Each CA lot capitalisation date | 0 | "CA lote jan/2026: registar juros" | idem |
 | `vehicleIuc` / `vehicleInsurance` / `vehicleInspection` / `vehicleMaintenance` | Vehicle deadline | 30, 15, 7 | "IUC Viatura A vence em 15 dias (31/12)" | idem |
@@ -65,8 +65,8 @@ flowchart TD
 
 ### Scheduling rules (Android)
 
-1. `AlertScheduler` rebuilds every alert from Firestore (cache) on app start, after onboarding and after each write that affects a trigger. It cancels and reschedules **only the diff**.
+1. `AlertScheduler` rebuilds every alert from Firestore (cache) on app start, after onboarding, at midnight and after each write that affects a trigger. It cancels and reschedules **only the diff**, except the first time in each start, which schedules everything again: Android drops the alarms of an app that was forced to stop.
 2. Notification IDs are deterministic: a 31-bit hash of `{kind}:{sourceId}:{offset}`.
-3. Times are in `Europe/Lisbon` (package `timezone`), at 09:00 local by default. Inexact alarms (`AndroidScheduleMode.inexactAllowWhileIdle`) avoid the Android 12+ exact-alarm permission. A few minutes of drift is acceptable.
-4. The app requests `POST_NOTIFICATIONS` (Android 13+) on the first alert configuration, not at install.
-5. For each alert, the app also writes `notifications/main/schedule/{id}` (`module`, `kind`, `dueAt`, `offsetsDays`; **no text**) for the generic Web Push used by the iOS PWA.
+3. Times are in `Europe/Lisbon` (package `timezone`), at 09:00 local by default. Inexact alarms (`AndroidScheduleMode.inexactAllowWhileIdle`) avoid the Android 12+ exact-alarm permission. Android may deliver them up to an hour late, which is acceptable; one that is late is never cancelled by a rebuild.
+4. The app requests `POST_NOTIFICATIONS` (Android 13+) after the owner creates a card, not at install. While it is refused, the card page says so and offers to turn it on.
+5. (Arrives with the Web Push of the Hub.) For each alert, the app also writes `notifications/main/schedule/{id}` (`module`, `kind`, `dueAt`, `offsetsDays`; **no text**) for the generic Web Push used by the iOS PWA.

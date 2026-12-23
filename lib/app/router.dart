@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../features/accounts/account_form_page.dart';
 import '../features/accounts/accounts_page.dart';
+import '../features/cards/card_page.dart';
+import '../features/cards/statement_page.dart';
 import '../features/categories/categories_page.dart';
 import '../features/categories/category_form_page.dart';
 import '../features/home/home_page.dart';
@@ -48,7 +50,10 @@ GoRouter buildRouter() => GoRouter(
         ),
       ],
     ),
-    GoRoute(path: Routes.newTransaction, builder: (context, state) => const TransactionFormPage()),
+    GoRoute(
+      path: Routes.newTransaction,
+      builder: (context, state) => TransactionFormPage(payCardId: state.uri.queryParameters['cartao']),
+    ),
     GoRoute(
       path: Routes.transaction(':id'),
       builder: (context, state) => TransactionFormPage(id: state.pathParameters['id']),
@@ -61,6 +66,12 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: Routes.account(':id'),
       builder: (context, state) => AccountFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(path: Routes.card(':id'), builder: (context, state) => CardPage(state.pathParameters['id']!)),
+    GoRoute(
+      path: Routes.statement(':id', ':statement'),
+      builder: (context, state) =>
+          StatementPage(accountId: state.pathParameters['id']!, id: state.pathParameters['statement']!),
     ),
     GoRoute(path: Routes.methods, builder: (context, state) => const MethodsPage()),
     GoRoute(path: Routes.newMethod, builder: (context, state) => const MethodFormPage()),

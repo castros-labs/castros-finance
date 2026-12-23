@@ -7,10 +7,10 @@ import '../../app/providers.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/new_transaction_button.dart';
+import '../../app/widgets/transaction_tile.dart';
 import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import 'transaction_filter.dart';
-import 'transaction_tile.dart';
 
 /// Transactions of one accounting month (RF-FIN-12…20, 28).
 class TransactionsPage extends ConsumerStatefulWidget {

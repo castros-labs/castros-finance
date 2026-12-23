@@ -15,7 +15,7 @@ flowchart TB
   end
   subgraph domain["domain (pure Dart — no Flutter, no Firebase)"]
     D1["Money · LisbonDate · AccountingMonth"]
-    D2["CategorizationEngine · RoundUp · StatementAllocator"]
+    D2["CategorizationEngine · RoundUp · StatementRules"]
     D3["Holdings · Challenge · Allocation · NetWorth · WarrantyStatus"]
     D4["EffectsCalculator (effects matrix)"]
   end
@@ -55,7 +55,7 @@ lib/
 ├── domain/                               # pure Dart
 │   ├── setup/                            # rules of accounts, payment methods and categories
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
-│   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, StatementAllocator
+│   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, StatementRules (dues, status, allocation)
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
 │   ├── investments/                      # Holdings, managed plans, CA schedule
@@ -86,7 +86,7 @@ sequenceDiagram
   participant UC as AddTransaction (use case)
   participant EC as EffectsCalculator (domain)
   participant AM as AccountingMonth (domain)
-  participant SA as StatementAllocator (domain)
+  participant SA as StatementRules (domain)
   participant LW as LedgerWriter
   participant FS as Firestore (local cache)
 
@@ -96,7 +96,7 @@ sequenceDiagram
   EC-->>UC: deltas {accounts, summary, statement, entityStats, thirdParty, portfolio}
   opt Transfer to a credit card
     UC->>SA: allocate(amount, cachedStatements)
-    SA-->>UC: paid deltas per statement + status changes
+    SA-->>UC: statementPayments {statementId: cents}
   end
   UC->>LW: commit(tx, deltas)
   LW->>LW: batch.set(tx) + batch.update(... FieldValue.increment(delta) ...)
@@ -117,6 +117,8 @@ sequenceDiagram
 Effects are added per document before writing, so an edit that changes nothing in a document does not touch it. Summaries and statements are created by their first transaction, with `set(merge)`. `deletedAt` uses the device's clock: a server timestamp reads as null until it is confirmed, so a transaction deleted offline would stay on the list.
 
 **Known limit:** an edit reverses the version of the transaction this device knows. If the same transaction is edited on two devices while both are offline, the old effects are reversed twice and the balances drift by that amount. Correcting it means rebuilding them from the transactions.
+
+**Known limit:** increments are not idempotent. If the server applies a batch and its confirmation is lost, the SDK sends the batch again and the amounts count twice. This was seen with the local Firestore emulator, after the app was forced to stop; Firebase documents no guarantee against it. The correction is the same rebuild.
 
 The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
 

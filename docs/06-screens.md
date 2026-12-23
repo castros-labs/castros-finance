@@ -55,7 +55,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 | Movimentos | Month list grouped by day, totals, search, filters; the entity is the title and the description, when different, comes below; "(sugerida)" next to a category from the history, a warning icon for uncategorised | RF-FIN-12…20 |
 | Detalhe do movimento | All fields, category change → "Guardar como regra?"; receipt: ver no Drive, "Anexar fatura", "Remover fatura" | RF-FIN-19, 24, 77, 82, 83 |
 | Pendentes | Recurring and bridge items, 1-tap confirm with edit, skip | RF-FIN-18, 72 |
-| Contas e cartões | Balances, card statements (open/closed/paid, due), available limit, "Pagar cartão" | RF-FIN-28…34 |
+| Contas e cartões | Balances. A card opens its own page: debt, available limit with a warning above 80%, statements (em curso / por pagar / pago) and "Pagar cartão", which opens the transfer already filled in. A statement shows its period, amounts, transactions and payments | RF-FIN-28…34 |
 | Investimentos | Portfolios, positions (qty, average cost, value, gain), trades, managed plans "Atualizar valor" | RF-FIN-45…51 |
 | Poupança | CA lots (capital vs interest, next capitalisation), PPR (invested vs value), Familiar A / Familiar B checklists | RF-FIN-52…57 |
 | Desafio | 12 months with target, done, accumulated, value, P/L | RF-FIN-58…60 |

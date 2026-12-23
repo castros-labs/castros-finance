@@ -1,6 +1,10 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
+import '../../domain/ledger/accounting_month.dart';
 import '../doc.dart';
+
+/// Cents to add to `totalCents` of each statement, and the one that does not exist yet.
+typedef OpeningDebt = ({Map<String, Money> totals, NewStatement? newStatement});
 
 /// Settings, accounts, payment methods and categories.
 ///
@@ -16,11 +20,14 @@ abstract interface class SetupRepository {
   String newMethodId();
   String newCategoryId();
 
-  void createAccount(String id, FinanceAccount account);
+  /// [opening] is what the opening debt of a card adds to its statements.
+  void createAccount(String id, FinanceAccount account, {OpeningDebt? opening});
 
   /// Writes the changed fields. A new opening balance moves the current balance by the difference.
-  void updateAccount(Doc<FinanceAccount> before, FinanceAccount after);
-  void deleteAccount(String id);
+  void updateAccount(Doc<FinanceAccount> before, FinanceAccount after, {OpeningDebt? opening});
+
+  /// Together with its [statements], which are empty but for the opening debt.
+  void deleteAccount(String id, {Iterable<String> statements});
 
   /// Creates ([before] null) or updates a method. [roundUpPortfolio] is created if it does not exist.
   void saveMethod(

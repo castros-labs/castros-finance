@@ -1,6 +1,6 @@
 # Credit card cycle (closing on the 15th, payment on the 16th)
 
-> Requirements: RF-FIN-28…34 · Gherkin: CC-01…11 · Vectors: `finance-accounting-month.json`.
+> Requirements: RF-FIN-28…34 · Gherkin: CC-01…15 · Vectors: `finance-accounting-month.json`, `finance-card-statements.json`.
 
 ## The rule
 
@@ -39,40 +39,69 @@ stateDiagram-v2
   [*] --> open: first transaction in the period<br/>(or created ahead for advances)
   open --> open: purchases (+), credits (−), advances (paid +)
   open --> closed: today > periodEnd (checked on app/Hub open)
-  open --> paid: today > periodEnd and paid ≥ net total
-  closed --> paid: payment brings paid ≥ net total
+  open --> paid: today > periodEnd and due = 0
+  closed --> paid: payment or credit brings due to 0
   closed --> closed: partial payment / late credit
-  paid --> closed: edit or new purchase dated in the period makes net > paid
+  paid --> closed: edit, deleted payment or new purchase makes due > 0
   paid --> [*]
   note right of closed
-    Day-16 reminder only while
-    status = closed and due > 0
+    Reminder on the payment day
+    only while due > 0
   end note
 ```
 
-`net total = Σ expenses − Σ credits (cashback, refunds, fee reversals)` of the statement. `due = net total − paid`.
+### What is due
+
+`net total = Σ expenses − Σ credits (cashback, refunds, fee reversals)` of the statement, plus the [opening debt](#opening-debt) if it is in it. `left = net total − paid`.
+
+The statements of a card are settled together, from the oldest to the newest, so that their dues always match the debt of the card:
+
+1. `due = max(left, 0)`. A statement with `left < 0` has a surplus: the part that came from payments is an **excess payment**, the rest is **credit** (a refund or a cashback bigger than the purchases).
+2. **Credit** lowers only the dues of **newer** statements. A cashback in February never pays January.
+3. The **excess payments** then lower the oldest dues of any statement. A purchase that moves to an older statement after it was paid stays paid.
+4. What nobody needs is money in the owner's favour.
+
+`Σ due − credit left = Σ (net total − paid) = −balance of the card`.
+
+### Status
+
+The status is **calculated** from today and the due: `open` while today ≤ `periodEnd`, then `paid` (due = 0) or `closed` (due > 0). The screens and reminders always use the calculated one, also when midnight passes with the app open. When the stored `status` is behind, the app updates it, with `closedAt` and `paidAt`, for the Hub to read.
+
+### Opening debt
+
+The debt a card already had on its opening date is part of the statement that is **open on that date**. `creditCard.openingStatementId` keeps which one:
+
+| Change in the card | Effect |
+|---|---|
+| New card with 250,00 € of debt, opened on 2026-12-23 (15 / 16) | `{card}_2027-01.totalCents` += 25000 |
+| Opening debt corrected | The difference goes to the same statement |
+| Opening date corrected | The debt moves to the statement of the new date |
+| Only the closing or payment day | The debt stays where it is, like the purchases |
+| Debt set to 0 | Leaves the statement; `openingStatementId` is removed |
+
+A card saved before this rule existed has no `openingStatementId`: its page asks the owner to save it once.
 
 ## Payment allocation
 
-A payment or advance is a `transfer` to the card account. It is allocated as follows:
+A payment or advance is a `transfer` **to** the card account, with the category "Pagamento de Cartão". A transfer **from** a card (a cash advance) is refused. The payment is allocated as follows:
 
 ```mermaid
 flowchart TD
   A([Transfer X to card]) --> B["card.balanceCents += X"]
-  B --> C[Load card statements with due > 0<br/>ordered by closingMonth ascending]
+  B --> C[Statements of the card with due > 0<br/>ordered by closingMonth ascending]
   C --> D{Any statement left<br/>and X > 0?}
   D -- yes --> E["pay = min(X, due)<br/>statement.paidCents += pay<br/>X −= pay"]
-  E --> F{statement due = 0 and<br/>status = closed?}
-  F -- yes --> G[status = paid]
-  F -- no --> D
-  G --> D
+  E --> D
   D -- no --> H{X > 0 ?}
-  H -- yes --> I["Credit on the open statement:<br/>open.paidCents += X"]
-  H -- no --> J([Done])
+  H -- yes --> I["Credit on the statement open today:<br/>open.paidCents += X"]
+  H -- no --> J["Transaction keeps<br/>statementPayments = {statementId: cents}"]
   I --> J
 ```
 
-Allocation reads the statements already in the local cache (offline-safe). If two devices allocate offline at the same time, the totals stay correct (increments), and the status is recomputed at the next open.
+- `statementPayments` is what makes the payment reversible: deleting it, or undoing, takes back exactly those amounts.
+- **Editing** the amount or the card takes the old allocation out and makes a new one. Changing only the date, the account it came from, the description or the notes keeps it.
+- The form shows where the money goes before saving ("Para que extratos vai").
+- Allocation reads the statements already in the local cache (offline-safe). If two devices allocate offline at the same time, the totals stay correct (increments), and so do the dues: they are settled together.
 
 ## Day-to-day examples
 
@@ -82,9 +111,9 @@ Allocation reads the statements already in the local cache (offline-safe). If tw
 | Purchase 6,20 € on 2026-01-20 | Goes to `CartaoB_2026-02` and `summaries/2026-02` |
 | Cashback 10,00 € (Cartão A) on 2026-01-16 | Income "Cashback & Juros" in `2026-02`; `CartaoA_2026-02` net total −10,00 € |
 | Advance 200,00 € on 2026-01-25 | Transfer Multibanco → card. Allocated to the oldest statement with debt; neutral |
-| Payment on the 16th of the full statement | Transfer; statement `closed → paid`; reminder disappears |
+| Payment on the 16th of the full statement | Transfer; statement `closed → paid`; the notice and the reminder disappear |
 | Available limit | `limitCents + balanceCents` (e.g. 1 000,00 € − 250,00 € = **750,00 €**). Warning above 80% usage |
 
 ## Weekends and holidays
 
-Payments are initiated manually, so the owner pays on the next business day. The app shows the reminder on the 16th and keeps the statement in "Pendentes" until it is paid. There is no automatic penalty logic.
+Payments are initiated manually, so the owner pays on the next business day. The app shows the reminder on the payment day of the card and keeps the statement on Início ("Por pagar") until it is paid. There is no automatic penalty logic.

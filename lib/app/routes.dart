@@ -3,6 +3,7 @@ abstract final class Routes {
   static const home = '/';
   static const transactions = '/movimentos';
   static const newTransaction = '/movimentos/novo';
+  static String payCard(String accountId) => '$newTransaction?cartao=$accountId';
   static String transaction(String id) => '/movimentos/ver/$id';
   static const wealth = '/patrimonio';
   static const more = '/mais';
@@ -14,6 +15,9 @@ abstract final class Routes {
   static const newAccount = '/contas/nova';
   static const newCard = '/contas/novo-cartao';
   static String account(String id) => '/contas/editar/$id';
+
+  static String card(String id) => '/cartoes/$id';
+  static String statement(String accountId, String id) => '/cartoes/$accountId/extratos/$id';
 
   static const methods = '/metodos';
   static const newMethod = '/metodos/novo';

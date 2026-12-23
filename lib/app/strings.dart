@@ -25,6 +25,7 @@ abstract final class FinanceStrings {
 
   static const transfer = 'Transferência';
   static const withdrawal = 'Levantamento';
+  static const cardPayment = 'Pagamento de cartão';
 
   static const _months = [
     'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
@@ -34,6 +35,14 @@ abstract final class FinanceStrings {
 
   /// `fevereiro de 2026`.
   static String month(YearMonth month) => '${_months[month.month - 1]} de ${month.year}';
+
+  static String statement(YearMonth accountingMonth) => 'Extrato de ${month(accountingMonth)}';
+
+  static String statementStatus(FinanceStatementStatus status) => switch (status) {
+    FinanceStatementStatus.open => 'Em curso',
+    FinanceStatementStatus.closed => 'Por pagar',
+    FinanceStatementStatus.paid => 'Pago',
+  };
 
   /// `Sexta, 16/01/2026`.
   static String day(LisbonDate date) => '${_weekdays[date.weekday - 1]}, ${PtFormat.date(date)}';
@@ -54,7 +63,7 @@ abstract final class FinanceStrings {
     LedgerIssue.methodNotFound => 'O método escolhido já não existe.',
     LedgerIssue.accountNotFound => 'A conta escolhida já não existe.',
     LedgerIssue.sameAccount => 'Escolha duas contas diferentes.',
-    LedgerIssue.cardTransfer => 'As transferências de e para cartões ainda não estão disponíveis.',
+    LedgerIssue.cardTransfer => 'Não é possível transferir dinheiro a partir de um cartão de crédito.',
     LedgerIssue.categoryNotFound => 'Não foi possível ler a categoria deste movimento.',
     LedgerIssue.categoryNotAllowed => 'Esta categoria não serve para este tipo de movimento.',
     LedgerIssue.readOnly => 'Este movimento não se altera aqui.',

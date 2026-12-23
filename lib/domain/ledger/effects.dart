@@ -101,6 +101,10 @@ final class LedgerEffects {
         account(tx.accountId, -amount);
         account(tx.toAccountId!, amount);
         summary('neutralCents', amount);
+        // Payment of a card, as it was allocated (RF-FIN-30).
+        for (final MapEntry(key: id, value: paid) in (tx.statementPayments ?? const {}).entries) {
+          add(LedgerDoc.statement, id, 'paidCents', paid);
+        }
       case FinanceTransactionType.investment:
         final buy = tx.direction == FinanceDirection.outgoing;
         account(tx.accountId, buy ? -amount : amount);

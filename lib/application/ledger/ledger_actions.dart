@@ -4,6 +4,7 @@ import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import '../../domain/ledger/round_up.dart';
+import '../../domain/ledger/statements.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import '../doc.dart';
 import 'ledger_repository.dart';
@@ -50,9 +51,10 @@ typedef LedgerSetup = ({
   DocList<FinanceCategory> categories,
   DocList<FinanceEntity> entities,
   DocList<FinanceCategoryRule> rules,
+  DocList<FinanceCardStatement> statements,
 });
 
-/// Use cases of the transactions (RF-FIN-09…14, 19, 20, 25, 28, 35, 36): they check the rules,
+/// Use cases of the transactions (RF-FIN-09…14, 19, 20, 25, 28…30, 35, 36): they check the rules,
 /// calculate the effects and write once. A refused change throws [LedgerException].
 final class LedgerActions {
   const LedgerActions(this._repository, this._today);
@@ -63,21 +65,51 @@ final class LedgerActions {
   /// Records or edits a transaction and returns it as it was written.
   Doc<FinanceTransaction> save(TransactionDraft draft, LedgerSetup setup, {Doc<FinanceTransaction>? before}) {
     if (before != null && !TransactionRules.isEditable(before.value)) _refuse(LedgerIssue.readOnly);
-    final (tx, statement, newEntity) = _build(draft, setup, before?.value);
+    final (tx, newStatement, newEntity) = _build(draft, setup, before?.value);
     final effects = _effects(tx, setup);
     final String id;
     if (before == null) {
-      id = _repository.create(tx, effects, statement: statement, newEntity: newEntity);
+      id = _repository.create(tx, effects, newStatement: newStatement, newEntity: newEntity);
     } else {
       id = before.id;
       final changes = -_effects(before.value, setup) + effects;
-      _repository.update(before, tx, changes, statement: statement, newEntity: newEntity);
+      _repository.update(before, tx, changes, newStatement: newStatement, newEntity: newEntity);
     }
     final applied = tx.categoryId == draft.category.categoryId && tx.categorySource == draft.category.source;
     if (draft.category.ruleId case final rule? when applied && before?.value.categoryId != tx.categoryId) {
       _repository.countHit(rule);
     }
     return Doc(id, tx, pending: true);
+  }
+
+  /// How a payment of [amount] to a card is split among its statements (RF-FIN-30). An edit that
+  /// changes neither the amount nor the card keeps what was stored.
+  Map<String, Money> allocatePayment(
+    Doc<FinanceAccount> cardAccount,
+    Money amount,
+    LedgerSetup setup, {
+    FinanceTransaction? before,
+  }) {
+    final stored = before?.statementPayments;
+    if (stored != null && before!.toAccountId == cardAccount.id && before.amountCents == amount) return stored;
+    final card = cardAccount.value.creditCard!;
+    final bills = StatementRules.billsOf(
+      cardAccount.id,
+      card,
+      {for (final statement in setup.statements.docs) statement.id: statement.value},
+      today: _today(),
+      without: stored ?? const {},
+    );
+    return StatementRules.allocate(
+      amount,
+      bills.map((bill) => (id: bill.id, due: bill.due)),
+      openId: CardStatement.of(_today(), card).idFor(cardAccount.id),
+    );
+  }
+
+  /// The stored status follows the calculated one, so that the Hub can read it (RF-FIN-32).
+  void updateStatementStatus(Map<String, FinanceStatementStatus> statuses) {
+    if (statuses.isNotEmpty) _repository.updateStatementStatus(statuses);
   }
 
   void delete(Doc<FinanceTransaction> tx, LedgerSetup setup) {
@@ -112,7 +144,7 @@ final class LedgerActions {
     return wanted.isEmpty ? null : setup.entities.docs.where((e) => e.value.normalizedName == wanted).firstOrNull;
   }
 
-  (FinanceTransaction, CardStatement?, FinanceEntity?) _build(
+  (FinanceTransaction, NewStatement?, FinanceEntity?) _build(
     TransactionDraft draft,
     LedgerSetup setup,
     FinanceTransaction? before,
@@ -143,16 +175,17 @@ final class LedgerActions {
     if (isTransfer) {
       if (toAccount == null) _refuse(LedgerIssue.accountNotFound);
       if (toAccount.id == account.id) _refuse(LedgerIssue.sameAccount);
-      if (!TransactionRules.allowsTransfer(account.value.type) ||
-          !TransactionRules.allowsTransfer(toAccount.value.type)) {
-        _refuse(LedgerIssue.cardTransfer);
-      }
+      if (!TransactionRules.allowsTransferFrom(account.value.type)) _refuse(LedgerIssue.cardTransfer);
     }
 
     final issue = TransactionRules.checkDate(draft.date, today: _today(), accounts: [account.value, ?toAccount?.value]);
     if (issue != null) _refuse(issue);
 
-    final categoryId = isTransfer ? TransactionRules.transferCategory : draft.category.categoryId;
+    final paidCard = toAccount?.value.creditCard;
+    final payments = paidCard == null ? null : allocatePayment(toAccount!, draft.amount, setup, before: before);
+    final categoryId = isTransfer
+        ? (paidCard == null ? TransactionRules.transferCategory : TransactionRules.cardPaymentCategory)
+        : draft.category.categoryId;
     final sameCategory = before != null && before.categoryId == categoryId;
     if (categoryId != null && !isTransfer && !sameCategory) {
       final category = setup.categories.find(categoryId);
@@ -171,6 +204,15 @@ final class LedgerActions {
           };
     final month = sameMonth ? before.accountingMonth : statement?.accountingMonth ?? draft.date.yearMonth;
     final statementId = sameMonth ? before.statementId : statement?.idFor(account.id);
+
+    // A payment may leave credit in a statement in progress that has nothing yet.
+    final period = paidCard == null ? statement : CardStatement.of(_today(), paidCard);
+    final owner = paidCard == null ? account.id : toAccount!.id;
+    final periodId = period?.idFor(owner);
+    final isUsed = paidCard == null || payments!.containsKey(periodId);
+    final newStatement = period != null && isUsed && setup.statements.find(periodId) == null
+        ? (accountId: owner, period: period)
+        : null;
 
     final party = before?.thirdParty;
     final notes = draft.notes?.trim();
@@ -193,6 +235,7 @@ final class LedgerActions {
       paymentMethodId: method?.id,
       toAccountId: toAccount?.id,
       statementId: statementId,
+      statementPayments: payments,
       roundUp: isExpense ? _roundUp(draft, method!.value, sameMethod ? before : null) : null,
       thirdParty: party?.copyWith(shareCents: draft.amount.ratio(party.sharePct, 100)),
       recurringId: before?.recurringId,
@@ -202,7 +245,7 @@ final class LedgerActions {
       notes: notes == null || notes.isEmpty ? null : notes,
       schemaVersion: 1,
     );
-    return (tx, statement, newEntity);
+    return (tx, newStatement, newEntity);
   }
 
   /// Nothing changed that decides the Round Up → what was applied stays, even if the terms of the
