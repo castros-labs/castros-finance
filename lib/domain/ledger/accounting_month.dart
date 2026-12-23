@@ -1,5 +1,8 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
+/// A statement to create together with what goes into it.
+typedef NewStatement = ({String accountId, CardStatement period});
+
 /// Where a credit card transaction belongs (RF-FIN-28, 29).
 final class CardStatement {
   const CardStatement({

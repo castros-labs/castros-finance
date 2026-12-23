@@ -8,6 +8,7 @@ import '../../application/setup/setup_repository.dart';
 import '../../domain/setup/setup_rules.dart';
 import 'finance_store.dart';
 import 'firestore_json.dart';
+import 'statement_fields.dart';
 
 /// `finance/main` and its setup collections (castros-hub docs/03-data/firestore-schema.md).
 class FirestoreSetupRepository implements SetupRepository {
@@ -22,6 +23,7 @@ class FirestoreSetupRepository implements SetupRepository {
   CollectionReference<Map<String, dynamic>> get _methods => _store.collection('paymentMethods');
   CollectionReference<Map<String, dynamic>> get _categories => _store.collection('categories');
   CollectionReference<Map<String, dynamic>> get _portfolios => _store.collection('portfolios');
+  CollectionReference<Map<String, dynamic>> get _statements => _store.collection('cardStatements');
   CollectionReference<Map<String, dynamic>> get _transactions => _store.collection('transactions');
 
   // ---------------------------------------------------------------- reads
@@ -75,13 +77,16 @@ class FirestoreSetupRepository implements SetupRepository {
   String newCategoryId() => _categories.doc().id;
 
   @override
-  void createAccount(String id, FinanceAccount account) {
+  void createAccount(String id, FinanceAccount account, {OpeningDebt? opening}) {
     final json = FinanceAccount.fromJson(account.toJson()).toJson();
-    _store.commit((batch) => batch.set(_accounts.doc(id), forCreate(json)));
+    _store.commit((batch) {
+      batch.set(_accounts.doc(id), forCreate(json));
+      _addOpeningDebt(batch, opening);
+    });
   }
 
   @override
-  void updateAccount(Doc<FinanceAccount> before, FinanceAccount after) {
+  void updateAccount(Doc<FinanceAccount> before, FinanceAccount after, {OpeningDebt? opening}) {
     // The balance belongs to the increments: it only follows a corrected opening balance.
     final json = changes(
       before.value.toJson(),
@@ -89,15 +94,36 @@ class FirestoreSetupRepository implements SetupRepository {
     );
     final difference = after.openingBalanceCents - before.value.openingBalanceCents;
     if (!difference.isZero) json['balanceCents'] = FieldValue.increment(difference.cents);
-    _update(_accounts.doc(before.id), json);
+    if (json.isEmpty) return;
+    _store.commit((batch) {
+      batch.update(_accounts.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
+      _addOpeningDebt(batch, opening);
+    });
+  }
+
+  void _addOpeningDebt(WriteBatch batch, OpeningDebt? opening) {
+    if (opening == null) return;
+    final created = opening.newStatement;
+    for (final MapEntry(key: id, value: cents) in opening.totals.entries) {
+      batch.set(
+        _statements.doc(id),
+        statementFields({
+          'totalCents': FieldValue.increment(cents.cents),
+        }, created: created != null && created.period.idFor(created.accountId) == id ? created : null),
+        SetOptions(merge: true),
+      );
+    }
   }
 
   @override
-  void deleteAccount(String id) => _store.commit((batch) {
+  void deleteAccount(String id, {Iterable<String> statements = const []}) => _store.commit((batch) {
     batch
       ..delete(_accounts.doc(id))
       // Nothing uses the account, so its Round Up portfolio never received a contribution.
       ..delete(_portfolios.doc(SetupRules.roundUpPortfolioId(id)));
+    for (final statement in statements) {
+      batch.delete(_statements.doc(statement));
+    }
     _store.audit(batch, _accounts.doc(id), 'Conta sem utilização apagada');
   });
 

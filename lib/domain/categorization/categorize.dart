@@ -101,7 +101,8 @@ final _separator = RegExp('[^a-z0-9]+');
 Iterable<String> _words(String text) => normalizeText(text).split(_separator).where((word) => word.isNotEmpty);
 
 String? _systemCategory(FinanceTransactionType type, bool toCreditCard) => switch (type) {
-  FinanceTransactionType.transfer => toCreditCard ? 'cardPayment' : TransactionRules.transferCategory,
+  FinanceTransactionType.transfer =>
+    toCreditCard ? TransactionRules.cardPaymentCategory : TransactionRules.transferCategory,
   FinanceTransactionType.investment => 'investment',
   FinanceTransactionType.settlement => 'thirdPartySettlement',
   _ => null,

@@ -28,6 +28,7 @@ final class LedgerException implements Exception {
 abstract final class TransactionRules {
   /// System categories of the neutral types.
   static const transferCategory = 'transfer';
+  static const cardPaymentCategory = 'cardPayment';
 
   /// Types with a form. Investments and settlements arrive with their own screens.
   static const recordable = [
@@ -57,6 +58,6 @@ abstract final class TransactionRules {
     return null;
   }
 
-  /// Paying a card is not a plain transfer: it is allocated to statements (RF-FIN-30).
-  static bool allowsTransfer(FinanceAccountType type) => type != FinanceAccountType.creditCard;
+  /// Money goes to a card (a payment), never out of it: that would be a loan with its own fees.
+  static bool allowsTransferFrom(FinanceAccountType type) => type != FinanceAccountType.creditCard;
 }

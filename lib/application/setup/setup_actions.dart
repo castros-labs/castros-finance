@@ -1,5 +1,6 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
+import '../../domain/ledger/accounting_month.dart';
 import '../../domain/setup/setup_rules.dart';
 import '../doc.dart';
 import 'setup_repository.dart';
@@ -12,7 +13,12 @@ final class SetupActions {
   final SetupRepository _repository;
   final LisbonDate Function() _today;
 
-  Future<void> saveAccount(FinanceAccount account, {Doc<FinanceAccount>? before}) async {
+  /// [statements] are the card statements that exist.
+  Future<void> saveAccount(
+    FinanceAccount account, {
+    required DocList<FinanceCardStatement> statements,
+    Doc<FinanceAccount>? before,
+  }) async {
     _refuse(SetupRules.checkAccount(account, today: _today()));
     // No transaction may be older than the opening date (RF-FIN-03).
     if (before != null &&
@@ -20,11 +26,43 @@ final class SetupActions {
         await _repository.hasTransactionsBefore(before.id, account.openingDate)) {
       throw const SetupException(SetupIssue.openingDateAfterTransactions);
     }
+    final id = before?.id ?? _repository.newAccountId();
+    final (after, opening) = _withOpeningDebt(id, account, before?.value, statements);
     if (before == null) {
-      _repository.createAccount(_repository.newAccountId(), account);
+      _repository.createAccount(id, after, opening: opening);
     } else {
-      _repository.updateAccount(before, account);
+      _repository.updateAccount(before, after, opening: opening);
     }
+  }
+
+  /// The opening debt of a card is part of the statement of its opening date (RF-FIN-29). It stays
+  /// there when only the closing day changes, like the purchases.
+  static (FinanceAccount, OpeningDebt?) _withOpeningDebt(
+    String id,
+    FinanceAccount account,
+    FinanceAccount? before,
+    DocList<FinanceCardStatement> statements,
+  ) {
+    final card = account.creditCard;
+    if (card == null) return (account, null);
+    final oldId = before?.creditCard?.openingStatementId;
+    final debt = -account.openingBalanceCents;
+    final keeps = oldId != null && before!.openingDate == account.openingDate;
+    final period = debt.isZero || keeps ? null : CardStatement.of(account.openingDate, card);
+    final newId = debt.isZero ? null : period?.idFor(id) ?? oldId;
+
+    final totals = <String, Money>{};
+    void add(String statement, Money cents) => totals[statement] = (totals[statement] ?? Money.zero) + cents;
+    if (oldId != null) add(oldId, before!.openingBalanceCents);
+    if (newId != null) add(newId, debt);
+    totals.removeWhere((_, cents) => cents.isZero);
+    return (
+      account.copyWith(creditCard: card.copyWith(openingStatementId: newId)),
+      (
+        totals: totals,
+        newStatement: period != null && statements.find(newId) == null ? (accountId: id, period: period) : null,
+      ),
+    );
   }
 
   void setAccountArchived(Doc<FinanceAccount> account, {required bool archived}) =>
@@ -34,9 +72,15 @@ final class SetupActions {
       _repository.updateAccount(account, account.value.copyWith(operationalBufferCents: buffer));
 
   /// Only an account that nothing refers to can be deleted; the others are archived (RF-FIN-04).
-  Future<void> deleteAccount(String id) async {
+  Future<void> deleteAccount(String id, {required DocList<FinanceCardStatement> statements}) async {
     if (await _repository.isAccountInUse(id)) throw const SetupException(SetupIssue.accountInUse);
-    _repository.deleteAccount(id);
+    _repository.deleteAccount(
+      id,
+      statements: [
+        for (final statement in statements.docs)
+          if (statement.value.accountId == id) statement.id,
+      ],
+    );
   }
 
   void saveMethod(

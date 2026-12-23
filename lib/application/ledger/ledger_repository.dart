@@ -13,24 +13,36 @@ abstract interface class LedgerRepository {
   /// Null when it does not exist (or was deleted).
   Stream<Doc<FinanceTransaction>?> watchTransaction(String id);
 
+  /// Every card statement: 12 a year per card, and a payment needs all those with debt.
+  Stream<DocList<FinanceCardStatement>> watchStatements();
+
+  /// Purchases and credits of a statement, newest first.
+  Stream<DocList<FinanceTransaction>> watchStatementTransactions(String statementId);
+
+  /// Payments that went, in full or in part, to a statement, newest first.
+  Stream<DocList<FinanceTransaction>> watchStatementPayments(String statementId);
+
   /// Null while nothing was recorded in [month].
   Stream<FinanceMonthSummary?> watchSummary(YearMonth month);
 
   /// Id for an entity that is created together with its first transaction.
   String newEntityId();
 
-  /// Returns the id of the transaction. [statement] describes the statement of a card transaction, to
-  /// create it on first use; [newEntity] is the document of `tx.entityId` when it does not exist yet.
-  String create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement, FinanceEntity? newEntity});
+  /// Returns the id of the transaction. [newStatement] is a statement in [effects] that does not exist
+  /// yet; [newEntity] is the document of `tx.entityId` when it does not exist yet.
+  String create(FinanceTransaction tx, LedgerEffects effects, {NewStatement? newStatement, FinanceEntity? newEntity});
 
   /// [effects] is `-old + new`.
   void update(
     Doc<FinanceTransaction> before,
     FinanceTransaction after,
     LedgerEffects effects, {
-    CardStatement? statement,
+    NewStatement? newStatement,
     FinanceEntity? newEntity,
   });
+
+  /// Brings the stored status of these statements up to date.
+  void updateStatementStatus(Map<String, FinanceStatementStatus> statuses);
 
   /// Statistic of a rule that decided a category. Apart from the transaction, so a rule that was
   /// deleted on another device never refuses it.
