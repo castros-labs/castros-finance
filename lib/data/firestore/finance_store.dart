@@ -10,6 +10,8 @@ import 'firestore_json.dart';
 /// What the repositories share: `finance/main`, contract-checked reads, batches that do not wait
 /// for the server and the audit trail.
 class FinanceStore {
+  static const _serverTimeout = Duration(seconds: 10);
+
   final _writeErrors = StreamController<String>.broadcast();
 
   // Never cached: signing out terminates the instance and the next session gets a new one.
@@ -54,16 +56,35 @@ class FinanceStore {
 
   /// The local cache changes at once; the commit itself only ends when the server answers, so
   /// nothing waits for it. A [quiet] write is not reported to the owner if the server refuses it.
+  ///
+  /// Every batch creates a receipt. The SDK sends a batch again when its confirmation is lost, and
+  /// increments would count twice: the rules only let a receipt be created, so they refuse the copy.
   void commit(void Function(WriteBatch batch) fill, {bool quiet = false}) {
     final batch = _db.batch();
     fill(batch);
+    final receipt = collection('writes').doc();
+    batch.set(receipt, {'at': FieldValue.serverTimestamp()});
     unawaited(
-      batch.commit().catchError((Object error) {
+      batch.commit().catchError((Object error) async {
         final code = error is FirebaseException ? error.code : error.runtimeType.toString();
+        if (code == 'permission-denied' && await _wasApplied(receipt)) {
+          debugPrint('finance: repeated write refused');
+          return;
+        }
         debugPrint('finance: write refused ($code)');
         if (!quiet && !_writeErrors.isClosed) _writeErrors.add(code);
       }),
     );
+  }
+
+  /// True when the refused batch was a copy of one the server already has.
+  Future<bool> _wasApplied(DocumentReference<Map<String, dynamic>> receipt) async {
+    try {
+      final snapshot = await receipt.get(const GetOptions(source: Source.server)).timeout(_serverTimeout);
+      return snapshot.exists;
+    } on Object {
+      return false; // Not known: better one warning too many.
+    }
   }
 
   /// Append-only entry (RF-HUB-38). No names or amounts in the summary.

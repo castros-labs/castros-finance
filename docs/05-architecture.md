@@ -99,7 +99,7 @@ sequenceDiagram
     SA-->>UC: statementPayments {statementId: cents}
   end
   UC->>LW: commit(tx, deltas)
-  LW->>LW: batch.set(tx) + batch.update(... FieldValue.increment(delta) ...)
+  LW->>LW: batch.set(tx) + batch.update(... FieldValue.increment(delta) ...) + batch.set(receipt)
   LW->>FS: batch.commit() (returns immediately offline)
   FS-->>UC: local snapshot updated → UI refreshes
   Note over FS: Synced to the server when online. Increments merge safely across devices.
@@ -116,11 +116,11 @@ sequenceDiagram
 
 Effects are added per document before writing, so an edit that changes nothing in a document does not touch it. Summaries and statements are created by their first transaction, with `set(merge)`. `deletedAt` uses the device's clock: a server timestamp reads as null until it is confirmed, so a transaction deleted offline would stay on the list.
 
+**Write receipt:** increments are not idempotent, and the SDK sends a batch again when its confirmation is lost, with nothing that tells the server it is the same one. `FinanceStore.commit` therefore adds a new document of [`finance/main/writes`](https://github.com/castros-labs/castros-hub/blob/main/docs/03-data/firestore-schema.md#financemainwriteswriteid) to every batch, the setup ones included, and the rules only let it be created. A repeated batch is refused as a whole, offline queues included. When the server answers `permission-denied`, the app reads the receipt from the server: if it exists, the batch had been applied and the owner sees nothing; otherwise the usual warning appears.
+
 **Known limit:** an edit reverses the version of the transaction this device knows. If the same transaction is edited on two devices while both are offline, the old effects are reversed twice and the balances drift by that amount. Correcting it means rebuilding them from the transactions.
 
-**Known limit:** increments are not idempotent. If the server applies a batch and its confirmation is lost, the SDK sends the batch again and the amounts count twice. This was seen with the local Firestore emulator, after the app was forced to stop; Firebase documents no guarantee against it. The correction is the same rebuild.
-
-The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
+The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules and also adds the receipt. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
 
 ## State management and data flow
 
