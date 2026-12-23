@@ -58,7 +58,9 @@ An entity is the merchant (or employer, broker…) as the owner wants to see it 
 | `nifs` | Issuer NIFs. **The NIF is the identity**: a receipt with a known NIF always lands on that entity. A brand with several shops can hold several NIFs; a NIF belongs to one entity only |
 | `defaultPaymentMethodId`, `notes` | Editable in the ficha |
 
-**Matching order when recording** (app and Hub): NIF read from a receipt → `normalizedName` of the name typed or read → new entity (confirmed by the owner).
+**Matching order when recording** (app and Hub): NIF read from a receipt → `normalizedName` of the name typed or read → new entity (confirmed by the owner). While typing, the app says that the name is new and that it is created with **Guardar**.
+
+A new entity is created in the same batch as its first transaction. If two devices create the same name offline, both exist until they are merged; the latest used is the one chosen. The **description is optional when there is an entity**: the name of the entity is stored in it. Until the Hub has the ficha (RF-FIN-84…87), a wrong name is corrected by changing the entity of the transaction.
 
 **Ficha do comerciante (Hub):**
 

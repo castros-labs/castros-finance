@@ -147,7 +147,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-24** | Ao mudar a categoria de um movimento com entidade, a app pergunta: **"Sempre para {entidade}"** (regra entidade + tipo), **"Quando a descrição tiver '{palavra}'"** (regra entidade + palavra-chave, com uma palavra sugerida) ou **"Só desta vez"**. | • Escolher uma regra cria-a com `source: learned`.<br>• A palavra sugerida é a primeira palavra da descrição com ≥ 3 letras que não faz parte do nome da entidade. |
+| **RF-FIN-24** | Ao mudar a categoria de um movimento com entidade, ou ao escolhê-la à mão num movimento novo (já depois de gravado), a app pergunta: **"Sempre para {entidade}"** (regra entidade + tipo), **"Quando a descrição tiver '{palavra}'"** (regra entidade + palavra-chave, com uma palavra sugerida) ou **"Só desta vez"**. | • Escolher uma regra cria-a com `source: learned`, ou atualiza a que já existe para o mesmo caso.<br>• Fechar a pergunta equivale a "Só desta vez".<br>• A palavra sugerida é a primeira palavra da descrição com ≥ 3 letras que não faz parte do nome da entidade. |
 | **RF-FIN-25** | `entities/{id}.categoryStats` é atualizado com `increment` em cada gravação, edição (−1 na categoria antiga, +1 na nova) e eliminação. | • A reconstrução a partir das transações dá os mesmos valores. |
 
 ### US-FIN-11 — Gerir e testar regras · `S` · R1

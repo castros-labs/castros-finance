@@ -135,6 +135,15 @@ Funcionalidade: Categoria automática ao registar um movimento
     Quando crio uma regra nova no Hub e carrego em "Testar"
     Então vejo quantos dos últimos 200 movimentos mudariam de categoria
     E nenhum documento é escrito no Firestore
+
+  Cenário: CAT-15 — escolher a categoria à mão num registo novo
+    Quando registo uma despesa com a entidade nova "Nova Loja" e escolho a categoria "Tecnologia"
+    Então o movimento fica gravado antes de a app perguntar "Guardar como regra?"
+    E ao escolher "Sempre para Nova Loja" é criada a regra entidade+tipo (Nova Loja, despesa) → Tecnologia com origem learned
+
+  Cenário: CAT-16 — uma regra não dá uma categoria que não serve
+    Quando registo uma receita com a entidade "Hipermercado A" e a descrição "Gasolina devolvida"
+    Então a categoria fica "Por categorizar"
 ```
 
 ## Funcionalidade: Round Up

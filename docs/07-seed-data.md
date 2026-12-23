@@ -34,7 +34,7 @@
 
 ## Starter rules (optional)
 
-Offered in onboarding as a list with checkboxes (all `source: manual`, editable later). Only **generic global keywords** are seeded. Rules tied to specific merchants (entity + type, entity + keyword) are created by the owner or learned from corrections, so no brand names live in the repository.
+A list with checkboxes, opened from the categories step of the setup or from Regras (all `source: manual`, `priority: 20`, editable later). The documents are in [`finance-category-rules.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/seed/finance-category-rules.json), with fixed IDs: adding them twice creates nothing twice, and a rule the owner changed stays as it is. Only **generic global keywords** are seeded. Rules tied to specific merchants (entity + type, entity + keyword) are created by the owner or learned from corrections, so no brand names live in the repository.
 
 | Kind | Keyword | Type filter | Category |
 |---|---|---|---|

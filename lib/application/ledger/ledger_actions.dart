@@ -1,5 +1,6 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
+import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import '../../domain/ledger/round_up.dart';
@@ -14,10 +15,11 @@ final class TransactionDraft {
     required this.amount,
     required this.date,
     required this.description,
+    this.entityName = '',
     this.methodId,
     this.accountId,
     this.toAccountId,
-    this.categoryId,
+    this.category = uncategorized,
     this.skipRoundUp = false,
     this.notes,
   });
@@ -25,23 +27,32 @@ final class TransactionDraft {
   final FinanceTransactionType type;
   final Money amount;
   final LisbonDate date;
+
+  /// May be empty when there is an entity: its name is stored instead.
   final String description;
+
+  /// Merchant or payer. A name that does not exist yet creates the entity (RF-FIN-11).
+  final String entityName;
   final String? methodId;
   final String? accountId;
   final String? toAccountId;
-  final String? categoryId;
+
+  /// Chosen by hand or by the engine.
+  final Categorization category;
   final bool skipRoundUp;
   final String? notes;
 }
 
-/// The setup documents a transaction depends on.
+/// The documents a transaction depends on. The entities come with the latest used first.
 typedef LedgerSetup = ({
   DocList<FinanceAccount> accounts,
   DocList<FinancePaymentMethod> methods,
   DocList<FinanceCategory> categories,
+  DocList<FinanceEntity> entities,
+  DocList<FinanceCategoryRule> rules,
 });
 
-/// Use cases of the transactions (RF-FIN-10, 12…14, 19, 20, 28, 35, 36): they check the rules,
+/// Use cases of the transactions (RF-FIN-09…14, 19, 20, 25, 28, 35, 36): they check the rules,
 /// calculate the effects and write once. A refused change throws [LedgerException].
 final class LedgerActions {
   const LedgerActions(this._repository, this._today);
@@ -50,16 +61,23 @@ final class LedgerActions {
   final LisbonDate Function() _today;
 
   /// Records or edits a transaction and returns it as it was written.
-  FinanceTransaction save(TransactionDraft draft, LedgerSetup setup, {Doc<FinanceTransaction>? before}) {
+  Doc<FinanceTransaction> save(TransactionDraft draft, LedgerSetup setup, {Doc<FinanceTransaction>? before}) {
     if (before != null && !TransactionRules.isEditable(before.value)) _refuse(LedgerIssue.readOnly);
-    final (tx, statement) = _build(draft, setup, before?.value);
+    final (tx, statement, newEntity) = _build(draft, setup, before?.value);
     final effects = _effects(tx, setup);
+    final String id;
     if (before == null) {
-      _repository.create(tx, effects, statement: statement);
+      id = _repository.create(tx, effects, statement: statement, newEntity: newEntity);
     } else {
-      _repository.update(before, tx, -_effects(before.value, setup) + effects, statement: statement);
+      id = before.id;
+      final changes = -_effects(before.value, setup) + effects;
+      _repository.update(before, tx, changes, statement: statement, newEntity: newEntity);
     }
-    return tx;
+    final applied = tx.categoryId == draft.category.categoryId && tx.categorySource == draft.category.source;
+    if (draft.category.ruleId case final rule? when applied && before?.value.categoryId != tx.categoryId) {
+      _repository.countHit(rule);
+    }
+    return Doc(id, tx, pending: true);
   }
 
   void delete(Doc<FinanceTransaction> tx, LedgerSetup setup) {
@@ -78,10 +96,34 @@ final class LedgerActions {
     return LedgerEffects.of(tx, category?.value);
   }
 
-  (FinanceTransaction, CardStatement?) _build(TransactionDraft draft, LedgerSetup setup, FinanceTransaction? before) {
+  /// The entity with this name, whatever the case and the accents. A name nobody touched keeps the
+  /// entity it had, even if it was renamed since.
+  (String?, String?, FinanceEntity?) _entity(TransactionDraft draft, LedgerSetup setup, FinanceTransaction? before) {
+    final name = draft.entityName.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (name.isEmpty) return (null, null, null);
+    if (before?.entityId != null && before!.entityName == name) return (before.entityId, name, null);
+    if (findEntity(setup, name) case final known?) return (known.id, known.value.name, null);
+    final entity = FinanceEntity(name: name, normalizedName: normalizeText(name), schemaVersion: 1);
+    return (_repository.newEntityId(), name, entity);
+  }
+
+  static Doc<FinanceEntity>? findEntity(LedgerSetup setup, String name) {
+    final wanted = normalizeText(name);
+    return wanted.isEmpty ? null : setup.entities.docs.where((e) => e.value.normalizedName == wanted).firstOrNull;
+  }
+
+  (FinanceTransaction, CardStatement?, FinanceEntity?) _build(
+    TransactionDraft draft,
+    LedgerSetup setup,
+    FinanceTransaction? before,
+  ) {
     // The type stays: another type is another transaction.
     final type = before?.type ?? draft.type;
-    final description = draft.description.trim();
+    final (entityId, entityName, newEntity) = _hasOwnCategory(type)
+        ? _entity(draft, setup, before)
+        : (null, null, null);
+    final typed = draft.description.trim();
+    final description = typed.isEmpty ? entityName ?? '' : typed;
     if (description.isEmpty) _refuse(LedgerIssue.descriptionMissing);
 
     // An expense is paid with a method, which names the account. A method that moved to another
@@ -110,7 +152,7 @@ final class LedgerActions {
     final issue = TransactionRules.checkDate(draft.date, today: _today(), accounts: [account.value, ?toAccount?.value]);
     if (issue != null) _refuse(issue);
 
-    final categoryId = isTransfer ? TransactionRules.transferCategory : draft.categoryId;
+    final categoryId = isTransfer ? TransactionRules.transferCategory : draft.category.categoryId;
     final sameCategory = before != null && before.categoryId == categoryId;
     if (categoryId != null && !isTransfer && !sameCategory) {
       final category = setup.categories.find(categoryId);
@@ -138,14 +180,14 @@ final class LedgerActions {
       transactionDate: draft.date,
       accountingMonth: month,
       description: description,
-      entityId: before?.entityId,
-      entityName: before?.entityName,
+      entityId: entityId,
+      entityName: entityName,
       categoryId: categoryId,
       categorySource: sameCategory
           ? before.categorySource
-          : categoryId == null
-          ? FinanceCategorySource.uncategorized
-          : FinanceCategorySource.manual,
+          : isTransfer
+          ? FinanceCategorySource.manual
+          : draft.category.source,
       amountCents: draft.amount,
       accountId: account.id,
       paymentMethodId: method?.id,
@@ -160,7 +202,7 @@ final class LedgerActions {
       notes: notes == null || notes.isEmpty ? null : notes,
       schemaVersion: 1,
     );
-    return (tx, statement);
+    return (tx, statement, newEntity);
   }
 
   /// Nothing changed that decides the Round Up → what was applied stays, even if the terms of the

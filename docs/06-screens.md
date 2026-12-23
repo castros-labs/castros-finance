@@ -38,10 +38,12 @@ flowchart TB
 | Step | Interaction | Defaults |
 |---|---|---|
 | 1 | Tap **＋**. The numeric keypad has focus; type the amount | Type `Despesa` (switch to Receita / Transferência at the top) |
-| 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine; payment method = default; date = today |
-| 3 | Tap **Guardar** | — |
+| 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine, with its origin ("regra" or "Sugerido pelo histórico"); payment method = default; date = today |
+| 3 | Tap **Guardar**, always in sight above the keyboard | — |
 | optional | **Digitalizar fatura** (camera icon next to the amount): document scanner → amount, date and entity filled from the AT QR or the text, marked "da fatura" → **Guardar**. Also "Escolher ficheiro" ([receipt-scan](04-domain/receipt-scan.md)) | Fields that cannot be read stay empty |
 | optional | "Mais detalhes": description, date, method, "Por conta de" (third party + split), "Tem garantia", "Sem Round Up", notes | — |
+
+"Mais detalhes" opens by itself when something required is missing (no default method). Once the owner picks a category by hand, the engine stops changing it. If that category has no rule yet, "Guardar como regra?" appears after the transaction is stored. A transfer has no entity and shows all its fields.
 
 Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer**, plus a "sincronização pendente" dot while offline. A transaction with a receipt still in the upload queue shows "Fatura pendente".
 
@@ -50,7 +52,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 | Screen | Main content | Requirements |
 |---|---|---|
 | Início ("Hoje") | **Atenção** first (pending items, alerts in the next 7 days), quick add, balances carousel, month card vs. the same day last month, investment of the week; cards can be hidden/reordered except Atenção | RF-FIN-38, 76 |
-| Movimentos | Month list grouped by day, totals, search, filters; badge for history suggestions and uncategorised | RF-FIN-12…20 |
+| Movimentos | Month list grouped by day, totals, search, filters; the entity is the title and the description, when different, comes below; "(sugerida)" next to a category from the history, a warning icon for uncategorised | RF-FIN-12…20 |
 | Detalhe do movimento | All fields, category change → "Guardar como regra?"; receipt: ver no Drive, "Anexar fatura", "Remover fatura" | RF-FIN-19, 24, 77, 82, 83 |
 | Pendentes | Recurring and bridge items, 1-tap confirm with edit, skip | RF-FIN-18, 72 |
 | Contas e cartões | Balances, card statements (open/closed/paid, due), available limit, "Pagar cartão" | RF-FIN-28…34 |
@@ -61,7 +63,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 | Garantias | List by status (Falta pouco first), detail with invoice | RF-FIN-63…66 |
 | Veículos | Vehicles with countdown chips, "Marcar como feito" | RF-FIN-67…70 |
 | Terceiros | Balances, history, "Registar acerto" | RF-FIN-15…17 |
-| Regras | Search, enable/disable, create from transaction | RF-FIN-27 |
+| Regras | Search, enable/disable, uses of each rule; "Regras iniciais" with checkboxes; "Criar regra" on a transaction | RF-FIN-24, 27 |
 | Definições | Payment methods (Round Up), categories, buffers, alerts, funding-key map, net worth goals, security | RF-FIN-05, 07, 08, 73 |
 | Configuração inicial | Wizard (accounts → cards → methods → categories → buffers → [R4] positions…) | RF-FIN-01…08 |
 

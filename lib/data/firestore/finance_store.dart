@@ -53,15 +53,15 @@ class FinanceStore {
   }
 
   /// The local cache changes at once; the commit itself only ends when the server answers, so
-  /// nothing waits for it.
-  void commit(void Function(WriteBatch batch) fill) {
+  /// nothing waits for it. A [quiet] write is not reported to the owner if the server refuses it.
+  void commit(void Function(WriteBatch batch) fill, {bool quiet = false}) {
     final batch = _db.batch();
     fill(batch);
     unawaited(
       batch.commit().catchError((Object error) {
         final code = error is FirebaseException ? error.code : error.runtimeType.toString();
         debugPrint('finance: write refused ($code)');
-        if (!_writeErrors.isClosed) _writeErrors.add(code);
+        if (!quiet && !_writeErrors.isClosed) _writeErrors.add(code);
       }),
     );
   }

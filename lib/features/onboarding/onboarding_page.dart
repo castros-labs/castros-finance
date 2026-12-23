@@ -230,6 +230,11 @@ class _CategoriesStepState extends ConsumerState<_CategoriesStep> {
           const SizedBox(height: 8),
           if (categories.docs.isNotEmpty)
             OutlinedButton(onPressed: () => context.push(Routes.categories), child: const Text('Rever categorias')),
+          if (missing == 0)
+            OutlinedButton(
+              onPressed: () => context.push(Routes.starterRules),
+              child: const Text('${FinanceStrings.starterRules} (opcional)'),
+            ),
         ],
       );
     },

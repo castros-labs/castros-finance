@@ -2,6 +2,8 @@ import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/categorization/rules_actions.dart';
+import '../application/categorization/rules_repository.dart';
 import '../application/doc.dart';
 import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
@@ -9,6 +11,7 @@ import '../application/setup/setup_actions.dart';
 import '../application/setup/setup_repository.dart';
 import '../data/firestore/finance_store.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
+import '../data/firestore/firestore_rules_repository.dart';
 import '../data/firestore/firestore_setup_repository.dart';
 
 /// Composition root: the only place that knows which repositories are used.
@@ -21,6 +24,7 @@ final setupRepositoryProvider = Provider<SetupRepository>((ref) => FirestoreSetu
 final ledgerRepositoryProvider = Provider<LedgerRepository>(
   (ref) => FirestoreLedgerRepository(ref.watch(_storeProvider)),
 );
+final rulesRepositoryProvider = Provider<RulesRepository>((ref) => FirestoreRulesRepository(ref.watch(_storeProvider)));
 
 /// The device's calendar date. The phone is assumed to be in Portugal.
 LisbonDate today() {
@@ -32,6 +36,7 @@ final setupActionsProvider = Provider<SetupActions>((ref) => SetupActions(ref.wa
 final ledgerActionsProvider = Provider<LedgerActions>(
   (ref) => LedgerActions(ref.watch(ledgerRepositoryProvider), today),
 );
+final rulesActionsProvider = Provider<RulesActions>((ref) => RulesActions(ref.watch(rulesRepositoryProvider)));
 
 final settingsProvider = StreamProvider<Doc<FinanceSettings>>(
   (ref) => _perSession(ref, setupRepositoryProvider, (r) => r.watchSettings()),
@@ -45,19 +50,29 @@ final methodsProvider = StreamProvider<DocList<FinancePaymentMethod>>(
 final categoriesProvider = StreamProvider<DocList<FinanceCategory>>(
   (ref) => _perSession(ref, setupRepositoryProvider, (r) => r.watchCategories()),
 );
+final entitiesProvider = StreamProvider<DocList<FinanceEntity>>(
+  (ref) => _perSession(ref, rulesRepositoryProvider, (r) => r.watchEntities()),
+);
+final rulesProvider = StreamProvider<DocList<FinanceCategoryRule>>(
+  (ref) => _perSession(ref, rulesRepositoryProvider, (r) => r.watchRules()),
+);
 final writeErrorsProvider = StreamProvider<String>((ref) => ref.watch(_storeProvider).writeErrors);
 
-/// What a transaction needs from the setup; null until everything is loaded.
+/// What a transaction needs from the other documents; null until everything is loaded.
 final ledgerSetupProvider = Provider<LedgerSetup?>(
   (ref) => switch ((
     ref.watch(accountsProvider).value,
     ref.watch(methodsProvider).value,
     ref.watch(categoriesProvider).value,
+    ref.watch(entitiesProvider).value,
+    ref.watch(rulesProvider).value,
   )) {
-    (final accounts?, final methods?, final categories?) => (
+    (final accounts?, final methods?, final categories?, final entities?, final rules?) => (
       accounts: accounts,
       methods: methods,
       categories: categories,
+      entities: entities,
+      rules: rules,
     ),
     _ => null,
   },

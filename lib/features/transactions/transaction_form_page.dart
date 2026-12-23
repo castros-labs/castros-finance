@@ -8,16 +8,22 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
+import '../../app/widgets/category_icons.dart';
 import '../../app/widgets/date_field.dart';
 import '../../app/widgets/feedback.dart';
+import '../../app/widgets/rule_sheet.dart';
 import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
+import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/transaction_rules.dart';
+import 'category_picker.dart';
+import 'entity_field.dart';
 import 'transaction_tile.dart';
 
-/// Records a transaction, or shows one to edit or delete it (RF-FIN-12, 13, 19, 20).
+/// Quick add (RF-FIN-09): amount, merchant, Guardar. The same page shows a transaction to edit or
+/// delete it (RF-FIN-12, 13, 19, 20).
 class TransactionFormPage extends ConsumerWidget {
   const TransactionFormPage({super.key, this.id});
 
@@ -75,13 +81,21 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   late var _type = _before?.type ?? FinanceTransactionType.expense;
   late Money? _amount = _before?.amountCents;
   late var _date = _before?.transactionDate ?? today();
-  late final _description = TextEditingController(text: _before?.description);
+  late final _entity = TextEditingController(text: _before?.entityName);
+
+  /// Empty while it is just the name of the merchant, so changing one changes both.
+  late final _description = TextEditingController(
+    text: _before?.description == _before?.entityName ? null : _before?.description,
+  );
   late final _notes = TextEditingController(text: _before?.notes);
   late var _methodId = _before?.paymentMethodId ?? _firstMethod();
   late var _accountId = _before?.accountId ?? widget.setup.methods.find(_methodId)?.value.accountId;
   late var _toAccountId = _before?.toAccountId;
-  late var _categoryId = _before?.categoryId;
+
+  /// Chosen by hand: from then on the engine does not change it.
+  Categorization? _picked;
   late var _skipRoundUp = _before?.roundUp?.skipped ?? false;
+  late var _details = _before != null;
   var _busy = false;
 
   bool get _isExpense => _type == FinanceTransactionType.expense;
@@ -99,6 +113,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   @override
   void dispose() {
+    _entity.dispose();
     _description.dispose();
     _notes.dispose();
     super.dispose();
@@ -120,10 +135,54 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         : _accountId,
   );
 
+  /// Known entity with the name in the field. One nobody touched is the one of the transaction.
+  Doc<FinanceEntity>? get _knownEntity {
+    final before = _before;
+    final untouched = before?.entityId != null && before!.entityName == _entity.text;
+    return untouched
+        ? widget.setup.entities.find(before.entityId)
+        : LedgerActions.findEntity(widget.setup, _entity.text);
+  }
+
+  Categorization _suggestion() {
+    final entity = _knownEntity;
+    return suggestCategory(
+      type: _type,
+      description: _description.text,
+      entityName: _entity.text,
+      rules: {for (final rule in widget.setup.rules.docs) rule.id: rule.value},
+      categoryKinds: {
+        for (final category in widget.setup.categories.docs)
+          if (!category.value.archived) category.id: category.value.kind,
+      },
+      entityId: entity?.id,
+      entityStats: entity?.value.categoryStats ?? const {},
+    );
+  }
+
+  /// By hand, or as it was stored; the engine only fills what has no category.
+  Categorization _category(Categorization suggestion) {
+    if (_picked case final picked?) return picked;
+    final before = _before;
+    if (before?.categoryId == null) return suggestion;
+    return (categoryId: before!.categoryId, source: before.categorySource, ruleId: null);
+  }
+
+  Future<void> _pickCategory(String? current) async {
+    FocusScope.of(context).unfocus();
+    final choice = await pickCategory(context, widget.setup, _type, current);
+    if (choice == null || !mounted) return;
+    setState(
+      () => _picked = choice.id == null
+          ? uncategorized
+          : (categoryId: choice.id, source: FinanceCategorySource.manual, ruleId: null),
+    );
+  }
+
   void _changeType(FinanceTransactionType type) => setState(() {
     final wasSuggested = _description.text == FinanceStrings.withdrawal || _description.text == FinanceStrings.transfer;
     _type = type;
-    _categoryId = null;
+    _picked = null;
     if (_isTransfer && !_accounts(null).any((account) => account.id == _accountId)) _accountId = null;
     if (_isTransfer && _description.text.isEmpty) _description.text = FinanceStrings.transfer;
     if (!_isTransfer && wasSuggested) _description.clear();
@@ -140,37 +199,61 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   Future<void> _save() async {
     if (_busy || !_form.currentState!.validate()) return;
-    late final FinanceTransaction saved;
+    final setup = widget.setup;
+    final actions = ref.read(ledgerActionsProvider);
+    final before = _before;
+    final suggestion = _suggestion();
+    late final Doc<FinanceTransaction> saved;
     final accepted = await attempt(
       context,
-      () async => saved = ref
-          .read(ledgerActionsProvider)
-          .save(
-            TransactionDraft(
-              type: _type,
-              amount: _amount!,
-              date: _date,
-              description: _description.text,
-              methodId: _methodId,
-              accountId: _accountId,
-              toAccountId: _toAccountId,
-              categoryId: _categoryId,
-              skipRoundUp: _skipRoundUp,
-              notes: _notes.text,
-            ),
-            widget.setup,
-            before: widget.initial,
-          ),
+      () async => saved = actions.save(
+        TransactionDraft(
+          type: _type,
+          amount: _amount!,
+          date: _date,
+          description: _description.text,
+          entityName: _entity.text,
+          methodId: _methodId,
+          accountId: _accountId,
+          toAccountId: _toAccountId,
+          category: _category(suggestion),
+          skipRoundUp: _skipRoundUp,
+          notes: _notes.text,
+        ),
+        setup,
+        before: widget.initial,
+      ),
     );
     if (!accepted || !mounted) return;
     _busy = true;
-    showMessage(
-      context,
-      saved.accountingMonth == saved.transactionDate.yearMonth
-          ? 'Guardado.'
-          : 'Guardado. Conta em ${FinanceStrings.month(saved.accountingMonth)}.',
-    );
+    final tx = saved.value;
+
+    // The transaction is stored whatever the answer is (RF-FIN-24).
+    final isCorrection = _picked != null && tx.categoryId != null && tx.categoryId != before?.categoryId;
+    final hasRule = suggestion.ruleId != null && suggestion.categoryId == tx.categoryId;
+    if (isCorrection && !hasRule && tx.entityId != null) {
+      FocusScope.of(context).unfocus();
+      await showRuleSheet(context, tx, setup);
+      if (!mounted) return;
+    }
+
+    final category = setup.categories.find(tx.categoryId)?.value.name ?? FinanceStrings.uncategorized;
+    final text = [
+      'Guardado',
+      if (before == null) ...[category, signedAmount(tx)],
+      if (tx.accountingMonth != tx.transactionDate.yearMonth) 'conta em ${FinanceStrings.month(tx.accountingMonth)}',
+    ].join(' · ');
+    if (before == null) {
+      showUndo(context, text, () => actions.delete(saved, setup));
+    } else {
+      showMessage(context, text);
+    }
     context.pop();
+  }
+
+  Future<void> _createRule() async {
+    final created = await showRuleSheet(context, _before!, widget.setup);
+    if (created && mounted) showMessage(context, 'Regra guardada.');
   }
 
   Future<void> _delete() async {
@@ -194,123 +277,198 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final methods = setup.methods.docs.where(
       (method) => !method.value.archived || method.id == _before?.paymentMethodId,
     );
+    final category = _category(_suggestion());
+    // Nothing required stays hidden.
+    final isIncomplete = _isTransfer || (_isExpense ? setup.methods.find(_methodId) == null : _accountId == null);
+    final showDetails = _details || isIncomplete;
     final roundUp = _isExpense ? setup.methods.find(_methodId)?.value.roundUp : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(isNew ? 'Novo movimento' : FinanceStrings.transactionType(_type)),
         actions: [
-          if (!isNew)
+          if (!isNew) ...[
+            if (!_isTransfer && _before?.categoryId != null)
+              IconButton(icon: const Icon(Icons.rule), tooltip: 'Criar regra', onPressed: _createRule),
             IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Eliminar movimento', onPressed: _delete),
+          ],
         ],
       ),
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            if (isNew) ...[
-              SegmentedButton<FinanceTransactionType>(
-                segments: [
-                  for (final type in TransactionRules.recordable)
-                    ButtonSegment(value: type, label: Text(FinanceStrings.transactionType(type))),
-                ],
-                selected: {_type},
-                showSelectedIcon: false,
-                onSelectionChanged: (types) => _changeType(types.single),
-              ),
-              const SizedBox(height: 16),
-            ],
-            EuroField(
-              label: 'Valor',
-              autofocus: isNew,
-              initialValue: _amount,
-              validator: (value) => value.isZero ? 'O valor tem de ser maior do que zero.' : null,
-              onChanged: (value) => setState(() => _amount = value),
-            ),
-            const SizedBox(height: 16),
-            if (_isTransfer && cash != null) ...[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ActionChip(
-                  avatar: const Icon(Icons.local_atm),
-                  label: const Text(FinanceStrings.withdrawal),
-                  onPressed: () => _withdrawal(cash.id),
+            Expanded(
+              // Not a lazy list: a field out of sight still has to be validated.
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isNew) ...[
+                      SegmentedButton<FinanceTransactionType>(
+                        segments: [
+                          for (final type in TransactionRules.recordable)
+                            ButtonSegment(value: type, label: Text(FinanceStrings.transactionType(type))),
+                        ],
+                        selected: {_type},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (types) => _changeType(types.single),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    EuroField(
+                      label: 'Valor',
+                      autofocus: isNew,
+                      initialValue: _amount,
+                      validator: (value) => value.isZero ? 'O valor tem de ser maior do que zero.' : null,
+                      onChanged: (value) => setState(() => _amount = value),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_isTransfer && cash != null) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ActionChip(
+                          avatar: const Icon(Icons.local_atm),
+                          label: const Text(FinanceStrings.withdrawal),
+                          onPressed: () => _withdrawal(cash.id),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (!_isTransfer) ...[
+                      EntityField(
+                        controller: _entity,
+                        entities: setup.entities.docs,
+                        isKnown:
+                            _knownEntity != null || (_entity.text.isNotEmpty && _entity.text == _before?.entityName),
+                        onChanged: () => setState(() {}),
+                        validator: (text) => (text ?? '').trim().isEmpty && _description.text.trim().isEmpty
+                            ? FinanceStrings.merchantOrDescription
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      Align(alignment: Alignment.centerLeft, child: _categoryChip(context, category)),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Mais detalhes'),
+                        subtitle: showDetails ? null : Text(_summary()),
+                        trailing: isIncomplete ? null : Icon(showDetails ? Icons.expand_less : Icons.expand_more),
+                        onTap: isIncomplete ? null : () => setState(() => _details = !_details),
+                      ),
+                    ],
+                    if (showDetails) ...[
+                      TextFormField(
+                        controller: _description,
+                        maxLength: 120,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: _isTransfer ? 'Descrição' : 'Descrição (opcional com comerciante)',
+                          counterText: '',
+                        ),
+                        validator: (text) =>
+                            _isTransfer && (text ?? '').trim().isEmpty ? FinanceStrings.required : null,
+                        // The engine reads it.
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_isExpense)
+                        _Choice(
+                          // A new key when the options change, or the field would keep its old value.
+                          key: const ValueKey('method'),
+                          label: 'Pago com',
+                          value: _methodId,
+                          options: {for (final method in methods) method.id: method.value.name},
+                          emptyHint: 'Crie primeiro um método de pagamento.',
+                          onEmpty: () => context.push(Routes.newMethod),
+                          onChanged: (id) => setState(() {
+                            _methodId = id;
+                            _details = true;
+                          }),
+                        )
+                      else
+                        _Choice(
+                          key: ValueKey('from-$_type-$_accountId'),
+                          label: _isTransfer ? 'Da conta' : 'Conta',
+                          value: _accountId,
+                          options: {
+                            for (final account in _accounts(_before?.accountId)) account.id: account.value.name,
+                          },
+                          emptyHint: 'Crie primeiro uma conta.',
+                          onEmpty: () => context.push(Routes.newAccount),
+                          onChanged: (id) => setState(() {
+                            _accountId = id;
+                            _details = true;
+                          }),
+                        ),
+                      const SizedBox(height: 16),
+                      if (_isTransfer)
+                        _Choice(
+                          key: ValueKey('to-$_toAccountId'),
+                          label: 'Para a conta',
+                          value: _toAccountId,
+                          options: {
+                            for (final account in _accounts(_before?.toAccountId)) account.id: account.value.name,
+                          },
+                          emptyHint: 'Crie primeiro outra conta.',
+                          onEmpty: () => context.push(Routes.newAccount),
+                          onChanged: (id) => setState(() => _toAccountId = id),
+                        ),
+                      const SizedBox(height: 8),
+                      DateField(label: 'Data', value: _date, onChanged: (date) => setState(() => _date = date)),
+                      if (roundUp != null && roundUp.enabled) ..._roundUp(roundUp),
+                      TextFormField(
+                        controller: _notes,
+                        maxLength: 1000,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'Notas (opcional)', counterText: ''),
+                      ),
+                    ],
+                    ..._cardMonth(context),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-            ],
-            TextFormField(
-              controller: _description,
-              maxLength: 120,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Descrição', counterText: ''),
-              validator: (text) => (text ?? '').trim().isEmpty ? FinanceStrings.required : null,
             ),
-            const SizedBox(height: 16),
-            if (_isExpense)
-              _Choice(
-                // A new key when the options change, or the field would keep its old value.
-                key: const ValueKey('method'),
-                label: 'Pago com',
-                value: _methodId,
-                options: {for (final method in methods) method.id: method.value.name},
-                emptyHint: 'Crie primeiro um método de pagamento.',
-                onEmpty: () => context.push(Routes.newMethod),
-                onChanged: (id) => setState(() => _methodId = id),
-              )
-            else
-              _Choice(
-                key: ValueKey('from-$_type-$_accountId'),
-                label: _isTransfer ? 'Da conta' : 'Conta',
-                value: _accountId,
-                options: {for (final account in _accounts(_before?.accountId)) account.id: account.value.name},
-                emptyHint: 'Crie primeiro uma conta.',
-                onEmpty: () => context.push(Routes.newAccount),
-                onChanged: (id) => setState(() => _accountId = id),
+            // Above the keyboard, always in sight.
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(onPressed: _save, child: const Text(FinanceStrings.save)),
+                ),
               ),
-            const SizedBox(height: 16),
-            if (_isTransfer)
-              _Choice(
-                key: ValueKey('to-$_toAccountId'),
-                label: 'Para a conta',
-                value: _toAccountId,
-                options: {for (final account in _accounts(_before?.toAccountId)) account.id: account.value.name},
-                emptyHint: 'Crie primeiro outra conta.',
-                onEmpty: () => context.push(Routes.newAccount),
-                onChanged: (id) => setState(() => _toAccountId = id),
-              )
-            else
-              DropdownButtonFormField<String?>(
-                key: ValueKey('category-$_type'),
-                initialValue: _categoryId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Categoria'),
-                items: [
-                  const DropdownMenuItem(child: Text('Por categorizar')),
-                  for (final category in setup.categories.docs)
-                    if (category.id == _before?.categoryId ||
-                        (!category.value.archived && TransactionRules.allowsCategory(_type, category.value.kind)))
-                      DropdownMenuItem(value: category.id, child: Text(category.value.name)),
-                ],
-                onChanged: (id) => _categoryId = id,
-              ),
-            const SizedBox(height: 8),
-            DateField(label: 'Data', value: _date, onChanged: (date) => setState(() => _date = date)),
-            ..._cardMonth(context),
-            if (roundUp != null && roundUp.enabled) ..._roundUp(roundUp),
-            TextFormField(
-              controller: _notes,
-              maxLength: 1000,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Notas (opcional)', counterText: ''),
             ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text(FinanceStrings.save)),
           ],
         ),
       ),
+    );
+  }
+
+  /// Method or account, and the date: what is used if nobody opens the details.
+  String _summary() => [
+    _isExpense ? widget.setup.methods.find(_methodId)?.value.name : widget.setup.accounts.find(_accountId)?.value.name,
+    _date == today() ? 'Hoje' : PtFormat.date(_date),
+  ].nonNulls.join(' · ');
+
+  Widget _categoryChip(BuildContext context, Categorization category) {
+    final value = widget.setup.categories.find(category.categoryId)?.value;
+    final isHistory = category.source == FinanceCategorySource.history;
+    final origin = switch (category.source) {
+      FinanceCategorySource.ruleCompound || FinanceCategorySource.ruleEntity => 'regra',
+      FinanceCategorySource.history => 'Sugerido pelo histórico',
+      _ => null,
+    };
+    final scheme = Theme.of(context).colorScheme;
+    return ActionChip(
+      avatar: Icon(value == null ? Icons.help_outline : categoryIcon(value.icon)),
+      label: Text([value?.name ?? FinanceStrings.uncategorized, ?origin].join(' · ')),
+      tooltip: 'Mudar a categoria',
+      // A suggestion stands out: it is kept unless it is changed.
+      backgroundColor: isHistory ? scheme.tertiaryContainer : null,
+      onPressed: () => _pickCategory(category.categoryId),
     );
   }
 

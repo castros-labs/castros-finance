@@ -16,8 +16,12 @@ abstract interface class LedgerRepository {
   /// Null while nothing was recorded in [month].
   Stream<FinanceMonthSummary?> watchSummary(YearMonth month);
 
-  /// [statement] describes the statement of a card transaction, to create it on first use.
-  void create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement});
+  /// Id for an entity that is created together with its first transaction.
+  String newEntityId();
+
+  /// Returns the id of the transaction. [statement] describes the statement of a card transaction, to
+  /// create it on first use; [newEntity] is the document of `tx.entityId` when it does not exist yet.
+  String create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement, FinanceEntity? newEntity});
 
   /// [effects] is `-old + new`.
   void update(
@@ -25,7 +29,12 @@ abstract interface class LedgerRepository {
     FinanceTransaction after,
     LedgerEffects effects, {
     CardStatement? statement,
+    FinanceEntity? newEntity,
   });
+
+  /// Statistic of a rule that decided a category. Apart from the transaction, so a rule that was
+  /// deleted on another device never refuses it.
+  void countHit(String ruleId);
 
   /// Soft delete, audited (RF-FIN-20).
   void delete(String id, LedgerEffects effects);

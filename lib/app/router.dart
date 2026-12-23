@@ -10,6 +10,8 @@ import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
 import '../features/payment_methods/method_form_page.dart';
 import '../features/payment_methods/methods_page.dart';
+import '../features/rules/rules_page.dart';
+import '../features/rules/starter_rules_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/transactions/transaction_form_page.dart';
 import '../features/transactions/transactions_page.dart';
@@ -72,5 +74,7 @@ GoRouter buildRouter() => GoRouter(
       path: Routes.category(':id'),
       builder: (context, state) => CategoryFormPage(id: state.pathParameters['id']),
     ),
+    GoRoute(path: Routes.rules, builder: (context, state) => const RulesPage()),
+    GoRoute(path: Routes.starterRules, builder: (context, state) => const StarterRulesPage()),
   ],
 );
