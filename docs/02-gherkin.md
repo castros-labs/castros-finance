@@ -57,7 +57,7 @@ Funcionalidade: Imputação das compras com cartão ao mês do pagamento do extr
     E o total líquido do extrato "CartaoA_2026-02" diminui 10,00 €
     E os rendimentos de 2026-02 aumentam 10,00 €
 
-  Cenário: CC-10 — lembrete do dia 16 só quando há valor em dívida
+  Cenário: CC-10 — lembrete do dia de pagamento só quando há valor em dívida
     Dado o extrato "CartaoB_2026-01" fechado com 250,00 € em dívida
     Quando chega o dia 2026-01-16
     Então recebo a notificação local "Extrato Cartão B: 250,00 € a pagar"
@@ -69,6 +69,29 @@ Funcionalidade: Imputação das compras com cartão ao mês do pagamento do extr
     Então o total do extrato "CartaoB_2026-01" diminui 43,74 €
     E o total do extrato "CartaoB_2026-02" aumenta 43,74 €
     E os resumos de 2026-01 e 2026-02 são atualizados no mesmo batch
+
+  Cenário: CC-12 — eliminar um pagamento repõe os extratos
+    Dado um pagamento de 300,00 € distribuído por "CartaoB_2026-01" (250,00 €) e "CartaoB_2026-02" (50,00 €)
+    Quando elimino o pagamento
+    Então o extrato "CartaoB_2026-01" volta a "fechado" com 250,00 € em dívida
+    E o extrato "CartaoB_2026-02" volta a ter 80,00 € em dívida
+    Mas se carregar em "Desfazer", os dois voltam ao que estavam depois do pagamento
+
+  Cenário: CC-13 — devolução num extrato já pago abate no seguinte
+    Dado o extrato "CartaoB_2026-01" pago com 250,00 €
+    E o extrato aberto "CartaoB_2026-02" com 80,00 € em dívida
+    Quando registo uma devolução de 40,00 € no cartão com data 2026-01-12
+    Então o extrato "CartaoB_2026-01" continua "pago"
+    E o extrato "CartaoB_2026-02" fica com 40,00 € em dívida
+
+  Cenário: CC-14 — a dívida inicial entra no extrato da data de abertura
+    Quando crio o cartão "Cartão C" (fecho 15, pagamento 16) com 250,00 € de dívida a 2026-12-23
+    Então o extrato "CartaoC_2027-01" fica com 250,00 € em dívida
+    E se corrigir a data de abertura para 2026-12-10, a dívida passa para o extrato "CartaoC_2026-12"
+
+  Cenário: CC-15 — não se transfere dinheiro a partir de um cartão
+    Quando registo uma transferência com origem no cartão "Cartão B"
+    Então a app recusa e explica porquê
 ```
 
 ## Funcionalidade: Categorização automática

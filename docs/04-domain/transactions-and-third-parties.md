@@ -34,7 +34,7 @@ Let **X** = `amountCents`, **s** = third-party share (`thirdParty.shareCents`, 0
 | `income`, category kind `income` | + X | — | `incomeCents` += X − s; `byCategory[c]` += X − s; neutral += s | Third party −= s · card statement total −= X (credit) · entity stats +1 |
 | `income`, category kind `activity` | + X | — | `activityInCents` += X − s; neutral += s | As above |
 | `income`, category kind `neutral` | + X | — | neutral += X | — |
-| `transfer` | − X | + X | neutral += X | If `toAccountId` is a card: payment allocation to statements ([card cycle](credit-card-cycle.md#payment-allocation)) |
+| `transfer` | − X | + X | neutral += X | If `toAccountId` is a card: `paidCents` of each statement in `statementPayments` ([allocation](credit-card-cycle.md#payment-allocation)) |
 | `investment` `out` (buy / contribution) | − X | + X (CA / PPR account) or — (trade) | neutral += X; `investedCents` += X | Trade, CA lot or PPR plan `investedCents` += X |
 | `investment` `in` (sell) | + X | — | neutral += X; `investedCents` −= X | Trade (realised gain computed on holdings) |
 | `settlement` `in` | + X | — | neutral += X | Third party −= X |
@@ -114,6 +114,7 @@ flowchart TD
 
 An edit only recalculates what depends on the fields that changed:
 
+- `statementPayments`: when the amount or the card that is paid changes ([allocation](credit-card-cycle.md#payment-allocation)).
 - `accountingMonth` and `statementId`: when the date or the account changes. New closing or payment days of a card never move what is already recorded.
 - `accountId` of an expense: when the payment method changes. A method that now points to another account does not move the expenses it already paid.
 - `roundUp`: when the amount, the method or "Sem Round Up" changes.

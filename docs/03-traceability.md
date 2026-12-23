@@ -43,11 +43,11 @@
 | US-FIN-11 | RF-FIN-26 | Hub — Regras | TC-FIN-26 | I+G | CAT-14 |
 | US-FIN-11 | RF-FIN-27 | App — edição rápida | TC-FIN-27 | W | — |
 | US-FIN-12 | RF-FIN-28 | accountingMonth de um movimento num cartão é calculado pela regra de credit-card-cycl… | TC-FIN-28 | U+V+G | CC-01…06, `finance-accounting-month.json` |
-| US-FIN-12 | RF-FIN-29 | Extratos criados automaticamente (cardStatements/{accountId}_{YYYY-MM}) com período 1… | TC-FIN-29 | U+V+G | CC-05, `finance-accounting-month.json` |
-| US-FIN-13 | RF-FIN-30 | Um pagamento ou adiantamento (transferência para o cartão) é aplicado ao extrato mais… | TC-FIN-30 | U+G | CC-07, CC-08 |
+| US-FIN-12 | RF-FIN-29 | Extratos criados automaticamente (cardStatements/{accountId}_{YYYY-MM}) com período 1… | TC-FIN-29 | U+V+G | CC-05, CC-14, `finance-accounting-month.json`, `finance-card-statements.json` |
+| US-FIN-13 | RF-FIN-30 | Um pagamento ou adiantamento (transferência para o cartão) é aplicado ao extrato mais… | TC-FIN-30 | U+V+G | CC-07, CC-08, CC-12, CC-15, `finance-card-statements.json`, `finance-effects.json` |
 | US-FIN-13 | RF-FIN-31 | Plafond disponível = limite + saldo (o saldo do cartão é negativo quando há dívida) | TC-FIN-31 | U+G | CC-07 |
-| US-FIN-14 | RF-FIN-32 | Estados do extrato | TC-FIN-32 | U+G | CC-08 |
-| US-FIN-14 | RF-FIN-33 | Lembrete no dia 16 (notificação local): "Extrato {cartão}: {valor} € a pagar" | TC-FIN-33 | I+G | CC-10 |
+| US-FIN-14 | RF-FIN-32 | Estados do extrato | TC-FIN-32 | U+V+G | CC-08, CC-13, `finance-card-statements.json` |
+| US-FIN-14 | RF-FIN-33 | Lembrete no dia de pagamento de cada cartão (notificação local): "Extrato {cartão}: {valor} € a pagar" | TC-FIN-33 | I+G | CC-10 |
 | US-FIN-14 | RF-FIN-34 | Créditos no cartão | TC-FIN-34 | I+G | CC-09 |
 | US-FIN-15 | RF-FIN-35 | roundUpCents = (ceil(valor / passo) × passo − valor) × multiplicador, só em despesas,… | TC-FIN-35 | U+V+G | RU-01…04, RU-06, RU-07, `finance-round-up.json` |
 | US-FIN-15 | RF-FIN-36 | A conta é debitada em valor + Round Up; o Round Up é neutro (investimento) e soma às … | TC-FIN-36 | U+G | RU-05 |

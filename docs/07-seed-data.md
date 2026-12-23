@@ -59,7 +59,7 @@ Keywords match case-insensitively, without accents, at the start of a word (a pr
 | Setting | Default | Where |
 |---|---|---|
 | Card closing / payment day | 15 / 16 | `accounts/{card}.creditCard` |
-| Card reminder day | 16 | `finance/main.alerts.cardReminderDay` |
+| Card reminder | On the payment day of each card, 09:00 | — |
 | PPR reminder day | 28 | `finance/main.alerts.pprReminderDay` |
 | Warranty alert | 30 days before | `finance/main.alerts.warrantyDays` |
 | Vehicle alerts | 30, 15, 7 days; countdown from 90 | `finance/main.alerts` |
