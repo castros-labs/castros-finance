@@ -98,19 +98,40 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A([App or Hub opens]) --> B[Load active templates]
-  B --> C{For each template:<br/>month m from lastGeneratedMonth+1<br/>to current month}
-  C --> D{"today ≥ dayOfMonth of m<br/>(or m < current month)?"}
-  D -- no --> C
-  D -- yes --> E["set transactions/rec-{templateId}-{m}<br/>status: pending (merge, idempotent)"]
-  E --> F[template.lastGeneratedMonth = m]
-  F --> C
-  C -- done --> G([Show pending list on Início])
+  A([App opens, or midnight]) --> B[Load active templates]
+  B --> R{"Account, method, person<br/>and category available?"}
+  R -- no --> R1["'Por rever': nothing is created,<br/>the months wait"]
+  R -- yes --> C{"nextDueDate ≤ today<br/>(and ≤ endMonth)?"}
+  C -- yes --> E["One batch per month m:<br/>create transactions/rec-{templateId}-{m} (pending)<br/>lastGeneratedMonth = m, nextDueDate = next month<br/>receipt writes/rec-{templateId}-{m}"]
+  E --> C
+  C -- no --> G([Show pending list on Início])
   G --> H{Owner action}
   H -- Confirmar --> I["Batch: status confirmed + all effects<br/>(amount/date editable)"]
   H -- Saltar --> J["status: skipped (kept for history, no effects)"]
-  H -- Desativar --> K[template.active = false]
+  H -- Parar --> K[template.active = false]
 ```
+
+Calculations (`RecurringRules`): shared vector [`finance-recurring.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-recurring.json).
+
+| Case | Rule |
+|---|---|
+| First time | The next chosen day, counting from today; from a transaction ("Repetir todos os meses"), never the month of that transaction. No month in the past is created |
+| Amount | Fixed: confirmed in 1 tap; changing one month does not change the others. "O valor varia": Confirmar opens the transaction first, and the confirmed amount becomes the suggestion of the next months, pending ones included |
+| Date when confirming | The due day, not the day of the tap. It can be changed |
+| Last month | "Termina em" is optional. The template shows how many are left ("faltam 5") and stops by itself after the last one |
+| Effects | Statement, card payment, Round Up, accounting month and part of the third party are calculated when it is confirmed, with the conditions of that moment |
+| Category | A template without one gets it from the rules and the history when each month is created |
+| Merchant | A name that does not exist yet is created with the first confirmed transaction |
+| Change the template | Only the months that follow. What was created stays as it is |
+| Stop and start again | Starts at the next day; the months in which it was stopped are not created. After the last month it needs a later "Termina em" |
+| Delete the template | Its transactions stay, the pending ones too |
+| Something it uses was archived or deleted | "Por rever": no month is created until the owner chooses another. The months wait and are created then |
+| Where they show | Movimentos has only confirmed ones. Skipped ones stay in the history of the template, from where they can go back to pending |
+| Not covered | Settlements (they depend on the balance) and investments (R4, RF-FIN-55) |
+
+**Never twice:** each month has a batch of its own with a fixed [write receipt](../05-architecture.md#ledger-writer). A second device that creates the same month is refused as a whole, so it never puts a confirmed transaction back to pending.
+
+**Known limit:** confirming the same pending transaction on two devices that are both offline would count twice. There is one phone today; it has to be solved before the Hub confirms them.
 
 ## Edit and delete
 

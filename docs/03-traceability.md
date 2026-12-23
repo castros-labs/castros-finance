@@ -21,7 +21,7 @@
 | US-FIN-06 | RF-FIN-15 | Numa despesa ou receita, um campo opcional "Por conta de" (terceiro) com partilha | TC-FIN-15 | U+V+G | TER-01, TER-02, TER-03, `finance-third-party-share.json` |
 | US-FIN-06 | RF-FIN-16 | Acerto (settlement) com direção in (o terceiro paga-me ou adianta) ou out (eu pago-lh… | TC-FIN-16 | U+G | TER-04, TER-05 |
 | US-FIN-06 | RF-FIN-17 | Lista de terceiros com saldo (positivo = devem-me; negativo = devo eu) e histórico da… | TC-FIN-17 | I+G | TER-06, TER-07 |
-| US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) | TC-FIN-18 | I | — |
+| US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) de despesas, receitas e transferências, com val… | TC-FIN-18 | U+V+I+G | REC-01…08, `finance-recurring.json` |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |
 | US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M | — |
