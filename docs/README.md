@@ -3,7 +3,7 @@
 | # | Document | Language | Content |
 |---|---|---|---|
 | 01 | [Requirements](01-requirements.md) | PT | 32 user stories (`US-FIN`), 87 functional requirements (`RF-FIN`) with acceptance criteria |
-| 02 | [Gherkin](02-gherkin.md) | PT | Executable acceptance scenarios: credit card cycle, categorisation, Round Up, receipt scan, merchant ficha |
+| 02 | [Gherkin](02-gherkin.md) | PT | Executable acceptance scenarios: credit card cycle, categorisation, Round Up, third parties, receipt scan, merchant ficha |
 | 03 | [Traceability](03-traceability.md) | PT | `US → RF → test case` matrix |
 | 04 | [Domain rules](04-domain/) | EN | [Transactions & third parties](04-domain/transactions-and-third-parties.md) · [Credit card cycle](04-domain/credit-card-cycle.md) · [Categorisation](04-domain/categorization.md) · [Round Up](04-domain/round-up.md) · [Receipt scan](04-domain/receipt-scan.md) · [Investments, CA & PPR](04-domain/investments.md) · [Desafio & Calculadora](04-domain/challenge-and-allocation.md) · [Warranties, vehicles & alerts](04-domain/warranties-vehicles-alerts.md) · [Net worth & dashboards](04-domain/net-worth-and-dashboards.md) |
 | 05 | [App architecture](05-architecture.md) | EN | Flutter layers, components, offline ledger writer, notifications, local storage |

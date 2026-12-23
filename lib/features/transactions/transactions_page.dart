@@ -66,6 +66,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                 isDense: true,
               ),
               onChanged: (text) => setState(() => _filter = _filter.withText(text)),
+              // Otherwise the keyboard comes back every time a page over this one closes.
+              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             ),
           ),
           if (setup != null)

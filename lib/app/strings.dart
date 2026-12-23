@@ -26,6 +26,8 @@ abstract final class FinanceStrings {
   static const transfer = 'Transferência';
   static const withdrawal = 'Levantamento';
   static const cardPayment = 'Pagamento de cartão';
+  static const onBehalfOf = 'Por conta de';
+  static const settle = 'Registar acerto';
 
   static const _months = [
     'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
@@ -66,8 +68,29 @@ abstract final class FinanceStrings {
     LedgerIssue.cardTransfer => 'Não é possível transferir dinheiro a partir de um cartão de crédito.',
     LedgerIssue.categoryNotFound => 'Não foi possível ler a categoria deste movimento.',
     LedgerIssue.categoryNotAllowed => 'Esta categoria não serve para este tipo de movimento.',
+    LedgerIssue.thirdPartyNotFound => 'A pessoa escolhida já não existe.',
+    LedgerIssue.shareNotPossible => shareTooBig,
+    LedgerIssue.directionMissing => 'Indique se recebeu ou pagou.',
+    LedgerIssue.cardSettlement => 'Um acerto não pode usar um cartão de crédito.',
     LedgerIssue.readOnly => 'Este movimento não se altera aqui.',
   };
+
+  static const shareTooBig = 'A parte da outra pessoa não pode ser maior do que o movimento.';
+
+  /// Balance with a third party: `Deve-me 60,00 €`.
+  static String thirdPartyBalance(Money balance) => balance.isZero
+      ? 'Contas certas'
+      : balance.isPositive
+      ? 'Deve-me ${PtFormat.money(balance)}'
+      : 'Devo ${PtFormat.money(-balance)}';
+
+  /// What a shared transaction means, before saving it.
+  static String share(FinanceTransactionType type, String name, {required Money part, required Money own}) =>
+      type == FinanceTransactionType.expense
+      ? '$name deve-me ${PtFormat.money(part)} · gasto meu ${PtFormat.money(own)}'
+      : 'Devo ${PtFormat.money(part)} a $name · receita minha ${PtFormat.money(own)}';
+
+  static String settlementWith(String name) => 'Acerto com $name';
 
   static String accountType(FinanceAccountType type) => switch (type) {
     FinanceAccountType.cash => 'Numerário',
@@ -109,6 +132,9 @@ abstract final class FinanceStrings {
       'Esta conta tem movimentos, métodos de pagamento ou cartões associados. Só pode ser arquivada.',
     SetupIssue.methodInUse => 'Este método já tem movimentos. Só pode ser arquivado.',
     SetupIssue.systemCategoryLocked => 'As categorias do sistema não podem ser arquivadas nem apagadas.',
+    SetupIssue.thirdPartyNameTaken => 'Já existe uma pessoa com este nome.',
+    SetupIssue.thirdPartyNotSettled => 'Ainda há contas por acertar com esta pessoa. Só se arquiva com o saldo a zero.',
+    SetupIssue.thirdPartyInUse => 'Esta pessoa já tem movimentos. Só pode ser arquivada.',
     SetupIssue.needsConnection => 'Precisa de ligação à internet para isto. Tente novamente com rede.',
   };
 }

@@ -58,6 +58,7 @@ class _RulesPageState extends ConsumerState<RulesPage> {
                       isDense: true,
                     ),
                     onChanged: (text) => setState(() => _search = text),
+                    onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                   ),
                 ),
               Expanded(

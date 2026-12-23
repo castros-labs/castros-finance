@@ -22,6 +22,9 @@ abstract interface class LedgerRepository {
   /// Payments that went, in full or in part, to a statement, newest first.
   Stream<DocList<FinanceTransaction>> watchStatementPayments(String statementId);
 
+  /// Shared expenses and incomes of a third party and the settlements with them, newest first.
+  Stream<DocList<FinanceTransaction>> watchThirdPartyTransactions(String thirdPartyId);
+
   /// Null while nothing was recorded in [month].
   Stream<FinanceMonthSummary?> watchSummary(YearMonth month);
 

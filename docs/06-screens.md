@@ -41,9 +41,9 @@ flowchart TB
 | 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine, with its origin ("regra" or "Sugerido pelo histórico"); payment method = default; date = today |
 | 3 | Tap **Guardar**, always in sight above the keyboard | — |
 | optional | **Digitalizar fatura** (camera icon next to the amount): document scanner → amount, date and entity filled from the AT QR or the text, marked "da fatura" → **Guardar**. Also "Escolher ficheiro" ([receipt-scan](04-domain/receipt-scan.md)) | Fields that cannot be read stay empty |
-| optional | "Mais detalhes": description, date, method, "Por conta de" (third party + split), "Tem garantia", "Sem Round Up", notes | — |
+| optional | "Mais detalhes": description, date, method, "Por conta de" (third party + 100%, 50/50, or "Outro" in percentage or euros, with the result of the split), "Tem garantia", "Sem Round Up", notes | — |
 
-"Mais detalhes" opens by itself when something required is missing (no default method). Once the owner picks a category by hand, the engine stops changing it. If that category has no rule yet, "Guardar como regra?" appears after the transaction is stored. A transfer has no entity and shows all its fields.
+"Mais detalhes" opens by itself when something required is missing (no default method) or the part of a third party is not possible. If a field is wrong, **Guardar** scrolls to it. Once the owner picks a category by hand, the engine stops changing it. If that category has no rule yet, "Guardar como regra?" appears after the transaction is stored. A transfer has no entity and shows all its fields.
 
 Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer**, plus a "sincronização pendente" dot while offline. A transaction with a receipt still in the upload queue shows "Fatura pendente".
 
@@ -52,7 +52,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 | Screen | Main content | Requirements |
 |---|---|---|
 | Início ("Hoje") | **Atenção** first (pending items, alerts in the next 7 days), quick add, balances carousel, month card vs. the same day last month, investment of the week; cards can be hidden/reordered except Atenção | RF-FIN-38, 76 |
-| Movimentos | Month list grouped by day, totals, search, filters; the entity is the title and the description, when different, comes below; "(sugerida)" next to a category from the history, a warning icon for uncategorised | RF-FIN-12…20 |
+| Movimentos | Month list grouped by day, totals, search, filters (account, category, third party); a shared transaction shows the person and their part; the entity is the title and the description, when different, comes below; "(sugerida)" next to a category from the history, a warning icon for uncategorised | RF-FIN-12…20 |
 | Detalhe do movimento | All fields, category change → "Guardar como regra?"; receipt: ver no Drive, "Anexar fatura", "Remover fatura" | RF-FIN-19, 24, 77, 82, 83 |
 | Pendentes | Recurring and bridge items, 1-tap confirm with edit, skip | RF-FIN-18, 72 |
 | Contas e cartões | Balances. A card opens its own page: debt, available limit with a warning above 80%, statements (em curso / por pagar / pago) and "Pagar cartão", which opens the transfer already filled in. A statement shows its period, amounts, transactions and payments | RF-FIN-28…34 |
@@ -62,7 +62,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 | Calculadora | Accounts vs buffers, commitments, available / deficit | RF-FIN-61…62 |
 | Garantias | List by status (Falta pouco first), detail with invoice | RF-FIN-63…66 |
 | Veículos | Vehicles with countdown chips, "Marcar como feito" | RF-FIN-67…70 |
-| Terceiros | Balances, history, "Registar acerto" | RF-FIN-15…17 |
+| Terceiros | People with "Deve-me", "Devo" or "Contas certas". Each one opens the balance, the history and "Registar acerto" ("Recebi" or "Paguei", filled in with what is left to settle, showing the balance after it). A settlement in Movimentos opens this form | RF-FIN-15…17 |
 | Regras | Search, enable/disable, uses of each rule; "Regras iniciais" with checkboxes; "Criar regra" on a transaction | RF-FIN-24, 27 |
 | Definições | Payment methods (Round Up), categories, buffers, alerts, funding-key map, net worth goals, security | RF-FIN-05, 07, 08, 73 |
 | Configuração inicial | Wizard (accounts → cards → methods → categories → buffers → [R4] positions…) | RF-FIN-01…08 |

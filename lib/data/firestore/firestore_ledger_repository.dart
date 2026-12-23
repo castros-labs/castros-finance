@@ -49,6 +49,10 @@ class FirestoreLedgerRepository implements LedgerRepository {
   Stream<DocList<FinanceTransaction>> watchStatementPayments(String statementId) =>
       _watch(_transactions.where(FieldPath(['statementPayments', statementId]), isGreaterThan: 0));
 
+  @override
+  Stream<DocList<FinanceTransaction>> watchThirdPartyTransactions(String thirdPartyId) =>
+      _watch(_transactions.where('thirdParty.thirdPartyId', isEqualTo: thirdPartyId));
+
   Stream<DocList<FinanceTransaction>> _watch(Query<Map<String, dynamic>> query) => _store
       .watch(query, FinanceTransaction.fromJson, _newestFirst)
       .map((list) => DocList([...list.docs.where((tx) => !_isDeleted(tx.value))], invalid: list.invalid));

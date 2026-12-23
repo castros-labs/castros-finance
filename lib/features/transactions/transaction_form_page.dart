@@ -19,12 +19,14 @@ import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/statements.dart';
+import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import 'category_picker.dart';
 import 'entity_field.dart';
+import 'third_party_field.dart';
 
 /// Quick add (RF-FIN-09): amount, merchant, Guardar. The same page shows a transaction to edit or
-/// delete it (RF-FIN-12, 13, 19, 20).
+/// delete it (RF-FIN-12, 13, 15, 19, 20).
 class TransactionFormPage extends ConsumerWidget {
   const TransactionFormPage({super.key, this.id, this.payCardId});
 
@@ -54,7 +56,7 @@ class TransactionFormPage extends ConsumerWidget {
       builder: (context, tx) {
         // Deleted here or on another device while the page was open.
         if (tx == null) return _page(const Center(child: Text('Este movimento já não existe.')));
-        if (!TransactionRules.isEditable(tx.value)) {
+        if (!TransactionRules.isEditable(tx.value) || !TransactionRules.recordable.contains(tx.value.type)) {
           return _page(
             ListView(
               children: [
@@ -118,6 +120,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   /// Chosen by hand: from then on the engine does not change it.
   Categorization? _picked;
+  late var _share = ShareChoice.of(_before?.thirdParty);
   late var _skipRoundUp = _before?.roundUp?.skipped ?? false;
   late var _details = _before != null;
   var _busy = false;
@@ -239,7 +242,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   });
 
   Future<void> _save() async {
-    if (_busy || !_form.currentState!.validate()) return;
+    if (_busy) return;
+    final wrong = _form.currentState!.validateGranularly();
+    if (wrong.isNotEmpty) {
+      // The form is longer than the screen: the first error has to be seen.
+      await Scrollable.ensureVisible(wrong.first.context, alignment: 0.3);
+      return;
+    }
     final setup = widget.setup;
     final actions = ref.read(ledgerActionsProvider);
     final before = _before;
@@ -259,6 +268,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           toAccountId: _toAccountId,
           category: _category(suggestion),
           skipRoundUp: _skipRoundUp,
+          thirdParty: _share.part,
           notes: _notes.text,
         ),
         setup,
@@ -320,7 +330,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
     final category = _category(_suggestion());
     // Nothing required stays hidden.
-    final isIncomplete = _isTransfer || (_isExpense ? setup.methods.find(_methodId) == null : _accountId == null);
+    final isShareWrong = _share.thirdPartyId != null && _shareOf(_share.part) == null;
+    final isIncomplete =
+        _isTransfer || isShareWrong || (_isExpense ? setup.methods.find(_methodId) == null : _accountId == null);
     final showDetails = _details || isIncomplete;
     final roundUp = _isExpense ? setup.methods.find(_methodId)?.value.roundUp : null;
     return Scaffold(
@@ -458,6 +470,20 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                       const SizedBox(height: 8),
                       DateField(label: 'Data', value: _date, onChanged: (date) => setState(() => _date = date)),
                       if (roundUp != null && roundUp.enabled) ..._roundUp(roundUp),
+                      if (!_isTransfer) ...[
+                        ThirdPartyField(
+                          choice: _share,
+                          thirdParties: setup.thirdParties,
+                          keptId: _before?.thirdParty?.thirdPartyId,
+                          amount: _amount,
+                          onChanged: (share) => setState(() {
+                            _share = share;
+                            _details = true;
+                          }),
+                        ),
+                        ..._sharePreview(),
+                        const SizedBox(height: 16),
+                      ],
                       TextFormField(
                         controller: _notes,
                         maxLength: 1000,
@@ -494,7 +520,29 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   String _summary() => [
     _isExpense ? widget.setup.methods.find(_methodId)?.value.name : widget.setup.accounts.find(_accountId)?.value.name,
     _date == today() ? 'Hoje' : PtFormat.date(_date),
+    if (_personName case final name?) 'por conta de $name',
   ].nonNulls.join(' · ');
+
+  String? get _personName => widget.setup.thirdParties.find(_share.thirdPartyId)?.value.name;
+
+  /// Without an amount there is nothing to divide yet: only the choice itself can be wrong.
+  FinanceThirdPartyShare? _shareOf(ThirdPartyPart? part) => part?.shareOf(_amount ?? part.euros ?? const Money(100));
+
+  /// Whose money it is, before saving it (RF-FIN-15).
+  List<Widget> _sharePreview() {
+    final amount = _amount;
+    final share = _shareOf(_share.part);
+    if (amount == null || share == null) return const [];
+    return [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.people_outline),
+        title: Text(
+          FinanceStrings.share(_type, _personName ?? '—', part: share.shareCents, own: amount - share.shareCents),
+        ),
+      ),
+    ];
+  }
 
   Widget _categoryChip(BuildContext context, Categorization category) {
     final value = widget.setup.categories.find(category.categoryId)?.value;

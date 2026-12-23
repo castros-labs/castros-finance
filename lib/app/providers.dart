@@ -13,10 +13,13 @@ import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
 import '../application/setup/setup_actions.dart';
 import '../application/setup/setup_repository.dart';
+import '../application/third_parties/third_party_actions.dart';
+import '../application/third_parties/third_party_repository.dart';
 import '../data/firestore/finance_store.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
 import '../data/firestore/firestore_rules_repository.dart';
 import '../data/firestore/firestore_setup_repository.dart';
+import '../data/firestore/firestore_third_party_repository.dart';
 import '../data/notifications/local_alert_scheduler.dart';
 import '../domain/alerts/alert.dart';
 import '../domain/ledger/statements.dart';
@@ -32,6 +35,9 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>(
   (ref) => FirestoreLedgerRepository(ref.watch(_storeProvider)),
 );
 final rulesRepositoryProvider = Provider<RulesRepository>((ref) => FirestoreRulesRepository(ref.watch(_storeProvider)));
+final thirdPartyRepositoryProvider = Provider<ThirdPartyRepository>(
+  (ref) => FirestoreThirdPartyRepository(ref.watch(_storeProvider)),
+);
 
 /// The device's calendar date. The phone is assumed to be in Portugal.
 LisbonDate today() {
@@ -74,6 +80,9 @@ final ledgerActionsProvider = Provider<LedgerActions>(
   (ref) => LedgerActions(ref.watch(ledgerRepositoryProvider), today),
 );
 final rulesActionsProvider = Provider<RulesActions>((ref) => RulesActions(ref.watch(rulesRepositoryProvider)));
+final thirdPartyActionsProvider = Provider<ThirdPartyActions>(
+  (ref) => ThirdPartyActions(ref.watch(thirdPartyRepositoryProvider)),
+);
 
 final settingsProvider = StreamProvider<Doc<FinanceSettings>>(
   (ref) => _perSession(ref, setupRepositoryProvider, (r) => r.watchSettings()),
@@ -96,6 +105,9 @@ final rulesProvider = StreamProvider<DocList<FinanceCategoryRule>>(
 final statementsProvider = StreamProvider<DocList<FinanceCardStatement>>(
   (ref) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchStatements()),
 );
+final thirdPartiesProvider = StreamProvider<DocList<FinanceThirdParty>>(
+  (ref) => _perSession(ref, thirdPartyRepositoryProvider, (r) => r.watchThirdParties()),
+);
 final writeErrorsProvider = StreamProvider<String>((ref) => ref.watch(_storeProvider).writeErrors);
 
 /// What a transaction needs from the other documents; null until everything is loaded.
@@ -107,15 +119,26 @@ final ledgerSetupProvider = Provider<LedgerSetup?>(
     ref.watch(entitiesProvider).value,
     ref.watch(rulesProvider).value,
     ref.watch(statementsProvider).value,
+    ref.watch(thirdPartiesProvider).value,
   )) {
-    (final accounts?, final methods?, final categories?, final entities?, final rules?, final statements?) => (
-      accounts: accounts,
-      methods: methods,
-      categories: categories,
-      entities: entities,
-      rules: rules,
-      statements: statements,
-    ),
+    (
+      final accounts?,
+      final methods?,
+      final categories?,
+      final entities?,
+      final rules?,
+      final statements?,
+      final thirdParties?,
+    ) =>
+      (
+        accounts: accounts,
+        methods: methods,
+        categories: categories,
+        entities: entities,
+        rules: rules,
+        statements: statements,
+        thirdParties: thirdParties,
+      ),
     _ => null,
   },
 );
@@ -136,6 +159,9 @@ final statementTransactionsProvider = StreamProvider.autoDispose.family<DocList<
 );
 final statementPaymentsProvider = StreamProvider.autoDispose.family<DocList<FinanceTransaction>, String>(
   (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchStatementPayments(id)),
+);
+final thirdPartyTransactionsProvider = StreamProvider.autoDispose.family<DocList<FinanceTransaction>, String>(
+  (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchThirdPartyTransactions(id)),
 );
 
 /// Statements of each card, by account id; null until everything is loaded.

@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../application/doc.dart';
+import '../../domain/setup/setup_rules.dart';
 import 'firestore_json.dart';
 
 /// What the repositories share: `finance/main`, contract-checked reads, batches that do not wait
@@ -52,6 +53,24 @@ class FinanceStore {
       debugPrint('finance: invalid document in ${doc.reference.parent.id} at ${violation.path}');
       return null;
     }
+  }
+
+  /// What only the server knows for sure. Offline it is refused with `needsConnection`.
+  Future<QuerySnapshot<Map<String, dynamic>>> fromServer(Query<Map<String, dynamic>> query) async {
+    try {
+      return await query.get(const GetOptions(source: Source.server)).timeout(_serverTimeout);
+    } on TimeoutException {
+      throw const SetupException(SetupIssue.needsConnection);
+    } on FirebaseException catch (error) {
+      if (error.code == 'unavailable') throw const SetupException(SetupIssue.needsConnection);
+      rethrow;
+    }
+  }
+
+  /// True when one of the [queries] finds something.
+  Future<bool> anyOnServer(List<Query<Map<String, dynamic>>> queries) async {
+    final results = await Future.wait([for (final query in queries) fromServer(query.limit(1))]);
+    return results.any((snapshot) => snapshot.docs.isNotEmpty);
   }
 
   /// The local cache changes at once; the commit itself only ends when the server answers, so

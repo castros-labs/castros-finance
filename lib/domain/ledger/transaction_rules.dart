@@ -12,6 +12,10 @@ enum LedgerIssue {
   cardTransfer,
   categoryNotFound,
   categoryNotAllowed,
+  thirdPartyNotFound,
+  shareNotPossible,
+  directionMissing,
+  cardSettlement,
   readOnly,
 }
 
@@ -24,13 +28,14 @@ final class LedgerException implements Exception {
   String toString() => 'LedgerException(${issue.name})';
 }
 
-/// Rules of the transactions the owner records (RF-FIN-03, 12, 13, 20, 23).
+/// Rules of the transactions the owner records (RF-FIN-03, 12, 13, 15, 16, 20, 23).
 abstract final class TransactionRules {
   /// System categories of the neutral types.
   static const transferCategory = 'transfer';
   static const cardPaymentCategory = 'cardPayment';
+  static const settlementCategory = 'thirdPartySettlement';
 
-  /// Types with a form. Investments and settlements arrive with their own screens.
+  /// Types of the form of the transactions. A settlement has its own; investments arrive later.
   static const recordable = [
     FinanceTransactionType.expense,
     FinanceTransactionType.income,
@@ -39,7 +44,9 @@ abstract final class TransactionRules {
 
   /// Bridge transactions are corrected in Castro's Tech; pending ones are confirmed, not edited.
   static bool isEditable(FinanceTransaction tx) =>
-      tx.bridgeEventId == null && tx.status == FinanceTransactionStatus.confirmed && recordable.contains(tx.type);
+      tx.bridgeEventId == null &&
+      tx.status == FinanceTransactionStatus.confirmed &&
+      tx.type != FinanceTransactionType.investment;
 
   /// Categories the owner can choose for a type. Neutral ones belong to the app.
   static bool allowsCategory(FinanceTransactionType type, FinanceCategoryKind kind) => switch (type) {
@@ -60,4 +67,7 @@ abstract final class TransactionRules {
 
   /// Money goes to a card (a payment), never out of it: that would be a loan with its own fees.
   static bool allowsTransferFrom(FinanceAccountType type) => type != FinanceAccountType.creditCard;
+
+  /// A settlement in a card would be a loan too, or a payment that no statement knows about.
+  static bool allowsSettlement(FinanceAccountType type) => type != FinanceAccountType.creditCard;
 }

@@ -21,6 +21,7 @@ class MorePage extends StatelessWidget {
         children: [
           item(Icons.account_balance_wallet_outlined, 'Contas e cartões', Routes.accounts),
           item(Icons.credit_card_outlined, 'Métodos de pagamento', Routes.methods),
+          item(Icons.people_outline, 'Terceiros', Routes.thirdParties),
           item(Icons.category_outlined, 'Categorias', Routes.categories),
           item(Icons.rule, 'Regras', Routes.rules),
           const Divider(),

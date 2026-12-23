@@ -20,10 +20,13 @@ String signedAmount(FinanceTransaction tx) => switch (tx.type) {
 };
 
 class TransactionTile extends StatelessWidget {
-  const TransactionTile(this.transaction, {super.key, required this.setup});
+  const TransactionTile(this.transaction, {super.key, required this.setup, this.showsDate = false});
 
   final Doc<FinanceTransaction> transaction;
   final LedgerSetup? setup;
+
+  /// For a list that is not divided by days.
+  final bool showsDate;
 
   @override
   Widget build(BuildContext context) {
@@ -33,11 +36,14 @@ class TransactionTile extends StatelessWidget {
     final account = setup?.accounts.find(tx.accountId)?.value.name ?? '—';
     final toAccount = setup?.accounts.find(tx.toAccountId)?.value.name ?? '—';
     final isTransfer = tx.type == FinanceTransactionType.transfer;
+    final isSettlement = tx.type == FinanceTransactionType.settlement;
     final uncategorized = tx.categoryId == null;
     final roundUp = tx.roundUp?.cents ?? Money.zero;
     // The merchant is the title; the description only when it says something else.
     final title = tx.entityName ?? tx.description;
+    final person = setup?.thirdParties.find(tx.thirdParty?.thirdPartyId)?.value.name;
     final detail = [
+      if (showsDate) PtFormat.date(tx.transactionDate),
       if (tx.description != title) tx.description,
       if (isTransfer)
         '$account → $toAccount'
@@ -49,6 +55,11 @@ class TransactionTile extends StatelessWidget {
       ],
       // A card purchase counts in the month its statement is paid (RF-FIN-28).
       if (tx.accountingMonth != tx.transactionDate.yearMonth) 'conta em ${FinanceStrings.month(tx.accountingMonth)}',
+      if (tx.thirdParty case final party? when !isSettlement)
+        '${person ?? '—'}: ${PtFormat.money(party.shareCents)}'
+      // The description keeps the name the person had then.
+      else if (person != null && !title.contains(person))
+        person,
     ].join(' · ');
     return ListTile(
       leading: Icon(
@@ -71,7 +82,7 @@ class TransactionTile extends StatelessWidget {
             Text('+${PtFormat.money(roundUp)} Round Up', style: Theme.of(context).textTheme.labelSmall),
         ],
       ),
-      onTap: () => context.push(Routes.transaction(transaction.id)),
+      onTap: () => context.push(isSettlement ? Routes.settlement(transaction.id) : Routes.transaction(transaction.id)),
     );
   }
 }
