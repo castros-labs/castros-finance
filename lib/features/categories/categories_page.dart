@@ -8,7 +8,7 @@ import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/category_icons.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 
 /// Categories by group (RF-FIN-07). Reordering stays inside a group.
 class CategoriesPage extends ConsumerWidget {

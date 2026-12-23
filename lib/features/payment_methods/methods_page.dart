@@ -7,7 +7,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/setup_tiles.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 
 /// Payment methods (RF-FIN-05).
 class MethodsPage extends ConsumerWidget {

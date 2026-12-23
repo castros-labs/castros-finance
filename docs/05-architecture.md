@@ -55,14 +55,13 @@ lib/
 ├── domain/                               # pure Dart
 │   ├── setup/                            # rules of accounts, payment methods and categories
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
-│   ├── ledger/                           # EffectsCalculator, AccountingMonth, StatementAllocator
+│   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, StatementAllocator
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
-│   ├── roundup/
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
-├── application/                          # use cases + repository interfaces, by area (setup/, …)
-├── data/                                 # Firestore repositories, LedgerWriter
+├── application/                          # use cases + repository interfaces, by area (setup/, ledger/, …)
+├── data/                                 # Firestore repositories; firestore_ledger_repository.dart is the LedgerWriter
 └── features/                             # one folder per screen group (see 06-screens.md)
     ├── home/ · quick_add/ · transactions/ · accounts/ · cards/ · rules/
     ├── investments/ · savings/ · challenge/ · allocation/
@@ -111,7 +110,12 @@ sequenceDiagram
 | add | `set(tx)` + `apply(+1)` |
 | edit | `update(tx)` + `apply(old, −1)` + `apply(new, +1)` |
 | delete | `update(tx.deletedAt)` + `apply(old, −1)` + `set(audit entry)` |
+| undo delete | `update(tx.deletedAt = null)` + `apply(+1)` + `set(audit entry, restore)` |
 | confirm pending | `update(tx.status)` + `apply(+1)` (+ bridge event update) |
+
+Effects are added per document before writing, so an edit that changes nothing in a document does not touch it. Summaries and statements are created by their first transaction, with `set(merge)`. `deletedAt` uses the device's clock: a server timestamp reads as null until it is confirmed, so a transaction deleted offline would stay on the list.
+
+**Known limit:** an edit reverses the version of the transaction this device knows. If the same transaction is edited on two devices while both are offline, the old effects are reversed twice and the balances drift by that amount. Correcting it means rebuilding them from the transactions.
 
 The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
 

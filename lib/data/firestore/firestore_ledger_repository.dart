@@ -1,0 +1,165 @@
+import 'package:castros_contracts/castros_contracts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../application/doc.dart';
+import '../../application/ledger/ledger_repository.dart';
+import '../../domain/ledger/accounting_month.dart';
+import '../../domain/ledger/effects.dart';
+import 'finance_store.dart';
+import 'firestore_json.dart';
+
+/// The Ledger Writer (docs/05-architecture.md): the only code that writes transactions, summaries,
+/// statements and the balances they move.
+class FirestoreLedgerRepository implements LedgerRepository {
+  const FirestoreLedgerRepository(this._store);
+
+  final FinanceStore _store;
+
+  static const _summaryCounters = [
+    'incomeCents',
+    'expenseCents',
+    'activityInCents',
+    'activityOutCents',
+    'neutralCents',
+    'investedCents',
+    'roundUpCents',
+    'txCount',
+  ];
+
+  CollectionReference<Map<String, dynamic>> get _transactions => _store.collection('transactions');
+
+  // ---------------------------------------------------------------- reads
+
+  @override
+  Stream<DocList<FinanceTransaction>> watchMonth(YearMonth month) => _store
+      .watch(
+        _transactions.where('accountingMonth', isEqualTo: '$month').orderBy('transactionDate', descending: true),
+        FinanceTransaction.fromJson,
+        _newestFirst,
+      )
+      .map((list) => DocList([...list.docs.where((tx) => !_isDeleted(tx.value))], invalid: list.invalid));
+
+  @override
+  Stream<Doc<FinanceTransaction>?> watchTransaction(String id) =>
+      _transactions.doc(id).snapshots(includeMetadataChanges: true).map((snapshot) {
+        final tx = _store.read(snapshot, FinanceTransaction.fromJson);
+        return tx == null || _isDeleted(tx.value) ? null : tx;
+      });
+
+  @override
+  Stream<FinanceMonthSummary?> watchSummary(YearMonth month) => _store
+      .collection('summaries')
+      .doc('$month')
+      .snapshots()
+      .map((snapshot) => _store.read(snapshot, FinanceMonthSummary.fromJson)?.value);
+
+  static bool _isDeleted(FinanceTransaction tx) => tx.deletedAt?.value != null;
+
+  /// Same day: the last one recorded comes first. Without a date it is still on its way to the server.
+  static int _newestFirst(Doc<FinanceTransaction> a, Doc<FinanceTransaction> b) {
+    final byDate = b.value.transactionDate.compareTo(a.value.transactionDate);
+    if (byDate != 0) return byDate;
+    return switch ((a.createdAt, b.createdAt)) {
+      (null, null) => 0,
+      (null, _) => -1,
+      (_, null) => 1,
+      (final createdA?, final createdB?) => createdB.compareTo(createdA),
+    };
+  }
+
+  // ---------------------------------------------------------------- writes
+
+  @override
+  void create(FinanceTransaction tx, LedgerEffects effects, {CardStatement? statement}) => _store.commit((batch) {
+    batch.set(_transactions.doc(), forCreate({..._checked(tx), 'deletedAt': null}));
+    _apply(batch, effects, tx, statement);
+  });
+
+  @override
+  void update(
+    Doc<FinanceTransaction> before,
+    FinanceTransaction after,
+    LedgerEffects effects, {
+    CardStatement? statement,
+  }) {
+    // deletedAt belongs to delete and restore.
+    final json = changes(_checked(before.value)..remove('deletedAt'), _checked(after)..remove('deletedAt'));
+    if (json.isEmpty) return;
+    _store.commit((batch) {
+      batch.update(_transactions.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
+      _apply(batch, effects, after, statement);
+    });
+  }
+
+  @override
+  void delete(String id, LedgerEffects effects) => _store.commit((batch) {
+    batch.update(_transactions.doc(id), {
+      // The device's clock: a server timestamp reads as null until it is confirmed, so offline the
+      // transaction would stay on the list.
+      'deletedAt': Timestamp.now(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    _apply(batch, effects);
+    _store.audit(batch, _transactions.doc(id), 'Movimento eliminado');
+  });
+
+  @override
+  void restore(String id, LedgerEffects effects) => _store.commit((batch) {
+    batch.update(_transactions.doc(id), {'deletedAt': null, 'updatedAt': FieldValue.serverTimestamp()});
+    _apply(batch, effects);
+    _store.audit(batch, _transactions.doc(id), 'Eliminação desfeita', action: 'restore');
+  });
+
+  static Map<String, Object?> _checked(FinanceTransaction tx) => FinanceTransaction.fromJson(tx.toJson()).toJson();
+
+  /// One write per document, all with increments. [statement] and [tx] describe a statement that may
+  /// not exist yet.
+  void _apply(WriteBatch batch, LedgerEffects effects, [FinanceTransaction? tx, CardStatement? statement]) {
+    final documents = <(LedgerDoc, String), Map<String, Object?>>{};
+    for (final MapEntry(:key, :value) in effects.deltas.entries) {
+      final fields = documents.putIfAbsent((key.doc, key.id), () => {});
+      final increment = FieldValue.increment(value);
+      if (key.entry case final entry?) {
+        (fields.putIfAbsent(key.field, () => <String, Object?>{})! as Map<String, Object?>)[entry] = increment;
+      } else {
+        fields[key.field] = increment;
+      }
+    }
+    for (final MapEntry(key: (doc, id), value: fields) in documents.entries) {
+      final updatedAt = {'updatedAt': FieldValue.serverTimestamp()};
+      switch (doc) {
+        case LedgerDoc.summary:
+          // Merge + increment(0): the first transaction of a month creates a complete summary.
+          batch.set(_store.collection('summaries').doc(id), {
+            for (final counter in _summaryCounters) counter: FieldValue.increment(0),
+            ...fields,
+            'schemaVersion': 1,
+            ...updatedAt,
+          }, SetOptions(merge: true));
+        case LedgerDoc.statement:
+          final isNew = statement != null && tx?.statementId == id;
+          batch.set(_store.collection('cardStatements').doc(id), {
+            if (isNew) ...{
+              'accountId': tx!.accountId,
+              'accountingMonth': '${statement.accountingMonth}',
+              'periodStart': '${statement.start}',
+              'periodEnd': '${statement.end}',
+              'paidCents': FieldValue.increment(0),
+              // The closed and paid states arrive with the statement screens (RF-FIN-32).
+              'status': FinanceStatementStatus.open.wire,
+              'schemaVersion': 1,
+            },
+            ...fields,
+            ...updatedAt,
+          }, SetOptions(merge: true));
+        // These exist before a transaction can use them: a missing one refuses the whole batch.
+        case LedgerDoc.account:
+          batch.update(_store.collection('accounts').doc(id), {...fields, ...updatedAt});
+        case LedgerDoc.portfolio:
+          batch.update(_store.collection('portfolios').doc(id), {...fields, ...updatedAt});
+        case LedgerDoc.thirdParty:
+          batch.update(_store.collection('thirdParties').doc(id), {...fields, ...updatedAt});
+      }
+    }
+  }
+}

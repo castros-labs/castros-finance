@@ -11,6 +11,8 @@ import '../features/onboarding/onboarding_page.dart';
 import '../features/payment_methods/method_form_page.dart';
 import '../features/payment_methods/methods_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/transactions/transaction_form_page.dart';
+import '../features/transactions/transactions_page.dart';
 import 'routes.dart';
 import 'shell.dart';
 
@@ -26,15 +28,7 @@ GoRouter buildRouter() => GoRouter(
           routes: [GoRoute(path: Routes.home, builder: (context, state) => const HomePage())],
         ),
         StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: Routes.transactions,
-              builder: (context, state) => const PlaceholderTab(
-                title: 'Movimentos',
-                body: ComingSoon(title: 'Movimentos', release: 'R1'),
-              ),
-            ),
-          ],
+          routes: [GoRoute(path: Routes.transactions, builder: (context, state) => const TransactionsPage())],
         ),
         StatefulShellBranch(
           routes: [
@@ -51,6 +45,11 @@ GoRouter buildRouter() => GoRouter(
           routes: [GoRoute(path: Routes.more, builder: (context, state) => const MorePage())],
         ),
       ],
+    ),
+    GoRoute(path: Routes.newTransaction, builder: (context, state) => const TransactionFormPage()),
+    GoRoute(
+      path: Routes.transaction(':id'),
+      builder: (context, state) => TransactionFormPage(id: state.pathParameters['id']),
     ),
     GoRoute(path: Routes.settings, builder: (context, state) => const SettingsPage()),
     GoRoute(path: Routes.onboarding, builder: (context, state) => const OnboardingPage()),

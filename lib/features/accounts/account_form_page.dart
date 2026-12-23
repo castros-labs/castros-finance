@@ -8,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/async_docs.dart';
+import '../../app/widgets/date_field.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/setup/setup_repository.dart';
+import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 /// Creates or edits an account; [newCard] starts a credit card.
@@ -113,11 +114,14 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
       archived: _before?.value.archived ?? false,
       schemaVersion: 1,
     );
-    final saved = await attempt(
-      context,
-      () async => ref.read(setupActionsProvider).saveAccount(account, before: _before),
-    );
-    if (saved && mounted) context.pop();
+    // A later opening date asks the server first.
+    setState(() => _busy = true);
+    try {
+      final saved = await attempt(context, () => ref.read(setupActionsProvider).saveAccount(account, before: _before));
+      if (saved && mounted) context.pop();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _archive(Doc<FinanceAccount> account) async {
@@ -153,17 +157,6 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     } else {
       setState(() => _busy = false);
     }
-  }
-
-  Future<void> _pickDate() async {
-    final now = today();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(_openingDate.year, _openingDate.month, _openingDate.day),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year, now.month, now.day),
-    );
-    if (picked != null) setState(() => _openingDate = LisbonDate(picked.year, picked.month, picked.day));
   }
 
   @override
@@ -241,12 +234,10 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
               onChanged: (value) => _opening = value,
             ),
             const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
-              title: const Text('Data de abertura'),
-              subtitle: Text(PtFormat.date(_openingDate)),
-              onTap: _pickDate,
+            DateField(
+              label: 'Data de abertura',
+              value: _openingDate,
+              onChanged: (date) => setState(() => _openingDate = date),
             ),
             if (_isCard) ...[
               const SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
 import '../../domain/setup/setup_rules.dart';
+import '../doc.dart';
 import 'setup_repository.dart';
 
 /// Setup use cases (RF-FIN-01…05, 07, buffers of 08): they check the rules, then write.
@@ -11,8 +12,14 @@ final class SetupActions {
   final SetupRepository _repository;
   final LisbonDate Function() _today;
 
-  void saveAccount(FinanceAccount account, {Doc<FinanceAccount>? before}) {
+  Future<void> saveAccount(FinanceAccount account, {Doc<FinanceAccount>? before}) async {
     _refuse(SetupRules.checkAccount(account, today: _today()));
+    // No transaction may be older than the opening date (RF-FIN-03).
+    if (before != null &&
+        account.openingDate.isAfter(before.value.openingDate) &&
+        await _repository.hasTransactionsBefore(before.id, account.openingDate)) {
+      throw const SetupException(SetupIssue.openingDateAfterTransactions);
+    }
     if (before == null) {
       _repository.createAccount(_repository.newAccountId(), account);
     } else {

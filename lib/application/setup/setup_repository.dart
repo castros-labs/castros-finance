@@ -1,42 +1,16 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
-/// A stored document. [pending] is true while a local change waits for the server.
-final class Doc<T> {
-  const Doc(this.id, this.value, {this.pending = false});
-
-  final String id;
-  final T value;
-  final bool pending;
-}
-
-/// A whole (small) collection. Documents that break their contract are counted in [invalid] instead
-/// of hiding the rest.
-final class DocList<T> {
-  const DocList(this.docs, {this.invalid = 0});
-
-  final List<Doc<T>> docs;
-  final int invalid;
-
-  Doc<T>? find(String? id) {
-    for (final doc in docs) {
-      if (doc.id == id) return doc;
-    }
-    return null;
-  }
-}
+import '../doc.dart';
 
 /// Settings, accounts, payment methods and categories.
 ///
 /// Writes are applied to the local cache at once and reach the server when there is a connection, so
-/// they return nothing to wait for. A write the server refuses later shows up in [writeErrors].
+/// they return nothing to wait for. A write the server refuses later shows up in `writeErrorsProvider`.
 abstract interface class SetupRepository {
   Stream<Doc<FinanceSettings>> watchSettings();
   Stream<DocList<FinanceAccount>> watchAccounts();
   Stream<DocList<FinancePaymentMethod>> watchMethods();
   Stream<DocList<FinanceCategory>> watchCategories();
-
-  /// Error codes of writes refused by the server.
-  Stream<String> get writeErrors;
 
   String newAccountId();
   String newMethodId();
@@ -69,6 +43,7 @@ abstract interface class SetupRepository {
 
   // These ask the server and throw SetupException(needsConnection) without a connection.
   Future<bool> isAccountInUse(String id);
+  Future<bool> hasTransactionsBefore(String accountId, LisbonDate date);
   Future<bool> isMethodInUse(String id);
   Future<Set<String>> categoryIdsOnServer();
 }
