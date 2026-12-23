@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/alerts/alert_scheduler.dart';
 import '../application/categorization/rules_actions.dart';
 import '../application/categorization/rules_repository.dart';
 import '../application/doc.dart';
@@ -13,6 +17,9 @@ import '../data/firestore/finance_store.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
 import '../data/firestore/firestore_rules_repository.dart';
 import '../data/firestore/firestore_setup_repository.dart';
+import '../data/notifications/local_alert_scheduler.dart';
+import '../domain/alerts/alert.dart';
+import '../domain/ledger/statements.dart';
 
 /// Composition root: the only place that knows which repositories are used.
 final _storeProvider = Provider<FinanceStore>((ref) {
@@ -30,6 +37,36 @@ final rulesRepositoryProvider = Provider<RulesRepository>((ref) => FirestoreRule
 LisbonDate today() {
   final now = DateTime.now();
   return LisbonDate(now.year, now.month, now.day);
+}
+
+/// [today] for what has to change by itself at midnight: statements close with the app open.
+final todayProvider = NotifierProvider<_Today, LisbonDate>(_Today.new);
+
+class _Today extends Notifier<LisbonDate> {
+  Timer? _midnight;
+
+  @override
+  LisbonDate build() {
+    // The timer stops while the phone sleeps.
+    final lifecycle = AppLifecycleListener(onResume: _refresh);
+    ref.onDispose(() {
+      lifecycle.dispose();
+      _midnight?.cancel();
+    });
+    _wait();
+    return today();
+  }
+
+  void _refresh() {
+    state = today();
+    _wait();
+  }
+
+  void _wait() {
+    final now = DateTime.now();
+    _midnight?.cancel();
+    _midnight = Timer(DateTime(now.year, now.month, now.day + 1, 0, 0, 1).difference(now), _refresh);
+  }
 }
 
 final setupActionsProvider = Provider<SetupActions>((ref) => SetupActions(ref.watch(setupRepositoryProvider), today));
@@ -56,6 +93,9 @@ final entitiesProvider = StreamProvider<DocList<FinanceEntity>>(
 final rulesProvider = StreamProvider<DocList<FinanceCategoryRule>>(
   (ref) => _perSession(ref, rulesRepositoryProvider, (r) => r.watchRules()),
 );
+final statementsProvider = StreamProvider<DocList<FinanceCardStatement>>(
+  (ref) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchStatements()),
+);
 final writeErrorsProvider = StreamProvider<String>((ref) => ref.watch(_storeProvider).writeErrors);
 
 /// What a transaction needs from the other documents; null until everything is loaded.
@@ -66,13 +106,15 @@ final ledgerSetupProvider = Provider<LedgerSetup?>(
     ref.watch(categoriesProvider).value,
     ref.watch(entitiesProvider).value,
     ref.watch(rulesProvider).value,
+    ref.watch(statementsProvider).value,
   )) {
-    (final accounts?, final methods?, final categories?, final entities?, final rules?) => (
+    (final accounts?, final methods?, final categories?, final entities?, final rules?, final statements?) => (
       accounts: accounts,
       methods: methods,
       categories: categories,
       entities: entities,
       rules: rules,
+      statements: statements,
     ),
     _ => null,
   },
@@ -88,6 +130,51 @@ final summaryProvider = StreamProvider.autoDispose.family<FinanceMonthSummary?, 
 final transactionProvider = StreamProvider.autoDispose.family<Doc<FinanceTransaction>?, String>(
   (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchTransaction(id)),
 );
+
+final statementTransactionsProvider = StreamProvider.autoDispose.family<DocList<FinanceTransaction>, String>(
+  (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchStatementTransactions(id)),
+);
+final statementPaymentsProvider = StreamProvider.autoDispose.family<DocList<FinanceTransaction>, String>(
+  (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchStatementPayments(id)),
+);
+
+/// Statements of each card, by account id; null until everything is loaded.
+final cardBillsProvider = Provider<Map<String, List<CardBill>>?>((ref) {
+  final accounts = ref.watch(accountsProvider).value;
+  final statements = ref.watch(statementsProvider).value;
+  if (accounts == null || statements == null) return null;
+  final byId = {for (final statement in statements.docs) statement.id: statement.value};
+  return {
+    for (final account in accounts.docs)
+      if (account.value.creditCard case final card?)
+        account.id: StatementRules.billsOf(account.id, card, byId, today: ref.watch(todayProvider)),
+  };
+});
+
+final alertSchedulerProvider = Provider<AlertScheduler>((ref) => LocalAlertScheduler());
+final alertsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
+  // The owner may have changed it in the settings of the phone.
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+  return ref.watch(alertSchedulerProvider).isAllowed();
+});
+
+/// Every reminder that should be scheduled (RF-FIN-71); null until everything is loaded.
+final alertsProvider = Provider<List<Alert>?>((ref) {
+  final bills = ref.watch(cardBillsProvider);
+  final accounts = ref.watch(accountsProvider).value;
+  if (bills == null || accounts == null) return null;
+  return cardAlerts(
+    [
+      for (final account in accounts.docs)
+        if (!account.value.archived)
+          (accountId: account.id, name: account.value.name, bills: bills[account.id] ?? const []),
+    ],
+    today: ref.watch(todayProvider),
+    formatMoney: PtFormat.money,
+    formatDate: PtFormat.date,
+  );
+});
 
 /// Listens only while the owner session is active: signing out closes the listeners before the
 /// local cache is wiped, and the next session starts new ones.

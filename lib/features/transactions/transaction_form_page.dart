@@ -12,29 +12,43 @@ import '../../app/widgets/category_icons.dart';
 import '../../app/widgets/date_field.dart';
 import '../../app/widgets/feedback.dart';
 import '../../app/widgets/rule_sheet.dart';
+import '../../app/widgets/transaction_tile.dart';
 import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/round_up.dart';
+import '../../domain/ledger/statements.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import 'category_picker.dart';
 import 'entity_field.dart';
-import 'transaction_tile.dart';
 
 /// Quick add (RF-FIN-09): amount, merchant, Guardar. The same page shows a transaction to edit or
 /// delete it (RF-FIN-12, 13, 19, 20).
 class TransactionFormPage extends ConsumerWidget {
-  const TransactionFormPage({super.key, this.id});
+  const TransactionFormPage({super.key, this.id, this.payCardId});
 
   final String? id;
+
+  /// "Pagar cartão": starts as a transfer to this card, with the oldest debt (RF-FIN-30).
+  final String? payCardId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final setup = ref.watch(ledgerSetupProvider);
     final settings = ref.watch(settingsProvider).value;
     if (setup == null || settings == null) return _page(const Center(child: CircularProgressIndicator()));
-    if (id == null) return _TransactionForm(setup: setup, defaultMethodId: settings.value.defaultPaymentMethodId);
+    if (id == null) {
+      final payCard = setup.accounts.find(payCardId);
+      final bills = ref.watch(cardBillsProvider)?[payCardId] ?? const <CardBill>[];
+      return _TransactionForm(
+        setup: setup,
+        defaultMethodId: settings.value.defaultPaymentMethodId,
+        payment: payCard == null
+            ? null
+            : (card: payCard, amount: bills.where((bill) => bill.due.isPositive).firstOrNull?.due),
+      );
+    }
     return AsyncDocs(
       value: ref.watch(transactionProvider(id!)),
       builder: (context, tx) {
@@ -62,12 +76,15 @@ class TransactionFormPage extends ConsumerWidget {
 }
 
 class _TransactionForm extends ConsumerStatefulWidget {
-  const _TransactionForm({super.key, this.initial, required this.setup, required this.defaultMethodId});
+  const _TransactionForm({super.key, this.initial, required this.setup, required this.defaultMethodId, this.payment});
 
   /// Always the latest version: its effects are the ones an edit reverses.
   final Doc<FinanceTransaction>? initial;
   final LedgerSetup setup;
   final String? defaultMethodId;
+
+  /// What "Pagar cartão" fills in.
+  final ({Doc<FinanceAccount> card, Money? amount})? payment;
 
   @override
   ConsumerState<_TransactionForm> createState() => _TransactionFormState();
@@ -78,19 +95,26 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   FinanceTransaction? get _before => widget.initial?.value;
 
-  late var _type = _before?.type ?? FinanceTransactionType.expense;
-  late Money? _amount = _before?.amountCents;
+  late var _type =
+      _before?.type ?? (widget.payment == null ? FinanceTransactionType.expense : FinanceTransactionType.transfer);
+  late Money? _amount = _before?.amountCents ?? widget.payment?.amount;
   late var _date = _before?.transactionDate ?? today();
   late final _entity = TextEditingController(text: _before?.entityName);
 
   /// Empty while it is just the name of the merchant, so changing one changes both.
   late final _description = TextEditingController(
-    text: _before?.description == _before?.entityName ? null : _before?.description,
+    text: widget.payment != null
+        ? FinanceStrings.cardPayment
+        : _before?.description == _before?.entityName
+        ? null
+        : _before?.description,
   );
   late final _notes = TextEditingController(text: _before?.notes);
   late var _methodId = _before?.paymentMethodId ?? _firstMethod();
-  late var _accountId = _before?.accountId ?? widget.setup.methods.find(_methodId)?.value.accountId;
-  late var _toAccountId = _before?.toAccountId;
+  late var _accountId = widget.payment != null
+      ? widget.payment!.card.value.creditCard?.paymentAccountId
+      : _before?.accountId ?? widget.setup.methods.find(_methodId)?.value.accountId;
+  late var _toAccountId = _before?.toAccountId ?? widget.payment?.card.id;
 
   /// Chosen by hand: from then on the engine does not change it.
   Categorization? _picked;
@@ -119,12 +143,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     super.dispose();
   }
 
-  /// Active documents, plus the one already chosen even if it was archived since.
-  Iterable<Doc<FinanceAccount>> _accounts(String? selected) => widget.setup.accounts.docs.where(
-    (account) =>
-        account.id == selected ||
-        (!account.value.archived && (!_isTransfer || TransactionRules.allowsTransfer(account.value.type))),
-  );
+  /// Active documents, plus the one already chosen even if it was archived since. A transfer goes to
+  /// a card, never out of it.
+  Iterable<Doc<FinanceAccount>> _accounts(String? selected, {bool isDestination = false}) =>
+      widget.setup.accounts.docs.where(
+        (account) =>
+            account.id == selected ||
+            (!account.value.archived &&
+                (!_isTransfer || isDestination || TransactionRules.allowsTransferFrom(account.value.type))),
+      );
 
   /// Account that the transaction moves: an expense takes it from the method.
   Doc<FinanceAccount>? get _account => widget.setup.accounts.find(
@@ -179,8 +206,22 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
   }
 
+  static const _suggestedDescriptions = {
+    FinanceStrings.transfer,
+    FinanceStrings.withdrawal,
+    FinanceStrings.cardPayment,
+  };
+
+  void _changeDestination(String? id) => setState(() {
+    _toAccountId = id;
+    if (_description.text.isEmpty || _suggestedDescriptions.contains(_description.text)) {
+      final isCard = widget.setup.accounts.find(id)?.value.creditCard != null;
+      _description.text = isCard ? FinanceStrings.cardPayment : FinanceStrings.transfer;
+    }
+  });
+
   void _changeType(FinanceTransactionType type) => setState(() {
-    final wasSuggested = _description.text == FinanceStrings.withdrawal || _description.text == FinanceStrings.transfer;
+    final wasSuggested = _suggestedDescriptions.contains(_description.text);
     _type = type;
     _picked = null;
     if (_isTransfer && !_accounts(null).any((account) => account.id == _accountId)) _accountId = null;
@@ -192,7 +233,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   void _withdrawal(String cashId) => setState(() {
     _toAccountId = cashId;
     if (_accountId == cashId) _accountId = null;
-    if (_description.text.isEmpty || _description.text == FinanceStrings.transfer) {
+    if (_description.text.isEmpty || _suggestedDescriptions.contains(_description.text)) {
       _description.text = FinanceStrings.withdrawal;
     }
   });
@@ -407,11 +448,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                           label: 'Para a conta',
                           value: _toAccountId,
                           options: {
-                            for (final account in _accounts(_before?.toAccountId)) account.id: account.value.name,
+                            for (final account in _accounts(_toAccountId, isDestination: true))
+                              account.id: account.value.name,
                           },
                           emptyHint: 'Crie primeiro outra conta.',
                           onEmpty: () => context.push(Routes.newAccount),
-                          onChanged: (id) => setState(() => _toAccountId = id),
+                          onChanged: _changeDestination,
                         ),
                       const SizedBox(height: 8),
                       DateField(label: 'Data', value: _date, onChanged: (date) => setState(() => _date = date)),
@@ -426,6 +468,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                       ),
                     ],
                     ..._cardMonth(context),
+                    ..._cardPayment(),
                   ],
                 ),
               ),
@@ -488,6 +531,30 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         leading: const Icon(Icons.credit_card),
         title: Text('Conta em ${FinanceStrings.month(month)}'),
         subtitle: kept ? null : Text('Extrato de ${PtFormat.date(statement.start)} a ${PtFormat.date(statement.end)}'),
+      ),
+    ];
+  }
+
+  /// Where a payment goes, before saving it (RF-FIN-30).
+  List<Widget> _cardPayment() {
+    final account = _isTransfer ? widget.setup.accounts.find(_toAccountId) : null;
+    final card = account?.value.creditCard;
+    final amount = _amount;
+    if (card == null || amount == null || !amount.isPositive) return const [];
+    final payments = ref.read(ledgerActionsProvider).allocatePayment(account!, amount, widget.setup, before: _before);
+    YearMonth monthOf(String id) =>
+        widget.setup.statements.find(id)?.value.accountingMonth ?? CardStatement.of(today(), card).accountingMonth;
+    return [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.credit_score),
+        title: const Text('Para que extratos vai'),
+        subtitle: Text(
+          [
+            for (final MapEntry(key: id, value: paid) in payments.entries)
+              '${FinanceStrings.month(monthOf(id))}: ${PtFormat.money(paid)}',
+          ].join('\n'),
+        ),
       ),
     ];
   }

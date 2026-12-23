@@ -142,7 +142,7 @@ class _AccountsStep extends ConsumerWidget {
       children: [
         InvalidNotice(accounts.invalid),
         for (final account in accounts.docs)
-          if (_isCard(account) == cards && !account.value.archived) AccountTile(account),
+          if (_isCard(account) == cards && !account.value.archived) AccountTile(account, opensForm: true),
         _AddButton(
           label: cards ? 'Adicionar cartão' : 'Adicionar conta',
           onPressed: () => context.push(cards ? Routes.newCard : Routes.newAccount),

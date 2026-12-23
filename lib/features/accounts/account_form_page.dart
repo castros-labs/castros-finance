@@ -117,8 +117,17 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     // A later opening date asks the server first.
     setState(() => _busy = true);
     try {
-      final saved = await attempt(context, () => ref.read(setupActionsProvider).saveAccount(account, before: _before));
-      if (saved && mounted) context.pop();
+      final saved = await attempt(context, () async {
+        final statements = await ref.read(statementsProvider.future);
+        await ref.read(setupActionsProvider).saveAccount(account, statements: statements, before: _before);
+      });
+      if (!saved || !mounted) return;
+      // The first card is the first thing with a reminder (RF-FIN-33).
+      if (_isCard && _before == null) {
+        await ref.read(alertSchedulerProvider).requestPermission();
+        ref.invalidate(alertsAllowedProvider);
+      }
+      if (mounted) context.pop();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -150,7 +159,10 @@ class _AccountFormState extends ConsumerState<_AccountForm> {
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
-    final deleted = await attempt(context, () => ref.read(setupActionsProvider).deleteAccount(account.id));
+    final deleted = await attempt(context, () async {
+      final statements = await ref.read(statementsProvider.future);
+      await ref.read(setupActionsProvider).deleteAccount(account.id, statements: statements);
+    });
     if (!mounted) return;
     if (deleted) {
       context.pop();

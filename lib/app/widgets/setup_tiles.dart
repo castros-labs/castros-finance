@@ -34,10 +34,13 @@ Color? accountColor(FinanceAccount account) => switch (account.color) {
 
 /// An account with its balance; a card also shows the available limit (RF-FIN-31).
 class AccountTile extends StatelessWidget {
-  const AccountTile(this.account, {super.key, this.trailing});
+  const AccountTile(this.account, {super.key, this.trailing, this.opensForm = false});
 
   final Doc<FinanceAccount> account;
   final Widget? trailing;
+
+  /// A card opens its statements, unless it is being set up.
+  final bool opensForm;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +70,8 @@ class AccountTile extends StatelessWidget {
           ?trailing,
         ],
       ),
-      onTap: () => context.push(Routes.account(account.id)),
+      onTap: () =>
+          context.push(value.creditCard == null || opensForm ? Routes.account(account.id) : Routes.card(account.id)),
     );
   }
 }
