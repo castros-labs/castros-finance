@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -215,6 +215,67 @@ Funcionalidade: Espelho do Round Up das corretoras
     Quando altero o valor para 6,75 €
     Então o Round Up passa a 0,25 €
     E a carteira "Round Up Corretora A" fica com −0,55 € de contribuição face ao valor anterior
+```
+
+## Funcionalidade: Terceiros e acertos
+
+```gherkin
+# language: pt
+Funcionalidade: Dividir movimentos com outras pessoas e acertar contas
+  Para que o dinheiro dos outros não conte como gasto meu
+  Como dono
+  Quero saber quanto cada pessoa me deve ou quanto lhe devo
+
+  Contexto:
+    Dado a conta "Multibanco"
+    E a pessoa "Familiar A" com as contas certas
+
+  Esquema do Cenário: TER-01 — a parte da outra pessoa
+    Quando registo uma despesa de <valor> € por conta do "Familiar A" com a partilha <partilha>
+    Então os gastos do mês sobem <gasto> €
+    E o "Familiar A" deve-me <parte> €
+    E a conta "Multibanco" desce <valor> €
+
+    Exemplos:
+      | valor | partilha | gasto | parte |
+      | 40,00 | 100%     | 0,00  | 40,00 |
+      | 40,00 | 50/50    | 20,00 | 20,00 |
+      | 40,00 | 13,50 €  | 26,50 | 13,50 |
+
+  Cenário: TER-02 — mudar o valor de um movimento partilhado
+    Dado uma despesa de 40,00 € com 13,50 € por conta do "Familiar A"
+    Quando altero o valor para 60,00 €
+    Então a parte continua em 13,50 €
+    Mas com a partilha 50/50 a parte passava para 30,00 €
+
+  Cenário: TER-03 — a parte não pode passar do movimento
+    Dado uma despesa de 40,00 € com 13,50 € por conta do "Familiar A"
+    Quando altero o valor para 10,00 €
+    Então a alteração é recusada
+    E a despesa e o saldo ficam como estavam
+
+  Cenário: TER-04 — acertar contas
+    Dado que o "Familiar A" me deve 60,00 €
+    Quando abro "Registar acerto"
+    Então o acerto vem preenchido com "Recebi" e 60,00 €
+    E, depois de guardar, as contas com o "Familiar A" ficam certas
+    E os rendimentos e os gastos do mês não mudam
+
+  Cenário: TER-05 — um adiantamento fica como crédito
+    Quando registo que recebi 300,00 € do "Familiar A"
+    Então devo 300,00 € ao "Familiar A"
+    E a conta sobe 300,00 €
+
+  Cenário: TER-06 — arquivar só com as contas certas
+    Dado que o "Familiar A" me deve 20,00 €
+    Quando tento arquivar o "Familiar A"
+    Então a app recusa e explica porquê
+
+  Cenário: TER-07 — corrigir o saldo inicial
+    Dado o "Familiar B" com saldo inicial de 25,00 € que lhe devo
+    E uma despesa de 40,00 € 50/50 com o "Familiar B"
+    Quando corrijo o saldo inicial para 35,00 €
+    Então devo 15,00 € ao "Familiar B"
 ```
 
 ## Funcionalidade: Digitalizar a fatura

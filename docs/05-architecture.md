@@ -55,7 +55,7 @@ lib/
 ├── domain/                               # pure Dart
 │   ├── setup/                            # rules of accounts, payment methods and categories
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
-│   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, StatementRules (dues, status, allocation)
+│   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, part of a third party, StatementRules (dues, status, allocation)
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
 │   ├── investments/                      # Holdings, managed plans, CA schedule

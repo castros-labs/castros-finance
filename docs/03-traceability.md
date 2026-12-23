@@ -18,9 +18,9 @@
 | US-FIN-05 | RF-FIN-12 | Tipos: income, expense, transfer, investment, settlement | TC-FIN-12 | I | — |
 | US-FIN-05 | RF-FIN-13 | Transferência de A para B (contas diferentes) | TC-FIN-13 | I | — |
 | US-FIN-05 | RF-FIN-14 | Os efeitos de cada tipo em saldos e resumos seguem a matriz de efeitos (as categorias… | TC-FIN-14 | U | — |
-| US-FIN-06 | RF-FIN-15 | Numa despesa ou receita, um campo opcional "Por conta de" (terceiro) com partilha | TC-FIN-15 | I | — |
-| US-FIN-06 | RF-FIN-16 | Acerto (settlement) com direção in (o terceiro paga-me ou adianta) ou out (eu pago-lh… | TC-FIN-16 | U | — |
-| US-FIN-06 | RF-FIN-17 | Lista de terceiros com saldo (positivo = devem-me; negativo = devo eu) e histórico da… | TC-FIN-17 | I | — |
+| US-FIN-06 | RF-FIN-15 | Numa despesa ou receita, um campo opcional "Por conta de" (terceiro) com partilha | TC-FIN-15 | U+V+G | TER-01, TER-02, TER-03, `finance-third-party-share.json` |
+| US-FIN-06 | RF-FIN-16 | Acerto (settlement) com direção in (o terceiro paga-me ou adianta) ou out (eu pago-lh… | TC-FIN-16 | U+G | TER-04, TER-05 |
+| US-FIN-06 | RF-FIN-17 | Lista de terceiros com saldo (positivo = devem-me; negativo = devo eu) e histórico da… | TC-FIN-17 | I+G | TER-06, TER-07 |
 | US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) | TC-FIN-18 | I | — |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |

@@ -70,6 +70,8 @@ A new entity is created in the same batch as its first transaction. If two devic
 
 ## Third parties
 
+> Requirements: RF-FIN-15…17 · Gherkin: TER-01…07 · Vector: [`finance-third-party-share.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-third-party-share.json).
+
 ```mermaid
 flowchart LR
   A["Expense 40,00 € · Familiar A 100%"] -->|"Familiar A += 40,00"| P(("Familiar A balance"))
@@ -81,9 +83,16 @@ flowchart LR
   E -->|"< 0"| G["I owe Familiar A /<br/>credit in his favour"]
 ```
 
-- `sharePct` ∈ {100 (default), 50, any 1–100}. `shareCents = round_half_even(X × sharePct / 100)`.
+- **Percentage**: `sharePct` ∈ {100 (default), 50, any 1–100}. `shareCents = round_half_even(X × sharePct / 100)`. When X changes, the part is calculated again.
+- **Euros**: `fixed: true` and `shareCents` as typed, with 0 < `shareCents` ≤ X. When X changes, the part stays; if it is then more than X, the change is refused. `sharePct` is only the nearest percentage (1–100).
+- One third party per transaction. The app shows both parts before saving.
 - The owner's own part (X − s) is what counts as personal expense or income.
-- A third party's balance can be rebuilt from its transactions (integrity test, RF-FIN-17).
+- **Balance** = opening balance + parts of expenses − parts of incomes − settlements `in` + settlements `out`. It can be rebuilt from the transactions (integrity test, RF-FIN-17).
+- **Opening balance**: what was to settle before the first transaction. Correcting it moves the balance by the difference.
+- **Settlement**: always 100% of its amount, and the person never changes (delete it and record another). It starts with what is left to settle and may go over it: the excess is credit. Its account is never a credit card, for the same reason as a transfer out of one.
+- **Name**: unique by `normalizeText`, archived people included. The description of a settlement ("Acerto com Familiar A") keeps the name of that day.
+- **Archive** only with a zero balance, so that no debt is hidden. If an edit of an old transaction brings a balance back, the person returns to the main list. **Delete** only someone without transactions, deleted ones included; it needs a connection.
+- **Known limit**: an expense of the owner paid by the other person is not recorded, because no account of the owner moves. When the owner pays them back, that is an expense of its own, not a settlement.
 
 ## Recurring items (pending)
 
@@ -118,5 +127,6 @@ An edit only recalculates what depends on the fields that changed:
 - `accountingMonth` and `statementId`: when the date or the account changes. New closing or payment days of a card never move what is already recorded.
 - `accountId` of an expense: when the payment method changes. A method that now points to another account does not move the expenses it already paid.
 - `roundUp`: when the amount, the method or "Sem Round Up" changes.
+- `thirdParty.shareCents`: when the person, the way of sharing or the amount changes. A part in euros ignores the amount.
 
 A reversal always uses the values stored in the transaction, never a new calculation. The shared vector [`finance-effects.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-effects.json) holds every row of the matrix.
