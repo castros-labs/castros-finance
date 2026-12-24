@@ -104,8 +104,10 @@ flowchart TD
   B --> R{"Account, method, person<br/>and category available?"}
   R -- no --> R1["'Por rever': nothing is created,<br/>the months wait"]
   R -- yes --> C{"nextDueDate ≤ today<br/>(and ≤ endMonth)?"}
-  C -- yes --> E["One batch per month m:<br/>create transactions/rec-{templateId}-{m} (pending)<br/>lastGeneratedMonth = m, nextDueDate = next month<br/>receipt writes/rec-{templateId}-{m}"]
-  E --> C
+  C -- yes --> E["One batch per template, with every month m due:<br/>create transactions/rec-{templateId}-{m} (pending)<br/>receipt writes/rec-{templateId}-{m}<br/>lastGeneratedMonth and nextDueDate after the last one"]
+  E -- "refused: the server has some m" --> E2["nextDueDate moves past the months<br/>that have a receipt"]
+  E2 --> C
+  E --> G
   C -- no --> G([Show pending list on Início])
   G --> H{Owner action}
   H -- Confirmar --> I["Batch: status confirmed + all effects<br/>(amount/date editable)"]

@@ -62,20 +62,17 @@ final class RecurringActions {
 
   void delete(String id) => _repository.delete(id);
 
-  /// Creates what is due and not created yet, one month at a time.
+  /// Creates what is due and not created yet. All the months go in one write: in separate ones, the
+  /// server could end with the next date of the wrong month.
   void generate(Doc<FinanceRecurring> recurring, LedgerSetup setup) {
     if (needsReview(recurring.value, setup)) return;
-    var current = recurring;
-    for (final date in RecurringRules.datesUntil(recurring.value, _today())) {
-      final after = RecurringRules.advance(current.value, date.yearMonth);
-      _repository.createOccurrence(
-        current,
-        after,
-        month: date.yearMonth,
-        transaction: occurrence(recurring, date, setup),
-      );
-      current = Doc(recurring.id, after, pending: true);
-    }
+    final dates = RecurringRules.datesUntil(recurring.value, _today());
+    if (dates.isEmpty) return;
+    _repository.createOccurrences(
+      recurring,
+      dates.fold(recurring.value, (value, date) => RecurringRules.advance(value, date.yearMonth)),
+      {for (final date in dates) date.yearMonth: occurrence(recurring, date, setup)},
+    );
   }
 
   void rememberAmount(String id, Money amount) => _repository.rememberAmount(id, amount);
