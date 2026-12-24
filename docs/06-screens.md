@@ -51,7 +51,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 | Screen | Main content | Requirements |
 |---|---|---|
-| Início ("Hoje") | **Atenção** first (at most 3 pending items with "Ver todos", statements to pay, the next 7 days), quick add, "Disponível" and balances carousel, month card vs. the same day last month with the top 3 categories, Round Up. On top, an eye button hides the amounts and "Personalizar Início" hides or reorders the cards, except Atenção. Every figure opens the filtered list | RF-FIN-38, 76 |
+| Início ("Hoje") | **Atenção** first (at most 3 pending items with "Ver todos", statements to pay in one line per card, the next 7 days), quick add, "Disponível" and balances carousel, month card vs. the same day last month with the top 3 categories, Round Up. On top, an eye button hides the amounts and "Personalizar Início" hides or reorders the cards, except Atenção. Every figure opens the filtered list | RF-FIN-38, 76 |
 | Movimentos | Month list grouped by day, totals, search, filters (kind, account, category, third party, "Com Round Up"); a shared transaction shows the person and their part; the entity is the title and the description, when different, comes below; "(sugerida)" next to a category from the history, a warning icon for uncategorised | RF-FIN-12…20 |
 | Detalhe do movimento | All fields, category change → "Guardar como regra?"; receipt: ver no Drive, "Anexar fatura", "Remover fatura" | RF-FIN-19, 24, 77, 82, 83 |
 | Pendentes | On Início and on a page of its own. Each recurring or bridge item has **Confirmar** (1 tap; "Confirmar…" opens the transaction when the amount varies) and **Saltar**, both with "Desfazer". Tapping the row opens it to change the amount or the date | RF-FIN-18, 72 |

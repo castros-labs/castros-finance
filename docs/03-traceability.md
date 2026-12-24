@@ -52,7 +52,7 @@
 | US-FIN-15 | RF-FIN-35 | roundUpCents = (ceil(valor / passo) × passo − valor) × multiplicador, só em despesas,… | TC-FIN-35 | U+V+G | RU-01…04, RU-06, RU-07, `finance-round-up.json` |
 | US-FIN-15 | RF-FIN-36 | A conta é debitada em valor + Round Up; o Round Up é neutro (investimento) e soma às … | TC-FIN-36 | U+G | RU-05 |
 | US-FIN-15 | RF-FIN-37 | Interruptor "Sem Round Up" por transação e total de Round Up do mês visível na cartei… | TC-FIN-37 | W+G | RU-07, RU-08 |
-| US-FIN-16 | RF-FIN-38 | Ecrã inicial | TC-FIN-38 | W+G | INI-01, INI-02, INI-06, INI-07 |
+| US-FIN-16 | RF-FIN-38 | Ecrã inicial | TC-FIN-38 | W+G | INI-01, INI-02, INI-06…09 |
 | US-FIN-16 | RF-FIN-76 | Ecrã inicial como "Hoje": atenção primeiro, mês vs. mês anterior, cartões personalizáveis | TC-FIN-76 | V+W+I+G | INI-01…05, `finance-month-comparison.json` |
 | US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I | — |
 | US-FIN-17 | RF-FIN-40 | Todos os agregados vêm de summaries/*, cardStatements/* e netWorthSnapshots/*; os det… | TC-FIN-40 | I | — |

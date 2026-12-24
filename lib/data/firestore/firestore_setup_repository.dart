@@ -56,14 +56,19 @@ class FirestoreSetupRepository implements SetupRepository {
     CollectionReference<Map<String, dynamic>> collection,
     T Function(Object? json) decode,
     (int, String) Function(T value) sortKey,
-  ) => _store.watch(collection, decode, (a, b) {
+  ) => _store.watchCached(collection, decode, (a, b) {
     final (orderA, nameA) = sortKey(a.value);
     final (orderB, nameB) = sortKey(b.value);
     return orderA != orderB ? orderA.compareTo(orderB) : nameA.compareTo(nameB);
   });
 
-  /// Another client may have created `finance/main` with a merge, without the version.
-  static Map<String, Object?> _withVersion(Map<String, Object?> data) => {'schemaVersion': 1, ...toContractJson(data)};
+  /// Another client may have created `finance/main` with a merge, without the version. The time of
+  /// a delete reads as null until the server confirms it.
+  static Map<String, Object?> _withVersion(Map<String, Object?> data) {
+    final json = {'schemaVersion': 1, ...toContractJson(data)};
+    if (json['lastDeletionAt'] == null) json.remove('lastDeletionAt');
+    return json;
+  }
 
   // ---------------------------------------------------------------- writes
 
@@ -117,13 +122,12 @@ class FirestoreSetupRepository implements SetupRepository {
 
   @override
   void deleteAccount(String id, {Iterable<String> statements = const []}) => _store.commit((batch) {
-    batch
-      ..delete(_accounts.doc(id))
+    _store.deleteForGood(batch, [
+      _accounts.doc(id),
       // Nothing uses the account, so its Round Up portfolio never received a contribution.
-      ..delete(_portfolios.doc(SetupRules.roundUpPortfolioId(id)));
-    for (final statement in statements) {
-      batch.delete(_statements.doc(statement));
-    }
+      _portfolios.doc(SetupRules.roundUpPortfolioId(id)),
+      for (final statement in statements) _statements.doc(statement),
+    ]);
     _store.audit(batch, _accounts.doc(id), 'Conta sem utilização apagada');
   });
 
@@ -156,7 +160,7 @@ class FirestoreSetupRepository implements SetupRepository {
 
   @override
   void deleteMethod(String id) => _store.commit((batch) {
-    batch.delete(_methods.doc(id));
+    _store.deleteForGood(batch, [_methods.doc(id)]);
     _store.audit(batch, _methods.doc(id), 'Método de pagamento sem utilização apagado');
   });
 

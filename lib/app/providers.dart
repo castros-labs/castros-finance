@@ -36,7 +36,22 @@ import '../domain/recurring/recurring_rules.dart';
 
 /// Composition root: the only place that knows which repositories are used.
 final _storeProvider = Provider<FinanceStore>((ref) {
-  final store = FinanceStore();
+  final prefs = ref.watch(sharedPreferencesProvider);
+  // The emulators and each project have their own copy of the data.
+  const prefix = 'finance.sync.${AppConfig.useEmulators ? 'emulator' : AppConfig.firebaseProjectId}.';
+  final store = FinanceStore(
+    marks: (
+      read: (name) => prefs.getString('$prefix$name'),
+      write: (name, mark) => unawaited(prefs.setString('$prefix$name', mark)),
+    ),
+  );
+  // Ending the session wipes the local copy: the next one starts by reading everything.
+  ref.listen(ownerSessionProvider.select((session) => session.status), (_, status) {
+    if (status != SessionStatus.signingOut && status != SessionStatus.signedOut) return;
+    for (final key in prefs.getKeys().where((key) => key.startsWith(prefix)).toList()) {
+      unawaited(prefs.remove(key));
+    }
+  }, fireImmediately: true);
   ref.onDispose(store.dispose);
   return store;
 });

@@ -75,9 +75,17 @@ Neutral movements (transfers, card payments, investments, settlements, third-par
 
 ### Reads
 
-Início never reads the transactions of the month. It listens to `finance/main`, `system/settings`, 2 summaries, the pending transactions and these small collections: accounts, payment methods, categories, entities, category rules, statements, third parties, recurring and portfolios. The reference data is needed to create, review and confirm recurring items.
+Início never reads the transactions of the month. It listens to `finance/main`, `system/settings`, 2 summaries, the pending transactions and 9 reference collections: accounts, payment methods, categories, entities, category rules, statements, third parties, recurring and portfolios. The reference data is needed to create, review and confirm recurring items.
 
-> **Known gap:** a full open read **58 documents** in the emulator (23 of them categories, with 3 entities and 9 recurring items), above the 30 of RF-HUB-42, and it grows with entities, rules and statements. Firestore charges the full set again only when the listener was disconnected for more than 30 minutes; before that, only what changed. 20 full opens a day are about 1 200 reads, 2.4% of the free daily quota.
+The reference collections come from the copy on the phone, and the server is only asked for their changes ([Changes only](../05-architecture.md#changes-only-reference-collections)). A normal open reads:
+
+| What | Documents |
+|---|---|
+| `finance/main`, `system/settings`, 2 summaries | 4 |
+| 9 reference collections | 9 (a query without results is charged as one) + the documents that changed |
+| Pending transactions | as many as there are |
+
+Measured in the emulator: **9 reads for the reference collections with 3 entities and with 203**, instead of one per document. A full read (first open, after signing out, after a delete, every 30 days) is above the 30 of RF-HUB-42, which excludes it.
 
 ## Hub: Finance dashboard
 

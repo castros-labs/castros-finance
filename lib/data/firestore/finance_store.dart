@@ -6,13 +6,17 @@ import 'package:flutter/foundation.dart';
 
 import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
+import 'cached_collection.dart';
 import 'firestore_json.dart';
 
 /// What the repositories share: `finance/main`, contract-checked reads, batches that do not wait
 /// for the server and the audit trail.
 class FinanceStore {
+  FinanceStore({required this._marks});
+
   static const _serverTimeout = Duration(seconds: 10);
 
+  final SyncMarks _marks;
   final _writeErrors = StreamController<String>.broadcast();
 
   // Never cached: signing out terminates the instance and the next session gets a new one.
@@ -32,10 +36,28 @@ class FinanceStore {
     Query<Map<String, dynamic>> query,
     T Function(Object? json) decode,
     int Function(Doc<T> a, Doc<T> b) compare,
-  ) => query.snapshots(includeMetadataChanges: true).map((snapshot) {
+  ) => query.snapshots(includeMetadataChanges: true).map((snapshot) => _decode(snapshot, decode, compare));
+
+  /// A whole reference collection. It comes from the copy on the phone, and only the changes are
+  /// read from the server: opening the app does not cost more as the collection grows (RF-HUB-42).
+  Stream<DocList<T>> watchCached<T>(
+    CollectionReference<Map<String, dynamic>> collection,
+    T Function(Object? json) decode,
+    int Function(Doc<T> a, Doc<T> b) compare,
+  ) => CachedCollection(
+    collection,
+    main: main,
+    marks: _marks,
+  ).snapshots.map((snapshot) => _decode(snapshot, decode, compare));
+
+  DocList<T> _decode<T>(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    T Function(Object? json) decode,
+    int Function(Doc<T> a, Doc<T> b) compare,
+  ) {
     final docs = [for (final doc in snapshot.docs) ?read(doc, decode)];
     return DocList(docs..sort(compare), invalid: snapshot.docs.length - docs.length);
-  });
+  }
 
   /// Null when the document does not exist or breaks its contract.
   Doc<T>? read<T>(DocumentSnapshot<Map<String, dynamic>> doc, T Function(Object? json) decode) {
@@ -108,6 +130,17 @@ class FinanceStore {
     } on Object {
       return false; // Not known: better one warning too many.
     }
+  }
+
+  /// Deletes documents of reference collections and tells the other devices, which only ask for
+  /// changes and would never notice.
+  void deleteForGood(WriteBatch batch, Iterable<DocumentReference<Map<String, dynamic>>> documents) {
+    documents.forEach(batch.delete);
+    batch.set(main, {
+      'schemaVersion': 1,
+      'lastDeletionAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// Append-only entry (RF-HUB-38). No names or amounts in the summary.

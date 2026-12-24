@@ -450,6 +450,20 @@ Funcionalidade: Ver o que precisa de mim e como corre o mês
     Quando toco em "Gastos"
     Então abro os Movimentos de dezembro só com os gastos
     E "Voltar" devolve-me ao Início
+
+  Cenário: INI-08 — vários extratos do mesmo cartão
+    Dado que o "Cartão B" tem os extratos de outubro (59,98 €) e de novembro (40,00 €) por pagar
+    Então a Atenção mostra uma só linha "2 extratos Cartão B" com 99,98 €
+    E a data de pagamento do mais antigo
+    Quando toco nessa linha
+    Então abro o cartão, com os dois extratos
+
+  Cenário: INI-09 — alterações feitas noutro aparelho
+    Dado que a app está fechada
+    E que noutro aparelho mudei o nome de uma conta e apaguei outra
+    Quando abro a app com rede
+    Então a conta aparece com o nome novo
+    E a conta apagada já não aparece
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)
