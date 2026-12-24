@@ -39,7 +39,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
 
   @override
   Stream<DocList<FinanceCardStatement>> watchStatements() =>
-      _store.watch(_statements, FinanceCardStatement.fromJson, (a, b) => a.id.compareTo(b.id));
+      _store.watchCached(_statements, FinanceCardStatement.fromJson, (a, b) => a.id.compareTo(b.id));
 
   @override
   Stream<DocList<FinanceTransaction>> watchStatementTransactions(String statementId) =>

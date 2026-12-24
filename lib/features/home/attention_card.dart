@@ -1,3 +1,4 @@
+import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,8 +60,8 @@ class AttentionCard extends ConsumerWidget {
           onTap: () => context.push(Routes.recurring),
         ),
       for (final card in cards)
-        for (final bill in card.bills)
-          if (bill.isToPay) _billTile(context, card, bill, isLate: bill.paymentDate.isBefore(today)),
+        if ([...card.bills.where((bill) => bill.isToPay)] case final bills when bills.isNotEmpty)
+          _billsTile(context, card, bills, today: today),
       if (pending.isNotEmpty) const PendingList(max: _max, isPrivate: true),
       if (pending.length > _max) _more(context, 'Ver todos (${pending.length})', Routes.pending),
     ];
@@ -85,16 +86,19 @@ class AttentionCard extends ConsumerWidget {
     );
   }
 
-  /// A closed statement stays here until it is paid (RF-FIN-33).
-  Widget _billTile(BuildContext context, CardBills card, CardBill bill, {required bool isLate}) {
+  /// A closed statement stays here until it is paid (RF-FIN-33). One line per card, so that several
+  /// statements do not push the balances off the screen.
+  Widget _billsTile(BuildContext context, CardBills card, List<CardBill> bills, {required LisbonDate today}) {
     final scheme = Theme.of(context).colorScheme;
-    final date = PtFormat.date(bill.paymentDate);
+    final oldest = bills.map((bill) => bill.paymentDate).reduce((a, b) => b.isBefore(a) ? b : a);
+    final date = PtFormat.date(oldest);
+    final when = oldest.isBefore(today) ? 'Por pagar desde $date' : 'A pagar a $date';
     return ListTile(
       leading: Icon(Icons.credit_card, color: scheme.error),
-      title: Text('Extrato ${card.name}'),
-      subtitle: Text(isLate ? 'Por pagar desde $date' : 'A pagar a $date'),
+      title: Text(bills.length == 1 ? 'Extrato ${card.name}' : '${bills.length} extratos ${card.name}'),
+      subtitle: Text(when),
       trailing: PrivateText(
-        PtFormat.money(bill.due),
+        PtFormat.money(Money.sum(bills.map((bill) => bill.due))),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.error),
       ),
       onTap: () => context.push(Routes.card(card.accountId)),

@@ -124,6 +124,19 @@ Effects are added per document before writing, so an edit that changes nothing i
 
 The TypeScript twin in the Hub (`src/data/finance/ledgerWriter.ts`) uses the same `EffectsCalculator` rules and also adds the receipt. The shared vectors and an integration test in the emulator (same operations from both clients → identical summaries) keep them aligned.
 
+### Changes only: reference collections
+
+`CachedCollection` keeps accounts, payment methods, categories, portfolios, entities, category rules, statements, third parties and recurring in sync without reading them in full on every open (RF-HUB-42). The screen listens to the copy on the phone (`ListenSource.cache`); a second listener asks the server for `updatedAt > mark`, and what it receives lands in the same copy.
+
+The **mark** is the newest `updatedAt` the server confirmed. It is kept in the preferences of the phone with the number of documents, without names or amounts, and it is removed when the session ends. `SyncPolicy` reads the whole collection again when:
+
+- there is no mark: first open, after signing out, or the collection is empty;
+- the copy has fewer documents than the mark says;
+- `finance/main.lastDeletionAt` changed: a deleted document never shows up in a query of changes, so `FinanceStore.deleteForGood` writes it with every physical delete;
+- 30 days passed since the last full read, or the clock of the phone went back.
+
+With an empty copy the screen waits for the server, so that an existing account never looks like a new one. A new repository that writes to one of these collections must set `updatedAt`.
+
 ## State management and data flow
 
 - **Riverpod** providers expose Firestore streams (`snapshots(includeMetadataChanges: true)`), so the UI can show "pendente de sincronização" via `hasPendingWrites`.

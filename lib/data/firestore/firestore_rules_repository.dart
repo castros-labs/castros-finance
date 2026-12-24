@@ -16,11 +16,12 @@ class FirestoreRulesRepository implements RulesRepository {
 
   @override
   Stream<DocList<FinanceEntity>> watchEntities() => _store
-      .watch(_store.collection('entities'), FinanceEntity.fromJson, _latestFirst)
+      .watchCached(_store.collection('entities'), FinanceEntity.fromJson, _latestFirst)
       .map((list) => DocList([...list.docs.where((e) => e.value.deletedAt?.value == null)], invalid: list.invalid));
 
   @override
-  Stream<DocList<FinanceCategoryRule>> watchRules() => _store.watch(_rules, FinanceCategoryRule.fromJson, _byLevel);
+  Stream<DocList<FinanceCategoryRule>> watchRules() =>
+      _store.watchCached(_rules, FinanceCategoryRule.fromJson, _byLevel);
 
   static int _latestFirst(Doc<FinanceEntity> a, Doc<FinanceEntity> b) {
     final byUse = switch ((a.value.lastUsedAt, b.value.lastUsedAt)) {

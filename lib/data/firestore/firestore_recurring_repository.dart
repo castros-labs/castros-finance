@@ -15,11 +15,12 @@ class FirestoreRecurringRepository implements RecurringRepository {
   CollectionReference<Map<String, dynamic>> get _recurring => _store.collection('recurring');
 
   @override
-  Stream<DocList<FinanceRecurring>> watchRecurring() => _store.watch(_recurring, FinanceRecurring.fromJson, (a, b) {
-    final byDate = a.value.nextDueDate.compareTo(b.value.nextDueDate);
-    if (byDate != 0) return byDate;
-    return normalizeText(a.value.template.description).compareTo(normalizeText(b.value.template.description));
-  });
+  Stream<DocList<FinanceRecurring>> watchRecurring() =>
+      _store.watchCached(_recurring, FinanceRecurring.fromJson, (a, b) {
+        final byDate = a.value.nextDueDate.compareTo(b.value.nextDueDate);
+        if (byDate != 0) return byDate;
+        return normalizeText(a.value.template.description).compareTo(normalizeText(b.value.template.description));
+      });
 
   @override
   void create(FinanceRecurring recurring) =>
@@ -33,7 +34,7 @@ class FirestoreRecurringRepository implements RecurringRepository {
 
   @override
   void delete(String id) => _store.commit((batch) {
-    batch.delete(_recurring.doc(id));
+    _store.deleteForGood(batch, [_recurring.doc(id)]);
     _store.audit(batch, _recurring.doc(id), 'Movimento recorrente apagado');
   });
 

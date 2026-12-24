@@ -15,7 +15,7 @@ class FirestoreThirdPartyRepository implements ThirdPartyRepository {
   CollectionReference<Map<String, dynamic>> get _thirdParties => _store.collection('thirdParties');
 
   @override
-  Stream<DocList<FinanceThirdParty>> watchThirdParties() => _store.watch(
+  Stream<DocList<FinanceThirdParty>> watchThirdParties() => _store.watchCached(
     _thirdParties,
     FinanceThirdParty.fromJson,
     (a, b) => normalizeText(a.value.name).compareTo(normalizeText(b.value.name)),
@@ -39,7 +39,7 @@ class FirestoreThirdPartyRepository implements ThirdPartyRepository {
 
   @override
   void delete(String id) => _store.commit((batch) {
-    batch.delete(_thirdParties.doc(id));
+    _store.deleteForGood(batch, [_thirdParties.doc(id)]);
     _store.audit(batch, _thirdParties.doc(id), 'Terceiro sem movimentos apagado');
   });
 
