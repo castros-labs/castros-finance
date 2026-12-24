@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/routes.dart';
-import '../../app/strings.dart';
+import '../routes.dart';
+import '../strings.dart';
 import '../../application/doc.dart';
 import '../../domain/ledger/third_party_share.dart';
 
@@ -102,6 +102,8 @@ class ThirdPartyField extends StatelessWidget {
                   if (selected != null && !people.any((person) => person.id == selected))
                     DropdownMenuItem(value: selected, child: const Text('—')),
                 ],
+                validator: (id) =>
+                    id == null || people.any((person) => person.id == id) ? null : 'Escolha outra pessoa.',
                 onChanged: (id) => onChanged(choice.withPerson(id)),
               ),
             ),

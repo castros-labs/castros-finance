@@ -19,6 +19,10 @@ String signedAmount(FinanceTransaction tx) => switch (tx.type) {
     tx.direction == FinanceDirection.incoming ? '+${PtFormat.money(tx.amountCents)}' : PtFormat.money(-tx.amountCents),
 };
 
+/// `conta em janeiro de 2027`, when a card purchase counts in another month (RF-FIN-28).
+String? otherMonth(FinanceTransaction tx) =>
+    tx.accountingMonth == tx.transactionDate.yearMonth ? null : 'conta em ${FinanceStrings.month(tx.accountingMonth)}';
+
 class TransactionTile extends StatelessWidget {
   const TransactionTile(this.transaction, {super.key, required this.setup, this.showsDate = false});
 
@@ -44,6 +48,8 @@ class TransactionTile extends StatelessWidget {
     final person = setup?.thirdParties.find(tx.thirdParty?.thirdPartyId)?.value.name;
     final detail = [
       if (showsDate) PtFormat.date(tx.transactionDate),
+      if (tx.status == FinanceTransactionStatus.pending) 'por confirmar',
+      if (tx.status == FinanceTransactionStatus.skipped) 'saltado',
       if (tx.description != title) tx.description,
       if (isTransfer)
         '$account → $toAccount'
@@ -53,8 +59,7 @@ class TransactionTile extends StatelessWidget {
             : '${category?.name ?? '—'}${tx.categorySource == FinanceCategorySource.history ? ' (sugerida)' : ''}',
         account,
       ],
-      // A card purchase counts in the month its statement is paid (RF-FIN-28).
-      if (tx.accountingMonth != tx.transactionDate.yearMonth) 'conta em ${FinanceStrings.month(tx.accountingMonth)}',
+      ?otherMonth(tx),
       if (tx.thirdParty case final party? when !isSettlement)
         '${person ?? '—'}: ${PtFormat.money(party.shareCents)}'
       // The description keeps the name the person had then.

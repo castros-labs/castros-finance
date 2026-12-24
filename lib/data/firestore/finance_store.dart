@@ -78,10 +78,11 @@ class FinanceStore {
   ///
   /// Every batch creates a receipt. The SDK sends a batch again when its confirmation is lost, and
   /// increments would count twice: the rules only let a receipt be created, so they refuse the copy.
-  void commit(void Function(WriteBatch batch) fill, {bool quiet = false}) {
+  /// With a fixed [receiptId], the server accepts only one batch with it, ever.
+  void commit(void Function(WriteBatch batch) fill, {bool quiet = false, String? receiptId}) {
     final batch = _db.batch();
     fill(batch);
-    final receipt = collection('writes').doc();
+    final receipt = collection('writes').doc(receiptId);
     batch.set(receipt, {'at': FieldValue.serverTimestamp()});
     unawaited(
       batch.commit().catchError((Object error) async {

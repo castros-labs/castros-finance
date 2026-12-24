@@ -58,6 +58,7 @@ lib/
 │   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, part of a third party, StatementRules (dues, status, allocation)
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
+│   ├── recurring/                        # dates of the recurring transactions (finance-recurring.json)
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
 ├── application/                          # use cases + repository interfaces, by area (setup/, ledger/, …)
@@ -65,7 +66,7 @@ lib/
 └── features/                             # one folder per screen group (see 06-screens.md)
     ├── home/ · quick_add/ · transactions/ · accounts/ · cards/ · rules/
     ├── investments/ · savings/ · challenge/ · allocation/
-    ├── warranties/ · vehicles/ · third_parties/ · bridge_inbox/
+    ├── warranties/ · vehicles/ · third_parties/ · recurring/ · pending/ · bridge_inbox/
     └── settings/ · onboarding/ · payment_methods/ · categories/ · more/
 test/
 ├── domain/vectors_test.dart              # loads castros-hub/contracts/test-vectors/finance-*.json

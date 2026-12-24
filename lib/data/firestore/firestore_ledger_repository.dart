@@ -53,9 +53,28 @@ class FirestoreLedgerRepository implements LedgerRepository {
   Stream<DocList<FinanceTransaction>> watchThirdPartyTransactions(String thirdPartyId) =>
       _watch(_transactions.where('thirdParty.thirdPartyId', isEqualTo: thirdPartyId));
 
-  Stream<DocList<FinanceTransaction>> _watch(Query<Map<String, dynamic>> query) => _store
-      .watch(query, FinanceTransaction.fromJson, _newestFirst)
-      .map((list) => DocList([...list.docs.where((tx) => !_isDeleted(tx.value))], invalid: list.invalid));
+  @override
+  Stream<DocList<FinanceTransaction>> watchPending() => _watch(
+    _transactions.where('status', isEqualTo: FinanceTransactionStatus.pending.wire),
+    where: (tx) => true,
+    compare: (a, b) => _newestFirst(b, a),
+  );
+
+  @override
+  Stream<DocList<FinanceTransaction>> watchOccurrences(String recurringId) =>
+      _watch(_transactions.where('recurringId', isEqualTo: recurringId), where: (tx) => true);
+
+  /// Only what has effects, unless [where] says otherwise.
+  Stream<DocList<FinanceTransaction>> _watch(
+    Query<Map<String, dynamic>> query, {
+    bool Function(FinanceTransaction tx) where = _isConfirmed,
+    int Function(Doc<FinanceTransaction> a, Doc<FinanceTransaction> b) compare = _newestFirst,
+  }) => _store
+      .watch(query, FinanceTransaction.fromJson, compare)
+      .map(
+        (list) =>
+            DocList([...list.docs.where((tx) => !_isDeleted(tx.value) && where(tx.value))], invalid: list.invalid),
+      );
 
   @override
   Stream<Doc<FinanceTransaction>?> watchTransaction(String id) =>
@@ -71,6 +90,7 @@ class FirestoreLedgerRepository implements LedgerRepository {
       .snapshots()
       .map((snapshot) => _store.read(snapshot, FinanceMonthSummary.fromJson)?.value);
 
+  static bool _isConfirmed(FinanceTransaction tx) => tx.status == FinanceTransactionStatus.confirmed;
   static bool _isDeleted(FinanceTransaction tx) => tx.deletedAt?.value != null;
 
   /// Same day: the last one recorded comes first. Without a date it is still on its way to the server.
@@ -115,8 +135,8 @@ class FirestoreLedgerRepository implements LedgerRepository {
     _store.commit((batch) {
       batch.update(_transactions.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
       _apply(batch, effects, newStatement);
-      final isOther = after.entityId != before.value.entityId;
-      _applyEntities(batch, effects, usedId: isOther ? after.entityId : null, created: newEntity);
+      final isUsedNow = after.entityId != before.value.entityId || (_isConfirmed(after) && !_isConfirmed(before.value));
+      _applyEntities(batch, effects, usedId: isUsedNow ? after.entityId : null, created: newEntity);
     });
   }
 

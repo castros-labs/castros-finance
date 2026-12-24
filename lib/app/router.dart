@@ -12,6 +12,10 @@ import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
 import '../features/payment_methods/method_form_page.dart';
 import '../features/payment_methods/methods_page.dart';
+import '../features/pending/pending_page.dart';
+import '../features/recurring/recurring_form_page.dart';
+import '../features/recurring/recurring_list_page.dart';
+import '../features/recurring/recurring_page.dart';
 import '../features/rules/rules_page.dart';
 import '../features/rules/starter_rules_page.dart';
 import '../features/settings/settings_page.dart';
@@ -103,6 +107,17 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: Routes.settlement(':id'),
       builder: (context, state) => SettlementFormPage(id: state.pathParameters['id']),
+    ),
+    GoRoute(path: Routes.pending, builder: (context, state) => const PendingPage()),
+    GoRoute(path: Routes.recurring, builder: (context, state) => const RecurringListPage()),
+    GoRoute(
+      path: Routes.newRecurring,
+      builder: (context, state) => RecurringFormPage(transactionId: state.uri.queryParameters['movimento']),
+    ),
+    GoRoute(path: Routes.recurringItem(':id'), builder: (context, state) => RecurringPage(state.pathParameters['id']!)),
+    GoRoute(
+      path: Routes.editRecurring(':id'),
+      builder: (context, state) => RecurringFormPage(id: state.pathParameters['id']),
     ),
     GoRoute(path: Routes.rules, builder: (context, state) => const RulesPage()),
     GoRoute(path: Routes.starterRules, builder: (context, state) => const StarterRulesPage()),

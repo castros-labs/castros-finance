@@ -93,7 +93,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-18** | **Modelos recorrentes** (mensais, dia 1–28). Ao abrir a app ou o Hub, são criadas transações `pending` para cada mês em falta até hoje. Uma transação pendente **não afeta** saldos nem resumos até ser confirmada. Ações: confirmar (com edição do valor e da data), saltar este mês, desativar o modelo. | • Abrir a app ao fim de 2 meses sem a abrir cria 2 pendentes, não mais.<br>• A geração é idempotente: ID determinístico `rec-{templateId}-{YYYY-MM}`. |
+| **RF-FIN-18** | **Modelos recorrentes** (mensais, dia 1–28) de despesas, receitas e transferências, com valor fixo ou **"O valor varia"** e último mês opcional (**"Termina em"**). Ao abrir a app e à meia-noite, são criadas transações `pending` para cada mês em falta até hoje. Uma transação pendente **não afeta** saldos nem resumos até ser confirmada. Ações: confirmar (com edição do valor e da data), saltar este mês, parar, voltar a repetir e apagar o modelo. Um movimento já gravado pode passar a repetir-se ("Repetir todos os meses"). | • Abrir a app ao fim de 2 meses sem a abrir cria 2 pendentes, não mais.<br>• A geração é idempotente: ID determinístico `rec-{templateId}-{YYYY-MM}`, também no recibo de gravação, que o servidor só aceita uma vez.<br>• Um recorrente novo nunca cria meses para trás.<br>• Com "O valor varia", Confirmar abre primeiro o movimento; o valor confirmado é a sugestão do mês seguinte.<br>• Depois do último mês, o modelo para sozinho. |
 
 ### US-FIN-08 — Editar e eliminar sem estragar os saldos · `M` · R1
 

@@ -29,11 +29,21 @@ abstract final class FinanceStrings {
   static const onBehalfOf = 'Por conta de';
   static const settle = 'Registar acerto';
 
+  static const recurring = 'Recorrentes';
+  static const repeat = 'Repetir todos os meses';
+  static const pending = 'Pendentes';
+  static const confirm = 'Confirmar';
+  static const skip = 'Saltar';
+
+  static String left(int count) => count == 1 ? 'falta 1' : 'faltam $count';
+
   static const _months = [
     'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
   ];
   static const _weekdays = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+  static String monthName(int month) => _months[month - 1];
 
   /// `fevereiro de 2026`.
   static String month(YearMonth month) => '${_months[month.month - 1]} de ${month.year}';
@@ -72,6 +82,7 @@ abstract final class FinanceStrings {
     LedgerIssue.shareNotPossible => shareTooBig,
     LedgerIssue.directionMissing => 'Indique se recebeu ou pagou.',
     LedgerIssue.cardSettlement => 'Um acerto não pode usar um cartão de crédito.',
+    LedgerIssue.recurringEnded => 'O último mês já passou. Mude «Termina em».',
     LedgerIssue.readOnly => 'Este movimento não se altera aqui.',
   };
 

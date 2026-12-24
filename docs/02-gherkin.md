@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -334,6 +334,70 @@ Funcionalidade: Digitalizar a fatura e preencher a despesa
     Quando digitalizo uma fatura com o NIF 501000003 e o nome "LOJA A - COMÉRCIO ALIMENTAR, S.A."
     Então a entidade é "Loja A"
     E não é criada nenhuma entidade nova
+```
+
+## Funcionalidade: Movimentos recorrentes
+
+```gherkin
+# language: pt
+Funcionalidade: Confirmar os movimentos que se repetem todos os meses
+  Para não escrever a renda e as subscrições todos os meses
+  Como dono
+  Quero que apareçam por confirmar no dia certo e só contem depois disso
+
+  Contexto:
+    Dado a conta "Conta Ordem" com saldo de 2 000,00 €
+    E o recorrente "Senhorio A" de 500,00 €, ao dia 5, pago com "MB Way" da "Conta Ordem"
+
+  Cenário: REC-01 — dois meses sem abrir a app criam dois pendentes
+    Dado que a última vez criada foi a de outubro de 2026
+    Quando abro a app a 2026-12-23
+    Então vejo pendentes de 2026-11-05 e 2026-12-05
+    E o saldo da "Conta Ordem" continua 2 000,00 €
+    E abrir a app outra vez não cria mais nenhum
+
+  Cenário: REC-02 — confirmar com um toque
+    Dado um pendente de "Senhorio A" de 2026-12-05
+    Quando toco em "Confirmar" a 2026-12-23
+    Então fica uma despesa de 500,00 € com data 2026-12-05
+    E o saldo da "Conta Ordem" passa a 1 500,00 €
+    E "Desfazer" volta a pôr o movimento nos pendentes
+
+  Cenário: REC-03 — o valor varia
+    Dado o recorrente "Energia A" com "O valor varia" e 45,00 € como último valor
+    Quando toco em "Confirmar" e escrevo 52,30 €
+    Então a despesa fica com 52,30 €
+    E o mês seguinte sugere 52,30 €
+
+  Cenário: REC-04 — saltar um mês
+    Quando salto o pendente de dezembro
+    Então nenhum saldo nem resumo muda
+    E o mês fica no histórico do recorrente como "saltado"
+    E posso voltar a pô-lo nos pendentes
+
+  Cenário: REC-05 — o último mês
+    Dado o recorrente "Prestação" ao dia 10, que termina em março de 2027
+    Quando vejo o recorrente a 2027-01-02
+    Então leio "faltam 3"
+    E depois de criar o de março o recorrente para sozinho
+
+  Cenário: REC-06 — parar e voltar a repetir
+    Dado que parei "Senhorio A" em outubro de 2026
+    Quando o volto a repetir a 2027-01-02
+    Então a próxima vez é 2027-01-05
+    E não são criados os meses em que esteve parado
+
+  Cenário: REC-07 — outro aparelho cria o mesmo mês
+    Dado que confirmei o pendente de dezembro neste telemóvel
+    Quando um segundo aparelho, que ainda não o sabia, cria o de dezembro
+    Então o servidor recusa essa gravação
+    E o movimento continua confirmado
+
+  Cenário: REC-08 — usa algo que foi arquivado
+    Dado que arquivei o método "MB Way"
+    Quando chega o dia 5
+    Então não é criado nenhum pendente e o recorrente aparece "Por rever"
+    E quando escolho outro método são criados os meses em falta
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)
