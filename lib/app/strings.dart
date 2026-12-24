@@ -1,6 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 
+import '../domain/ledger/transaction_flow.dart';
 import '../domain/ledger/transaction_rules.dart';
 import '../domain/setup/setup_rules.dart';
 
@@ -36,6 +37,36 @@ abstract final class FinanceStrings {
   static const skip = 'Saltar';
 
   static String left(int count) => count == 1 ? 'falta 1' : 'faltam $count';
+
+  static const customizeHome = 'Personalizar Início';
+
+  /// `a 10 de novembro`, or `em novembro` when all of it counts.
+  static String comparedDate(LisbonDate date, {required bool isWholeMonth}) =>
+      isWholeMonth ? 'em ${monthName(date.month)}' : 'a ${date.day} de ${monthName(date.month)}';
+
+  /// `menos 45,00 € do que a 10 de novembro`.
+  static String comparedAmount(Money difference, String since) =>
+      _compared(difference.cents, PtFormat.money(difference.abs()), since);
+
+  static String comparedPoints(int points, String since) =>
+      _compared(points, points.abs() == 1 ? '1 ponto' : '${points.abs()} pontos', since);
+
+  static String _compared(int difference, String size, String since) =>
+      difference == 0 ? 'O mesmo que $since' : '${difference < 0 ? 'menos' : 'mais'} $size do que $since';
+
+  /// `Atualizado às 09:12`, with the day when it is not today.
+  static String updatedAt(DateTime at, {required LisbonDate today}) {
+    final date = LisbonDate(at.year, at.month, at.day);
+    final time = '${'${at.hour}'.padLeft(2, '0')}:${'${at.minute}'.padLeft(2, '0')}';
+    return date == today ? 'Atualizado às $time' : 'Atualizado a ${PtFormat.date(date)} às $time';
+  }
+
+  static String transactionFlow(TransactionFlow flow) => switch (flow) {
+    TransactionFlow.income => 'Rendimentos',
+    TransactionFlow.expense => 'Gastos',
+    TransactionFlow.activity => 'Atividades',
+    TransactionFlow.neutral => 'Transferências e outros',
+  };
 
   static const _months = [
     'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', //

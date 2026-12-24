@@ -59,6 +59,7 @@ lib/
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
 │   ├── categorization/
 │   ├── recurring/                        # dates of the recurring transactions (finance-recurring.json)
+│   ├── home/                             # month comparison, balances, next days and layout of Início (finance-month-comparison.json)
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
 ├── application/                          # use cases + repository interfaces, by area (setup/, ledger/, …)

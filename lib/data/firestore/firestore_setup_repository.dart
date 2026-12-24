@@ -47,6 +47,10 @@ class FirestoreSetupRepository implements SetupRepository {
   Stream<DocList<FinanceCategory>> watchCategories() =>
       _watch(_categories, FinanceCategory.fromJson, (c) => (c.order, c.name));
 
+  @override
+  Stream<DocList<FinancePortfolio>> watchPortfolios() =>
+      _watch(_portfolios, FinancePortfolio.fromJson, (p) => (0, p.name));
+
   /// Whole collection, sorted here: they are small and stay in memory.
   Stream<DocList<T>> _watch<T>(
     CollectionReference<Map<String, dynamic>> collection,

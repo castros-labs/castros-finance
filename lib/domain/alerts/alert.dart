@@ -1,6 +1,6 @@
 import 'package:castros_contracts/castros_contracts.dart';
 
-import '../ledger/statements.dart';
+import '../home/attention.dart';
 
 /// Kinds of the alert catalogue (docs/04-domain/warranties-vehicles-alerts.md). The others arrive
 /// with their modules.
@@ -42,7 +42,7 @@ final class Alert {
 /// One reminder per statement with something to pay, on the payment day of its card (RF-FIN-33). The
 /// statement in progress has one too: the app may not be opened again before that day.
 List<Alert> cardAlerts(
-  Iterable<({String accountId, String name, List<CardBill> bills})> cards, {
+  Iterable<CardBills> cards, {
   required LisbonDate today,
   required String Function(Money amount) formatMoney,
   required String Function(LisbonDate date) formatDate,

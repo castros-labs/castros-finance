@@ -7,6 +7,7 @@ import '../features/cards/card_page.dart';
 import '../features/cards/statement_page.dart';
 import '../features/categories/categories_page.dart';
 import '../features/categories/category_form_page.dart';
+import '../features/home/customize_home_page.dart';
 import '../features/home/home_page.dart';
 import '../features/more/more_page.dart';
 import '../features/onboarding/onboarding_page.dart';
@@ -57,6 +58,11 @@ GoRouter buildRouter() => GoRouter(
           routes: [GoRoute(path: Routes.more, builder: (context, state) => const MorePage())],
         ),
       ],
+    ),
+    GoRoute(path: Routes.customizeHome, builder: (context, state) => const CustomizeHomePage()),
+    GoRoute(
+      path: Routes.filteredTransactions,
+      builder: (context, state) => TransactionsPage(query: state.uri.queryParameters),
     ),
     GoRoute(
       path: Routes.newTransaction,

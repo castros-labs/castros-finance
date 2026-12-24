@@ -9,6 +9,7 @@ import '../application/alerts/alert_scheduler.dart';
 import '../application/categorization/rules_actions.dart';
 import '../application/categorization/rules_repository.dart';
 import '../application/doc.dart';
+import '../application/home/home_repository.dart';
 import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
 import '../application/recurring/recurring_actions.dart';
@@ -18,6 +19,7 @@ import '../application/setup/setup_repository.dart';
 import '../application/third_parties/third_party_actions.dart';
 import '../application/third_parties/third_party_repository.dart';
 import '../data/firestore/finance_store.dart';
+import '../data/firestore/firestore_home_repository.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
 import '../data/firestore/firestore_recurring_repository.dart';
 import '../data/firestore/firestore_rules_repository.dart';
@@ -25,6 +27,9 @@ import '../data/firestore/firestore_setup_repository.dart';
 import '../data/firestore/firestore_third_party_repository.dart';
 import '../data/notifications/local_alert_scheduler.dart';
 import '../domain/alerts/alert.dart';
+import '../domain/home/attention.dart';
+import '../domain/home/home_layout.dart';
+import '../domain/home/month_comparison.dart';
 import '../domain/ledger/statements.dart';
 import '../domain/ledger/transaction_rules.dart';
 import '../domain/recurring/recurring_rules.dart';
@@ -46,6 +51,7 @@ final thirdPartyRepositoryProvider = Provider<ThirdPartyRepository>(
 final recurringRepositoryProvider = Provider<RecurringRepository>(
   (ref) => FirestoreRecurringRepository(ref.watch(_storeProvider)),
 );
+final homeRepositoryProvider = Provider<HomeRepository>((ref) => FirestoreHomeRepository(ref.watch(_storeProvider)));
 
 /// The device's calendar date. The phone is assumed to be in Portugal.
 LisbonDate today() {
@@ -106,6 +112,9 @@ final methodsProvider = StreamProvider<DocList<FinancePaymentMethod>>(
 );
 final categoriesProvider = StreamProvider<DocList<FinanceCategory>>(
   (ref) => _perSession(ref, setupRepositoryProvider, (r) => r.watchCategories()),
+);
+final portfoliosProvider = StreamProvider<DocList<FinancePortfolio>>(
+  (ref) => _perSession(ref, setupRepositoryProvider, (r) => r.watchPortfolios()),
 );
 final entitiesProvider = StreamProvider<DocList<FinanceEntity>>(
   (ref) => _perSession(ref, rulesRepositoryProvider, (r) => r.watchEntities()),
@@ -226,6 +235,83 @@ final cardBillsProvider = Provider<Map<String, List<CardBill>>?>((ref) {
   };
 });
 
+/// Cards that are not archived, with their statements; null until everything is loaded.
+final activeCardsProvider = Provider<List<CardBills>?>((ref) {
+  final accounts = ref.watch(accountsProvider).value;
+  final bills = ref.watch(cardBillsProvider);
+  if (accounts == null || bills == null) return null;
+  return [
+    for (final account in accounts.docs)
+      if (!account.value.archived && account.value.creditCard != null)
+        (accountId: account.id, name: account.value.name, bills: bills[account.id] ?? const []),
+  ];
+});
+
+/// Next days of "Atenção" (RF-FIN-76); null until everything is loaded.
+final upcomingProvider = Provider<List<Upcoming>?>((ref) {
+  final cards = ref.watch(activeCardsProvider);
+  final recurring = ref.watch(recurringProvider).value;
+  if (cards == null || recurring == null) return null;
+  final toReview = ref.watch(recurringToReviewProvider);
+  return Attention.upcoming(
+    today: ref.watch(todayProvider),
+    cards: cards,
+    recurring: [
+      for (final item in recurring.docs)
+        if (!toReview.contains(item.id)) (id: item.id, value: item.value),
+    ],
+  );
+});
+
+/// This month against the same day of the previous one; null until both summaries are loaded.
+final monthComparisonProvider = Provider.autoDispose<MonthComparison?>((ref) {
+  final today = ref.watch(todayProvider);
+  final current = ref.watch(summaryProvider(today.yearMonth));
+  final previous = ref.watch(summaryProvider(today.yearMonth.addMonths(-1)));
+  if (!current.hasValue || !previous.hasValue) return null;
+  return MonthComparison.of(today, current: current.value, previous: previous.value);
+});
+
+final homeSettingsProvider = StreamProvider<HomeSettings>(
+  (ref) => _perSession(ref, homeRepositoryProvider, (r) => r.watch()),
+);
+final homeLayoutProvider = Provider<List<HomeSlot>>(
+  (ref) => HomeLayout.resolve(ref.watch(homeSettingsProvider).value?.layout),
+);
+
+/// The eye of the home screen, kept on this phone.
+final hideAmountsProvider = NotifierProvider<HideAmounts, bool>(HideAmounts.new);
+
+class HideAmounts extends Notifier<bool> {
+  static const _key = 'finance.hideHomeAmounts';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? false;
+
+  void toggle() {
+    state = !state;
+    unawaited(ref.read(sharedPreferencesProvider).setBool(_key, state));
+  }
+}
+
+/// When the phone last had what the server has. While `synced`, that is now.
+final lastSyncProvider = Provider<({bool synced, DateTime? at})>((ref) {
+  const key = 'finance.lastSync';
+  final prefs = ref.watch(sharedPreferencesProvider);
+  final synced = ref.watch(homeSettingsProvider.select((settings) => settings.value?.fromServer ?? false));
+  if (synced) {
+    void remember() => unawaited(prefs.setInt(key, DateTime.now().millisecondsSinceEpoch));
+    remember();
+    final lifecycle = AppLifecycleListener(onHide: remember);
+    ref.onDispose(() {
+      lifecycle.dispose();
+      remember();
+    });
+  }
+  final at = prefs.getInt(key);
+  return (synced: synced, at: at == null ? null : DateTime.fromMillisecondsSinceEpoch(at));
+});
+
 final alertSchedulerProvider = Provider<AlertScheduler>((ref) => LocalAlertScheduler());
 final alertsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
   // The owner may have changed it in the settings of the phone.
@@ -236,24 +322,14 @@ final alertsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
 
 /// Every reminder that should be scheduled (RF-FIN-71); null until everything is loaded.
 final alertsProvider = Provider<List<Alert>?>((ref) {
-  final bills = ref.watch(cardBillsProvider);
-  final accounts = ref.watch(accountsProvider).value;
+  final cards = ref.watch(activeCardsProvider);
   final recurring = ref.watch(recurringProvider).value;
   final pending = ref.watch(pendingProvider).value;
-  if (bills == null || accounts == null || recurring == null || pending == null) return null;
+  if (cards == null || recurring == null || pending == null) return null;
   final today = ref.watch(todayProvider);
   final toReview = ref.watch(recurringToReviewProvider);
   return [
-    ...cardAlerts(
-      [
-        for (final account in accounts.docs)
-          if (!account.value.archived)
-            (accountId: account.id, name: account.value.name, bills: bills[account.id] ?? const []),
-      ],
-      today: today,
-      formatMoney: PtFormat.money,
-      formatDate: PtFormat.date,
-    ),
+    ...cardAlerts(cards, today: today, formatMoney: PtFormat.money, formatDate: PtFormat.date),
     ...recurringAlerts([
       for (final tx in pending) (date: tx.value.transactionDate, name: tx.value.entityName ?? tx.value.description),
       for (final item in recurring.docs)

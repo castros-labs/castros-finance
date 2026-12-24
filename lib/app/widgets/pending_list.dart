@@ -12,6 +12,7 @@ import '../strings.dart';
 import 'async_docs.dart';
 import 'category_icons.dart';
 import 'feedback.dart';
+import 'private_text.dart';
 import 'transaction_tile.dart';
 
 typedef Confirmed = ({Doc<FinanceTransaction> saved, VoidCallback undo});
@@ -42,9 +43,14 @@ Future<Confirmed?> confirmPending(
   );
 }
 
-void showConfirmed(BuildContext context, Confirmed confirmed, {VoidCallback? onUndo}) {
+void showConfirmed(BuildContext context, Confirmed confirmed, {VoidCallback? onUndo, bool hidesAmount = false}) {
   final tx = confirmed.saved.value;
-  final text = ['Confirmado', tx.entityName ?? tx.description, signedAmount(tx), ?otherMonth(tx)].join(' · ');
+  final text = [
+    'Confirmado',
+    tx.entityName ?? tx.description,
+    if (!hidesAmount) signedAmount(tx),
+    ?otherMonth(tx),
+  ].join(' · ');
   showUndo(context, text, () {
     onUndo?.call();
     confirmed.undo();
@@ -59,39 +65,15 @@ void skipPending(BuildContext context, WidgetRef ref, Doc<FinanceTransaction> pe
   });
 }
 
-/// "Pendentes" of the home screen: nothing when there is nothing to do.
-class PendingSection extends ConsumerWidget {
-  const PendingSection({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasPending = ref.watch(pendingProvider).value?.isNotEmpty ?? false;
-    final toReview = ref.watch(recurringToReviewProvider).length;
-    if (!hasPending && toReview == 0) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(FinanceStrings.pending, style: Theme.of(context).textTheme.titleSmall),
-        ),
-        if (toReview > 0)
-          ListTile(
-            leading: Icon(Icons.warning_amber, color: scheme.error),
-            title: Text(toReview == 1 ? '1 recorrente por rever' : '$toReview recorrentes por rever'),
-            subtitle: const Text('Usa algo que foi arquivado ou apagado.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(Routes.recurring),
-          ),
-        const PendingList(),
-      ],
-    );
-  }
-}
-
+/// Pending transactions, oldest first, with "Confirmar" and "Saltar".
 class PendingList extends ConsumerStatefulWidget {
-  const PendingList({super.key});
+  const PendingList({super.key, this.max, this.isPrivate = false});
+
+  /// Shows only the first ones.
+  final int? max;
+
+  /// On the home screen, where the owner can hide the amounts.
+  final bool isPrivate;
 
   @override
   ConsumerState<PendingList> createState() => _PendingListState();
@@ -107,7 +89,12 @@ class _PendingListState extends ConsumerState<PendingList> {
     if (confirmed == null) {
       _answered.remove(pending.id);
     } else if (mounted) {
-      showConfirmed(context, confirmed, onUndo: () => _answered.remove(pending.id));
+      showConfirmed(
+        context,
+        confirmed,
+        onUndo: () => _answered.remove(pending.id),
+        hidesAmount: widget.isPrivate && ref.read(hideAmountsProvider),
+      );
     }
   }
 
@@ -126,10 +113,11 @@ class _PendingListState extends ConsumerState<PendingList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final tx in pending)
+        for (final tx in pending.take(widget.max ?? pending.length))
           _PendingTile(
             tx,
             setup: setup,
+            isPrivate: widget.isPrivate,
             // Without its template nobody knows: better one tap more than the wrong amount.
             isVariable: recurring.find(tx.value.recurringId)?.value.variableAmount ?? true,
             onConfirm: () => _confirm(tx, setup),
@@ -144,6 +132,7 @@ class _PendingTile extends StatelessWidget {
   const _PendingTile(
     this.pending, {
     required this.setup,
+    required this.isPrivate,
     required this.isVariable,
     required this.onConfirm,
     required this.onSkip,
@@ -151,6 +140,7 @@ class _PendingTile extends StatelessWidget {
 
   final Doc<FinanceTransaction> pending;
   final LedgerSetup setup;
+  final bool isPrivate;
   final bool isVariable;
   final VoidCallback onConfirm;
   final VoidCallback onSkip;
@@ -186,7 +176,9 @@ class _PendingTile extends StatelessWidget {
               if (isVariable) 'confirme o valor',
             ].join(' · '),
           ),
-          trailing: Text(signedAmount(tx), style: theme.textTheme.titleMedium),
+          trailing: isPrivate
+              ? PrivateText(signedAmount(tx), style: theme.textTheme.titleMedium)
+              : Text(signedAmount(tx), style: theme.textTheme.titleMedium),
           onTap: open,
         ),
         Padding(

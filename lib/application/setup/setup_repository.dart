@@ -15,6 +15,7 @@ abstract interface class SetupRepository {
   Stream<DocList<FinanceAccount>> watchAccounts();
   Stream<DocList<FinancePaymentMethod>> watchMethods();
   Stream<DocList<FinanceCategory>> watchCategories();
+  Stream<DocList<FinancePortfolio>> watchPortfolios();
 
   String newAccountId();
   String newMethodId();

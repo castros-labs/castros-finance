@@ -40,6 +40,8 @@ Let **X** = `amountCents`, **s** = third-party share (`thirdParty.shareCents`, 0
 | `settlement` `in` | + X | — | neutral += X | Third party −= X |
 | `settlement` `out` | − X | — | neutral += X | Third party += X |
 
+**By day:** what a row adds to `incomeCents`, `expenseCents` or the activities is also added to `incomeByDay[DD]`, `expenseByDay[DD]` or `activityByDay[DD]` (net) of the same summary. `DD` is the day of `transactionDate`, or `01` when the transaction was made before month `M` (card purchases). These maps only serve the comparison with [the same day last month](net-worth-and-dashboards.md#comparison-with-last-month).
+
 All rows also do `summaries/{M}.txCount += 1`. Every update uses `FieldValue.increment`, so the batch is commutative and safe offline (RNF-07).
 
 **Example (RF-FIN-15):** an expense of 40,00 € at Hipermercado A, 50/50 with Familiar A, paid by Multibanco. Multibanco goes down by 40,00 €, `expenseCents` up by 20,00 €, `neutralCents` up by 20,00 €, and Familiar A's balance up by 20,00 € (he owes 20,00 €).
