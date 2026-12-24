@@ -3,7 +3,7 @@ import 'package:castros_contracts/castros_contracts.dart';
 enum LedgerDoc { account, summary, statement, portfolio, thirdParty, entity }
 
 /// One number inside one document. [entry] is the key when [field] is a map (`byCategory`, `byGroup`,
-/// `categoryStats`).
+/// `incomeByDay`, `categoryStats`…).
 typedef LedgerKey = ({LedgerDoc doc, String id, String field, String? entry});
 
 /// What transactions add to balances and totals: cents (or a count) per number. Effects can be added
@@ -56,6 +56,10 @@ final class LedgerEffects {
       if (tx.thirdParty case final party?) add(LedgerDoc.thirdParty, party.thirdPartyId, 'balanceCents', value);
     }
 
+    // A card purchase dated before the month it counts in is there from its first day.
+    final isSameMonth = tx.transactionDate.yearMonth == tx.accountingMonth;
+    final day = '${isSameMonth ? tx.transactionDate.day : 1}'.padLeft(2, '0');
+
     void byCategory() {
       if (category == null) return; // "Por categorizar": in the total only.
       summary('byCategory', own, tx.categoryId);
@@ -72,8 +76,10 @@ final class LedgerEffects {
         account(tx.accountId, -(amount + roundUp));
         if (category?.kind == FinanceCategoryKind.activity) {
           summary('activityOutCents', own);
+          summary('activityByDay', -own, day);
         } else {
           summary('expenseCents', own);
+          summary('expenseByDay', own, day);
           byCategory();
         }
         summary('neutralCents', share);
@@ -90,8 +96,10 @@ final class LedgerEffects {
         account(tx.accountId, amount);
         if (category?.kind == FinanceCategoryKind.activity) {
           summary('activityInCents', own);
+          summary('activityByDay', own, day);
         } else {
           summary('incomeCents', own);
+          summary('incomeByDay', own, day);
           byCategory();
         }
         summary('neutralCents', share);

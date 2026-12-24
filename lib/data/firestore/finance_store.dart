@@ -20,6 +20,9 @@ class FinanceStore {
   DocumentReference<Map<String, dynamic>> get main => _db.collection('finance').doc('main');
   CollectionReference<Map<String, dynamic>> collection(String name) => main.collection(name);
 
+  /// Owner settings shared with the Hub.
+  DocumentReference<Map<String, dynamic>> get systemSettings => _db.collection('system').doc('settings');
+
   /// Error codes of writes refused by the server.
   Stream<String> get writeErrors => _writeErrors.stream;
 

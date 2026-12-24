@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -398,6 +398,58 @@ Funcionalidade: Confirmar os movimentos que se repetem todos os meses
     Quando chega o dia 5
     Então não é criado nenhum pendente e o recorrente aparece "Por rever"
     E quando escolho outro método são criados os meses em falta
+```
+
+## Funcionalidade: Início
+
+```gherkin
+# language: pt
+Funcionalidade: Ver o que precisa de mim e como corre o mês
+  Para decidir sem percorrer listas
+  Como dono
+  Quero abrir a app e ver primeiro o que falta tratar e depois os números do mês
+
+  Contexto:
+    Dado que em novembro gastei 210,00 € até ao dia 10 e 260,00 € no mês inteiro
+
+  Cenário: INI-01 — nada por tratar
+    Dado que não há pendentes, extratos por pagar nem nada nos próximos 7 dias
+    Quando abro a app
+    Então o cartão "Atenção" aparece em primeiro lugar com "Nada pendente"
+
+  Cenário: INI-02 — muitos pendentes não escondem o resto
+    Dado que há 9 pendentes por confirmar
+    Quando abro a app
+    Então vejo 3 pendentes e "Ver todos (9)"
+
+  Cenário: INI-03 — comparar com o mesmo dia do mês anterior
+    Dado que gastei 300,00 € em dezembro
+    Quando abro a app a 2026-12-10
+    Então "Gastos" mostra 300,00 € e "mais 90,00 € do que a 10 de novembro"
+    E a 2026-12-31 compara com os 260,00 € do mês inteiro
+
+  Cenário: INI-04 — o mês anterior não tem os totais por dia
+    Dado que novembro foi gravado sem os totais por dia
+    Quando abro a app a 2026-12-10
+    Então "Gastos" mostra 300,00 € sem comparação
+
+  Cenário: INI-05 — personalizar o ecrã sem rede
+    Dado que estou sem rede
+    Quando ponho "Round Up" antes de "Saldos" e escondo "Este mês"
+    Então o Início muda logo e mantém-se depois de reabrir a app
+    E o cartão "Atenção" continua em primeiro lugar
+    E as definições do Hub e da Tech não mudam quando a rede volta
+
+  Cenário: INI-06 — esconder os valores
+    Quando toco em "Esconder valores"
+    Então todos os valores do Início passam a "•••"
+    E continuam escondidos depois de reiniciar a app
+    E os outros ecrãs continuam a mostrar os valores
+
+  Cenário: INI-07 — cada número abre a sua lista
+    Quando toco em "Gastos"
+    Então abro os Movimentos de dezembro só com os gastos
+    E "Voltar" devolve-me ao Início
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)

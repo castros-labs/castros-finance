@@ -47,15 +47,37 @@ The snapshot is taken at the first open after the month changes. It is therefore
 
 Neutral movements (transfers, card payments, investments, settlements, third-party shares, bridge) **never** enter these KPIs.
 
+### Comparison with last month
+
+`MonthComparison` (`lib/domain/home/`) compares the current month so far with the previous month **up to the same day**, from the `*ByDay` maps of the two summaries. Shared vector: [`finance-month-comparison.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-month-comparison.json).
+
+| Case | Rule |
+|---|---|
+| Last day of the month, or a day that the previous month does not have | Compares with the whole previous month, from its totals |
+| Card purchase made before the month it counts in | Counts on day 1 of that month, in both months |
+| The days of the previous month do not add up to its totals (recorded before the days existed) | The figures appear without a comparison |
+| Savings rate | Whole percent, rounded half-even; the difference is in points |
+| Top 3 categories | Expense categories above zero; "Por categorizar" takes part like a category. Ties go by category id, with "Por categorizar" last |
+
 ## App: Início (home)
 
-| Block | Data | Reads |
+| Card | Content | Tapping opens |
 |---|---|---|
-| Registo rápido | — | — |
-| Saldos | Accounts (carousel), card available limit | accounts (~12 docs, cached) |
-| Este mês | Income, expenses, savings rate, activities | 1 × `summaries/{M}` |
-| Pendentes | Pending transactions (recurring + bridge), closed statements with due > 0 | 1 query each |
-| Próximos alertas | Next 30 days (vehicles, warranties, CA, PPR, card) | Local schedule mirror (Drift) |
+| **Atenção** (always first) | Recurring to review, statements to pay, at most 3 pending items and "Ver todos (N)", then card payments and recurring items of the next 7 days. "Nada pendente" when empty | The item, the card or the recurring transaction |
+| Saldos | **Disponível** (cash and current accounts, not archived) and a carousel of accounts; a card shows its debt and available limit | Transactions of that account |
+| Este mês | Income, expenses, activities (if any) and savings rate, each against the same day last month; top 3 categories | Transactions of the month with the same filter |
+| Round Up | This month and total. Hidden while no method uses it and nothing was saved | Transactions with Round Up |
+
+- **Eye button:** replaces every amount on Início with "•••" (screen readers say "Valor escondido"). The choice stays on the device; other screens and notifications do not change.
+- **Personalizar Início:** order and hidden cards in `system/settings.dashboards.finance`. Writes only that field, because the Hub and the Tech app share the document.
+- **Freshness:** "Atualizado agora", or "Atualizado às hh:mm" while the data comes from the cache.
+- The challenge, warranties, vehicles and the bridge join these cards in their own releases.
+
+### Reads
+
+Início never reads the transactions of the month. It listens to `finance/main`, `system/settings`, 2 summaries, the pending transactions and these small collections: accounts, payment methods, categories, entities, category rules, statements, third parties, recurring and portfolios. The reference data is needed to create, review and confirm recurring items.
+
+> **Known gap:** a full open read **58 documents** in the emulator (23 of them categories, with 3 entities and 9 recurring items), above the 30 of RF-HUB-42, and it grows with entities, rules and statements. Firestore charges the full set again only when the listener was disconnected for more than 30 minutes; before that, only what changed. 20 full opens a day are about 1 200 reads, 2.4% of the free daily quota.
 
 ## Hub: Finance dashboard
 

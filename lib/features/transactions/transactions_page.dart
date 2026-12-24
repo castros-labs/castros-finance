@@ -14,15 +14,21 @@ import 'transaction_filter.dart';
 
 /// Transactions of one accounting month (RF-FIN-12…20, 28).
 class TransactionsPage extends ConsumerStatefulWidget {
-  const TransactionsPage({super.key});
+  const TransactionsPage({super.key, this.query = const {}});
+
+  /// Month and filters of `Routes.transactionList`; empty in the tab.
+  final Map<String, String> query;
 
   @override
   ConsumerState<TransactionsPage> createState() => _TransactionsPageState();
 }
 
 class _TransactionsPageState extends ConsumerState<TransactionsPage> {
-  var _month = today().yearMonth;
-  var _filter = const TransactionFilter();
+  late var _month = switch (widget.query['mes']) {
+    final month? => YearMonth.parse(month),
+    null => today().yearMonth,
+  };
+  late var _filter = TransactionFilter.fromQuery(widget.query);
   final _search = TextEditingController();
 
   @override
@@ -60,12 +66,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                         tooltip: 'Limpar pesquisa',
                         onPressed: () {
                           _search.clear();
-                          setState(() => _filter = _filter.withText(''));
+                          setState(() => _filter = _filter.copyWith(text: ''));
                         },
                       ),
                 isDense: true,
               ),
-              onChanged: (text) => setState(() => _filter = _filter.withText(text)),
+              onChanged: (text) => setState(() => _filter = _filter.copyWith(text: text)),
               // Otherwise the keyboard comes back every time a page over this one closes.
               onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             ),
