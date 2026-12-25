@@ -2,6 +2,7 @@ import 'package:castros_contracts/castros_contracts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/doc.dart';
+import '../strings.dart';
 
 /// Merchant of a transaction: the recent ones to tap, a search while typing, and a new one when the
 /// name does not exist yet (RF-FIN-09, 11).
@@ -14,6 +15,8 @@ class EntityField extends StatelessWidget {
     required this.newHint,
     required this.onChanged,
     required this.validator,
+    this.focusNode,
+    this.isFromReceipt = false,
   });
 
   static const _shown = 6;
@@ -30,6 +33,8 @@ class EntityField extends StatelessWidget {
   final String newHint;
   final VoidCallback onChanged;
   final FormFieldValidator<String> validator;
+  final FocusNode? focusNode;
+  final bool isFromReceipt;
 
   /// What starts with the text comes before what only contains it.
   List<Doc<FinanceEntity>> _matches() {
@@ -57,12 +62,15 @@ class EntityField extends StatelessWidget {
       children: [
         TextFormField(
           controller: controller,
+          focusNode: focusNode,
           maxLength: 80,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             labelText: 'Comerciante',
             counterText: '',
-            helperText: isEmpty || isKnown ? null : newHint,
+            helperText: isEmpty || (isKnown && !isFromReceipt)
+                ? null
+                : [if (isFromReceipt) FinanceStrings.fromReceipt, if (!isKnown) newHint].join(' · '),
             suffixIcon: isEmpty
                 ? null
                 : IconButton(

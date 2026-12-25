@@ -18,6 +18,8 @@ final class TransactionDraft {
     required this.date,
     required this.description,
     this.entityName = '',
+    this.issuerNif,
+    this.legalName,
     this.methodId,
     this.accountId,
     this.toAccountId,
@@ -55,6 +57,12 @@ final class TransactionDraft {
 
   /// Merchant or payer. A name that does not exist yet creates the entity (RF-FIN-11).
   final String entityName;
+
+  /// Read from the receipt: the entity learns it (RF-FIN-80).
+  final String? issuerNif;
+
+  /// Name printed on the receipt, kept with the first NIF.
+  final String? legalName;
   final String? methodId;
   final String? accountId;
   final String? toAccountId;
@@ -97,7 +105,13 @@ final class LedgerActions {
     final effects = _effects(tx, setup);
     final String id;
     if (before == null) {
-      id = _repository.create(tx, effects, newStatement: newStatement, newEntity: newEntity);
+      id = _repository.create(
+        tx,
+        effects,
+        newStatement: newStatement,
+        newEntity: newEntity,
+        learned: newEntity == null ? _learned(draft, tx.entityId, setup) : null,
+      );
     } else {
       id = before.id;
       final changes = -_effects(before.value, setup) + effects;
@@ -225,8 +239,26 @@ final class LedgerActions {
     if (name.isEmpty) return (null, null, null);
     if (known.$1 != null && known.$2 == name) return (known.$1, name, null);
     if (findEntity(setup, name) case final found?) return (found.id, found.value.name, null);
-    final entity = FinanceEntity(name: name, normalizedName: normalizeText(name), schemaVersion: 1);
+    final nif = _newNif(draft, setup);
+    final entity = FinanceEntity(
+      name: name,
+      normalizedName: normalizeText(name),
+      nifs: nif == null ? null : [nif],
+      legalName: nif == null ? null : draft.legalName,
+      schemaVersion: 1,
+    );
     return (_repository.newEntityId(), name, entity);
+  }
+
+  /// A NIF belongs to one entity only: one that has an entity is moved in the Hub (RF-FIN-85).
+  static String? _newNif(TransactionDraft draft, LedgerSetup setup) =>
+      findEntityByNif(setup, draft.issuerNif) == null ? draft.issuerNif : null;
+
+  /// What the receipt teaches about an entity that exists.
+  static LearnedNif? _learned(TransactionDraft draft, String? entityId, LedgerSetup setup) {
+    final nif = _newNif(draft, setup);
+    if (entityId == null || nif == null) return null;
+    return (nif: nif, legalName: setup.entities.find(entityId)?.value.legalName == null ? draft.legalName : null);
   }
 
   /// Category that the rules and the history of the merchant give (RF-FIN-21…23).
@@ -253,6 +285,9 @@ final class LedgerActions {
     final wanted = normalizeText(name);
     return wanted.isEmpty ? null : setup.entities.docs.where((e) => e.value.normalizedName == wanted).firstOrNull;
   }
+
+  static Doc<FinanceEntity>? findEntityByNif(LedgerSetup setup, String? nif) =>
+      nif == null ? null : setup.entities.docs.where((entity) => entity.value.nifs?.contains(nif) ?? false).firstOrNull;
 
   /// [before] had effects, so what did not change keeps what was stored. [origin] is a pending one:
   /// it only gives its links, and everything is calculated now.

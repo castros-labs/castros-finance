@@ -30,6 +30,10 @@ dependencies:
   go_router: 18.2.1
   material_ui: 1.14.0
   timezone: 0.11.2
+  google_mlkit_document_scanner: 0.7.2
+  google_mlkit_barcode_scanning: 1.0.3
+  google_mlkit_text_recognition: 1.0.3
+  file_selector: 1.1.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

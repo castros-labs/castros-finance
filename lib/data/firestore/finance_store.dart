@@ -103,17 +103,28 @@ class FinanceStore {
   ///
   /// Every batch creates a receipt. The SDK sends a batch again when its confirmation is lost, and
   /// increments would count twice: the rules only let a receipt be created, so they refuse the copy.
-  /// With a fixed [receiptId], the server accepts only one batch with it, ever.
-  void commit(void Function(WriteBatch batch) fill, {bool quiet = false, String? receiptId}) {
+  /// With fixed [receiptIds], the server accepts only one batch with each of them, ever; [onRepeated]
+  /// runs when it refuses one because it already has some.
+  void commit(
+    void Function(WriteBatch batch) fill, {
+    bool quiet = false,
+    List<String>? receiptIds,
+    Future<void> Function()? onRepeated,
+  }) {
     final batch = _db.batch();
     fill(batch);
-    final receipt = collection('writes').doc(receiptId);
-    batch.set(receipt, {'at': FieldValue.serverTimestamp()});
+    final receipts = [
+      for (final id in receiptIds ?? const [null]) receipt(id),
+    ];
+    for (final receipt in receipts) {
+      batch.set(receipt, {'at': FieldValue.serverTimestamp()});
+    }
     unawaited(
       batch.commit().catchError((Object error) async {
         final code = error is FirebaseException ? error.code : error.runtimeType.toString();
-        if (code == 'permission-denied' && await _wasApplied(receipt)) {
+        if (code == 'permission-denied' && await _wasApplied(receipts)) {
           debugPrint('finance: repeated write refused');
+          await onRepeated?.call();
           return;
         }
         debugPrint('finance: write refused ($code)');
@@ -122,13 +133,28 @@ class FinanceStore {
     );
   }
 
-  /// True when the refused batch was a copy of one the server already has.
-  Future<bool> _wasApplied(DocumentReference<Map<String, dynamic>> receipt) async {
+  /// The proof that a batch reached the server.
+  DocumentReference<Map<String, dynamic>> receipt([String? id]) => collection('writes').doc(id);
+
+  /// True when the server already has part of the refused batch.
+  Future<bool> _wasApplied(List<DocumentReference<Map<String, dynamic>>> receipts) async {
     try {
-      final snapshot = await receipt.get(const GetOptions(source: Source.server)).timeout(_serverTimeout);
-      return snapshot.exists;
+      final snapshots = await Future.wait([
+        for (final receipt in receipts) receipt.get(const GetOptions(source: Source.server)),
+      ]).timeout(_serverTimeout);
+      return snapshots.any((snapshot) => snapshot.exists);
     } on Object {
       return false; // Not known: better one warning too many.
+    }
+  }
+
+  /// A change that depends on what the server has at this moment. Only with a connection; when it
+  /// fails nothing changes, and the next time the app opens tries again.
+  Future<void> transaction(Future<void> Function(Transaction transaction) change) async {
+    try {
+      await _db.runTransaction(change, timeout: _serverTimeout);
+    } on FirebaseException catch (error) {
+      debugPrint('finance: transaction failed (${error.code})');
     }
   }
 

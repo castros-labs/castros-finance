@@ -11,6 +11,7 @@ import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
+import '../../domain/receipts/receipt_reading.dart';
 import '../providers.dart';
 import '../routes.dart';
 import '../strings.dart';
@@ -18,11 +19,15 @@ import 'category_icons.dart';
 import 'category_picker.dart';
 import 'date_field.dart';
 import 'entity_field.dart';
+import 'feedback.dart';
+import 'receipt_button.dart';
 import 'third_party_field.dart';
 
 /// What the owner typed. [isPicked] is true when the category was chosen by hand; [suggestion] is
 /// what the engine said.
 typedef TransactionInput = ({TransactionDraft draft, Categorization suggestion, bool isPicked});
+
+enum _ReceiptField { amount, date, entity }
 
 /// Everything a transaction asks for (RF-FIN-09, 12, 13, 15). Shared by the transactions and by what
 /// repeats every month. The page reads it with [TransactionFieldsState.submit].
@@ -94,6 +99,22 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   late var _skipRoundUp = _before?.roundUp?.skipped ?? false;
   late var _details = _before != null;
 
+  /// What the receipt filled in and nobody changed since (RF-FIN-81).
+  final _read = <_ReceiptField>{};
+  ReceiptReading? _receipt;
+  String? _receiptNote;
+
+  /// A new amount needs a new field, and one that was not read gets the focus.
+  var _amountVersion = 0;
+  final _entityFocus = FocusNode();
+
+  /// The category of a credit note is not a choice of the owner: it teaches no rule.
+  var _isRefund = false;
+
+  static const _refunds = 'refunds';
+
+  bool get _canRead => _before == null && widget.payment == null && !widget.isRecurring;
+
   bool get _isExpense => _type == FinanceTransactionType.expense;
   bool get _isTransfer => _type == FinanceTransactionType.transfer;
 
@@ -110,6 +131,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   @override
   void dispose() {
     _entity.dispose();
+    _entityFocus.dispose();
     _description.dispose();
     _notes.dispose();
     super.dispose();
@@ -143,6 +165,68 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
         : LedgerActions.findEntity(widget.setup, _entity.text);
   }
 
+  void _mark(_ReceiptField field, bool isRead) => isRead ? _read.add(field) : _read.remove(field);
+
+  /// The field takes 80 characters.
+  static String _short(String name) => name.length > 80 ? name.substring(0, 80).trim() : name;
+
+  /// Fills what the receipt says. What the owner typed is only replaced if they say so.
+  Future<void> _fillIn(ReceiptReading receipt) async {
+    final typed = _read.contains(_ReceiptField.amount) ? null : _amount;
+    final read = receipt.amount;
+    final useAmount =
+        read != null &&
+        (typed == null ||
+            typed == read ||
+            await confirm(
+              context,
+              title: 'Valores diferentes',
+              body: 'Usar ${PtFormat.money(read)} da fatura ou manter ${PtFormat.money(typed)}?',
+              action: 'Usar ${PtFormat.money(read)}',
+              dismiss: 'Manter ${PtFormat.money(typed)}',
+            ));
+    if (!mounted) return;
+
+    final setup = widget.setup;
+    final owner = LedgerActions.findEntityByNif(setup, receipt.issuerNif);
+    final printed = receipt.printedName;
+    final proposed =
+        owner?.value.name ??
+        (printed == null ? null : LedgerActions.findEntity(setup, printed)?.value.name ?? _short(printed));
+    final keepsEntity = _entity.text.trim().isNotEmpty && !_read.contains(_ReceiptField.entity);
+    final isOther = keepsEntity && owner != null && normalizeText(_entity.text) != owner.value.normalizedName;
+    setState(() {
+      final type = receipt.isRefund ? FinanceTransactionType.income : FinanceTransactionType.expense;
+      if (!receipt.isEmpty && _type != type) _changeType(type);
+      if (_isRefund) _picked = null;
+      _isRefund = receipt.isRefund;
+      if (_isRefund && setup.categories.find(_refunds)?.value.archived == false) {
+        _picked = (categoryId: _refunds, source: FinanceCategorySource.manual, ruleId: null);
+      }
+      _receipt = receipt;
+      // What an earlier receipt filled in goes away with it.
+      if (useAmount || _read.contains(_ReceiptField.amount)) _amount = read;
+      _mark(_ReceiptField.amount, useAmount);
+      _amountVersion++;
+      if (receipt.date != null || _read.contains(_ReceiptField.date)) _date = receipt.date ?? today();
+      _mark(_ReceiptField.date, receipt.date != null);
+      if (!keepsEntity) {
+        _entity.text = proposed ?? '';
+        _mark(_ReceiptField.entity, proposed != null);
+      }
+      _receiptNote = [
+        if (receipt.qrIssue case final issue?) '${FinanceStrings.fiscalQrIssue(issue)}: foi lido o texto.',
+        for (final warning in receipt.warnings) FinanceStrings.receiptWarning(warning),
+        if (receipt.isEmpty)
+          FinanceStrings.receiptEmpty
+        else if (receipt.date == null)
+          FinanceStrings.receiptDateMissing,
+        if (isOther) 'O NIF da fatura é de «${owner.value.name}».',
+      ].join(' ');
+    });
+    if (_amount != null && _entity.text.isEmpty) _entityFocus.requestFocus();
+  }
+
   Categorization _suggestion() => LedgerActions.suggest(
     widget.setup,
     type: _type,
@@ -163,11 +247,12 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
     FocusScope.of(context).unfocus();
     final choice = await pickCategory(context, widget.setup, _type, current);
     if (choice == null || !mounted) return;
-    setState(
-      () => _picked = choice.id == null
+    setState(() {
+      _isRefund = false;
+      _picked = choice.id == null
           ? uncategorized
-          : (categoryId: choice.id, source: FinanceCategorySource.manual, ruleId: null),
-    );
+          : (categoryId: choice.id, source: FinanceCategorySource.manual, ruleId: null);
+    });
   }
 
   static const _suggestedDescriptions = {
@@ -188,6 +273,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
     final wasSuggested = _suggestedDescriptions.contains(_description.text);
     _type = type;
     _picked = null;
+    _isRefund = false;
     if (_isTransfer && !_accounts(null).any((account) => account.id == _accountId)) _accountId = null;
     if (_isTransfer && _description.text.isEmpty) _description.text = FinanceStrings.transfer;
     if (!_isTransfer && wasSuggested) _description.clear();
@@ -219,6 +305,8 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
         date: widget.isRecurring ? today() : _date,
         description: _description.text,
         entityName: _entity.text,
+        issuerNif: _receipt?.issuerNif,
+        legalName: _receipt?.printedName,
         methodId: _methodId,
         accountId: _accountId,
         toAccountId: _toAccountId,
@@ -228,7 +316,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
         notes: _notes.text,
       ),
       suggestion: suggestion,
-      isPicked: _picked != null,
+      isPicked: _picked != null && !_isRefund,
     );
   }
 
@@ -269,13 +357,34 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
               ),
               const SizedBox(height: 16),
             ],
-            EuroField(
-              label: 'Valor',
-              autofocus: isNew || widget.changesAmount,
-              initialValue: _amount,
-              validator: (value) => value.isZero ? 'O valor tem de ser maior do que zero.' : null,
-              onChanged: (value) => setState(() => _amount = value),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: EuroField(
+                    key: ValueKey(_amountVersion),
+                    label: 'Valor',
+                    helperText: _read.contains(_ReceiptField.amount) ? FinanceStrings.fromReceipt : null,
+                    autofocus: _amountVersion == 0 ? isNew || widget.changesAmount : _amount == null,
+                    initialValue: _amount,
+                    validator: (value) => value.isZero ? 'O valor tem de ser maior do que zero.' : null,
+                    onChanged: (value) => setState(() {
+                      _amount = value;
+                      _read.remove(_ReceiptField.amount);
+                    }),
+                  ),
+                ),
+                if (_canRead && !_isTransfer) ...[
+                  const SizedBox(width: 8),
+                  ReceiptButton(
+                    isKnown: (nif) => LedgerActions.findEntityByNif(widget.setup, nif) != null,
+                    onRead: _fillIn,
+                  ),
+                ],
+              ],
             ),
+            if (_receiptNote case final note? when note.isNotEmpty)
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.info_outline), title: Text(note)),
             const SizedBox(height: 16),
             if (_isTransfer && cash != null) ...[
               Align(
@@ -294,7 +403,9 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
                 entities: setup.entities.docs,
                 newHint: widget.isRecurring ? 'Novo: é criado com o primeiro movimento.' : 'Novo: é criado ao guardar.',
                 isKnown: _knownEntity != null || (_entity.text.isNotEmpty && _entity.text == _before?.entityName),
-                onChanged: () => setState(() {}),
+                focusNode: _entityFocus,
+                isFromReceipt: _read.contains(_ReceiptField.entity),
+                onChanged: () => setState(() => _read.remove(_ReceiptField.entity)),
                 validator: (text) => (text ?? '').trim().isEmpty && _description.text.trim().isEmpty
                     ? FinanceStrings.merchantOrDescription
                     : null,
@@ -365,7 +476,15 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
                 ),
               const SizedBox(height: 8),
               if (!widget.isRecurring)
-                DateField(label: 'Data', value: _date, onChanged: (date) => setState(() => _date = date)),
+                DateField(
+                  label: 'Data',
+                  value: _date,
+                  isFromReceipt: _read.contains(_ReceiptField.date),
+                  onChanged: (date) => setState(() {
+                    _date = date;
+                    _read.remove(_ReceiptField.date);
+                  }),
+                ),
               if (roundUp != null && roundUp.enabled) ..._roundUp(roundUp),
               if (!_isTransfer) ...[
                 ThirdPartyField(
@@ -402,6 +521,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   String _summary() => [
     _isExpense ? widget.setup.methods.find(_methodId)?.value.name : widget.setup.accounts.find(_accountId)?.value.name,
     if (!widget.isRecurring) _date == today() ? 'Hoje' : PtFormat.date(_date),
+    if (_read.contains(_ReceiptField.date)) FinanceStrings.fromReceipt,
     if (_personName case final name?) 'por conta de $name',
   ].nonNulls.join(' · ');
 

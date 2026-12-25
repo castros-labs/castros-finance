@@ -40,7 +40,7 @@ flowchart TB
 | 1 | Tap **＋**. The numeric keypad has focus; type the amount | Type `Despesa` (switch to Receita / Transferência at the top) |
 | 2 | Tap an entity in **Recentes** (or type to search/create) | Category chip from the engine, with its origin ("regra" or "Sugerido pelo histórico"); payment method = default; date = today |
 | 3 | Tap **Guardar**, always in sight above the keyboard | — |
-| optional | **Digitalizar fatura** (camera icon next to the amount): document scanner → amount, date and entity filled from the AT QR or the text, marked "da fatura" → **Guardar**. Also "Escolher ficheiro" ([receipt-scan](04-domain/receipt-scan.md)) | Fields that cannot be read stay empty |
+| optional | **Digitalizar fatura** (camera icon next to the amount): document scanner → amount, date and entity filled from the AT QR or the text, marked "da fatura" → **Guardar**. Also "Escolher ficheiro" ([receipt-scan](04-domain/receipt-scan.md)) | Only in a new expense or income. Fields that cannot be read stay empty; one line says why the QR was not used |
 | optional | "Mais detalhes": description, date, method, "Por conta de" (third party + 100%, 50/50, or "Outro" in percentage or euros, with the result of the split), "Tem garantia", "Sem Round Up", notes | — |
 
 "Mais detalhes" opens by itself when something required is missing (no default method) or the part of a third party is not possible. If a field is wrong, **Guardar** scrolls to it. Once the owner picks a category by hand, the engine stops changing it. If that category has no rule yet, "Guardar como regra?" appears after the transaction is stored. A transfer has no entity and shows all its fields.

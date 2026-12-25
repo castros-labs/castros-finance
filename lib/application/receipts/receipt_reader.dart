@@ -1,0 +1,37 @@
+enum ReceiptSource { camera, file }
+
+enum ReceiptIssue {
+  /// Google downloads the scanner the first time it is used, and that needs a connection.
+  scannerUnavailable,
+  unreadableFile,
+}
+
+final class ReceiptException implements Exception {
+  const ReceiptException(this.issue);
+
+  final ReceiptIssue issue;
+}
+
+/// The pages of a receipt. What they say is never stored or logged (RF-FIN-83).
+abstract interface class ReceiptPages {
+  int get count;
+
+  /// Text of the QR codes on a page.
+  Future<List<String>> codes(int page);
+
+  /// Lines of text on a page, from top to bottom. Slower than [codes].
+  Future<List<String>> lines(int page);
+}
+
+/// Gets a receipt and reads it on the phone (ADR-0012).
+abstract interface class ReceiptReader {
+  /// At most this many pages are read.
+  static const maxPages = 5;
+
+  /// Null when the owner gave up. The images are deleted when [work] ends. A failure throws
+  /// [ReceiptException].
+  Future<T?> open<T>(ReceiptSource source, Future<T> Function(ReceiptPages pages) work);
+
+  /// Deletes what a reading that did not end left on the phone.
+  Future<void> cleanUp();
+}

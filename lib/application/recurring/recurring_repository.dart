@@ -12,14 +12,14 @@ abstract interface class RecurringRepository {
   /// The transactions it created stay.
   void delete(String id);
 
-  /// Creates the transaction of [month] and moves [before] to [after], once: the server refuses a
-  /// second one for the same month, whatever the device.
-  void createOccurrence(
+  /// Creates the transactions of the months in [occurrences] and moves [before] to [after], all at
+  /// once. The server refuses a second one for the same month, whatever the device; what it already
+  /// has is then taken from there, and the months still missing come out as due again.
+  void createOccurrences(
     Doc<FinanceRecurring> before,
-    FinanceRecurring after, {
-    required YearMonth month,
-    required FinanceTransaction transaction,
-  });
+    FinanceRecurring after,
+    Map<YearMonth, FinanceTransaction> occurrences,
+  );
 
   /// Amount suggested next time. Apart from the transaction, so a template that was deleted on
   /// another device never refuses it.
