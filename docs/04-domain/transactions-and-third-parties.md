@@ -85,7 +85,7 @@ Every batch of a merge also checks on the server that the merge was asked for: a
 
 ## Third parties
 
-> Requirements: RF-FIN-15…17 · Gherkin: TER-01…07 · Vector: [`finance-third-party-share.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-third-party-share.json).
+> Requirements: RF-FIN-15…17 · Gherkin: TER-01…08 · Vector: [`finance-third-party-share.json`](https://github.com/castros-labs/castros-hub/blob/main/contracts/test-vectors/finance-third-party-share.json).
 
 ```mermaid
 flowchart LR
@@ -100,24 +100,24 @@ flowchart LR
 
 - **Percentage**: `sharePct` ∈ {100 (default), 50, any 1–100}. `shareCents = round_half_even(X × sharePct / 100)`. When X changes, the part is calculated again.
 - **Euros**: `fixed: true` and `shareCents` as typed, with 0 < `shareCents` ≤ X. When X changes, the part stays; if it is then more than X, the change is refused. `sharePct` is only the nearest percentage (1–100).
-- One third party per transaction. The app shows both parts before saving.
+- One third party per transaction. The app and the Hub show both parts before saving.
 - The owner's own part (X − s) is what counts as personal expense or income.
 - **Balance** = opening balance + parts of expenses − parts of incomes − settlements `in` + settlements `out`. It can be rebuilt from the transactions (integrity test, RF-FIN-17).
 - **Opening balance**: what was to settle before the first transaction. Correcting it moves the balance by the difference.
 - **Settlement**: always 100% of its amount, and the person never changes (delete it and record another). It starts with what is left to settle and may go over it: the excess is credit. Its account is never a credit card, for the same reason as a transfer out of one.
 - **Name**: unique by `normalizeText`, archived people included. The description of a settlement ("Acerto com Familiar A") keeps the name of that day.
-- **Archive** only with a zero balance, so that no debt is hidden. If an edit of an old transaction brings a balance back, the person returns to the main list. **Delete** only someone without transactions, deleted ones included; it needs a connection.
+- **Archive** only with a zero balance, so that no debt is hidden. If an edit of an old transaction brings a balance back, the person returns to the main list. **Delete** only someone without transactions, deleted ones included; it needs a connection. The Hub needs one for every change to a person.
 - **Known limit**: an expense of the owner paid by the other person is not recorded, because no account of the owner moves. When the owner pays them back, that is an expense of its own, not a settlement.
 
 ## Recurring items (pending)
 
 ```mermaid
 flowchart TD
-  A([App opens, or midnight]) --> B[Load active templates]
+  A([App or Hub opens, or midnight]) --> B[Load active templates]
   B --> R{"Account, method, person<br/>and category available?"}
   R -- no --> R1["'Por rever': nothing is created,<br/>the months wait"]
   R -- yes --> C{"nextDueDate ≤ today<br/>(and ≤ endMonth)?"}
-  C -- yes --> E["One batch per template, with every month m due:<br/>create transactions/rec-{templateId}-{m} (pending)<br/>receipt writes/rec-{templateId}-{m}<br/>lastGeneratedMonth and nextDueDate after the last one"]
+  C -- yes --> E["One write per template, with every month m due:<br/>create transactions/rec-{templateId}-{m} (pending)<br/>receipt writes/rec-{templateId}-{m}<br/>lastGeneratedMonth and nextDueDate after the last one"]
   E -- "refused: the server has some m" --> E2["nextDueDate moves past the months<br/>that have a receipt"]
   E2 --> C
   E --> G
@@ -146,7 +146,15 @@ Calculations (`RecurringRules`): shared vector [`finance-recurring.json`](https:
 | Where they show | Movimentos has only confirmed ones. Skipped ones stay in the history of the template, from where they can go back to pending |
 | Not covered | Settlements (they depend on the balance) and investments (R4, RF-FIN-55) |
 
-**Never twice:** each month has a batch of its own with a fixed [write receipt](../05-architecture.md#ledger-writer). A second device that creates the same month is refused as a whole, so it never puts a confirmed transaction back to pending.
+**Who creates the months:** the app and the Hub, with the same ids, so it does not matter which one comes first.
+
+| | App | Hub |
+|---|---|---|
+| When | On opening and at midnight, also offline | On opening and when the day changes, only online, signed in and unlocked |
+| How | One batch per template. If the server already has one of the months it refuses the batch, and the app skips past them | One server transaction per template: it reads the template, what it uses and the receipts, and creates only the months that are missing |
+| Offline | The months are created on the phone and sent later | Nothing is written; "Hoje" shows what is due |
+
+**Never twice:** each month has a fixed [write receipt](../05-architecture.md#ledger-writer) that the server accepts only once. A second device that creates the same month is refused as a whole, so it never puts a confirmed transaction back to pending.
 
 **Confirmed on two devices:** each confirmation writes the next [version](../05-architecture.md#ledger-writer) of the transaction, so the server accepts the first one and refuses the second one whole. The owner is told, and it counts once.
 
