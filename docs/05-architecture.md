@@ -56,7 +56,7 @@ lib/
 │   ├── setup/                            # rules of accounts, payment methods and categories
 │   ├── shared/                           # app-only value types (Money, Micros, LisbonDate, YearMonth come from castros_contracts)
 │   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, part of a third party, StatementRules (dues, status, allocation)
-│   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator (finance-receipt.json)
+│   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator, rows of text (finance-receipt.json)
 │   ├── categorization/
 │   ├── recurring/                        # dates of the recurring transactions (finance-recurring.json)
 │   ├── home/                             # month comparison, balances, next days and layout of Início (finance-month-comparison.json)
@@ -173,7 +173,7 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Notifications | `flutter_local_notifications`, `timezone` |
 | Security | `local_auth` |
 | Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256), `pdf` (pages → one PDF) |
-| Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition` |
+| Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition`, `file_selector`; Android's `PdfRenderer` through a method channel |
 | Charts | `fl_chart` |
 | Models | Package `castros_contracts` from castros-hub ([ADR-0011](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0011-shared-dart-packages.md)): plain Dart classes generated from the JSON Schemas by the in-repo generator ([ADR-0013](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0013-contract-code-generation.md)); no `build_runner` |
 

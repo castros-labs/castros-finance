@@ -4,6 +4,8 @@
 
 The owner scans the receipt while recording an expense. The app reads it **on the phone**, fills in the amount, date and entity, and the owner confirms with **Guardar**. The PDF goes to the owner's Drive through the upload queue.
 
+> **Status:** reading and pre-fill exist, for a new transaction in the Android app. Everything about keeping the file (section 5, "Anexar fatura", "Remover fatura", "Fatura pendente") comes with the Drive slice. Until then the image is deleted as soon as it is read, and `atcud` and `docType` are not kept.
+
 ## Flow
 
 ```mermaid
@@ -33,7 +35,7 @@ Portuguese invoices from certified software carry a QR code defined by Portaria 
 |---|---|---|
 | `A` | Issuer NIF | Entity match (RF-FIN-80). An invalid NIF is dropped with a warning; amount and date are kept |
 | `B` | Customer NIF (`999999990` = final consumer) | Ignored |
-| `D` | Document type | `FT`, `FS`, `FR`, `ND` → expense; `NC` → income in **Reembolsos**; anything else → `unsupportedDocType` |
+| `D` | Document type | `FT`, `FS`, `FR`, `ND` → expense; `NC` → income in **Devoluções**; anything else → `unsupportedDocType` |
 | `E` | Status | `A` (cancelled) → `cancelledDocument` |
 | `F` | Date `YYYYMMDD` | Transaction date. Future → `futureDate`; older than 400 days → warning `oldDocument` |
 | `H` | ATCUD | Kept on the receipt reference |
@@ -41,18 +43,20 @@ Portuguese invoices from certified software carry a QR code defined by Portaria 
 
 A string that does not start with `A:…*B:` is `notFiscalQr` (shop URLs, loyalty codes). Missing or malformed `F` or `O` is `incompleteQr`. Every error falls back to text reading and shows the reason in one line.
 
+The QR is looked for on **every page** before any text is read. With a usable QR, the text of the first page is only read when no entity has the NIF, to propose the printed name.
+
 ## 2. Text reading (fallback)
 
-Text recognition runs on the phone. Lines are normalised (upper case, no accents, single spaces) before the rules below.
+Text recognition runs on the phone. It returns columns apart ("TOTAL" in one place, "12,40" in another), so pieces side by side on the paper are first joined into one line (`receiptRows`). Lines are then normalised (`normalizeText`) before the rules below.
 
 | Field | Rule |
 |---|---|
-| Amount | Amounts look like `12,40`, `12.40` or `1.234,56`. Candidate lines contain `TOTAL` or `A PAGAR` and none of `IVA`, `SUBTOTAL`, `BASE`, `DESCONTO`, `ILIQUIDO`, `IMPOSTO`, `ARTIGOS`, `QTD`. When a candidate line has no amount, the next line is used. The **largest** candidate wins |
+| Amount | Amounts look like `12,40`, `12.40` or `1.234,56`. Candidate lines contain `TOTAL` or `A PAGAR` and none of `IVA`, `SUBTOTAL`, `BASE`, `DESCONTO`, `ILIQUIDO`, `IMPOSTO`, `ARTIGOS`, `QTD`. When a candidate line has no amount, the next line is used if it holds only an amount. The **largest** candidate wins. A total written with a space between thousands (`1 234,56`) looks like two numbers, so the amount stays empty |
 | Date | First valid date in reading order (`dd/mm/yyyy`, `dd-mm-yyyy`, `dd.mm.yyyy`, `yyyy-mm-dd`) that is not after today and at most 400 days old |
-| Issuer NIF | First NIF with a valid check digit on a line with `NIF`, `N.I.F`, `CONTRIBUINTE` or `NIPC` and without `CLIENTE`, `ADQUIRENTE` or `CONSUMIDOR`. Never `999999990` |
-| Entity name | First non-empty line at the top of the first page, used only when the NIF matches no entity |
+| Issuer NIF | First NIF with a valid check digit on a line with `NIF`, `N.I.F`, `CONTRIBUINTE` or `NIPC` before the first line with `CLIENTE`, `ADQUIRENTE` or `CONSUMIDOR`, because the customer's NIF can be on a line of its own. Never `999999990` |
+| Entity name | First line at the top of the first page with at least 3 letters that is not a title or a tax number (`FATURA`, `RECIBO`, `TALÃO`, `ORIGINAL`, `DUPLICADO`, `NIF`…), used only when the NIF matches no entity. At most 80 characters in the field |
 
-**When in doubt, the field stays empty** and receives the focus. A wrong pre-filled value costs more than typing it.
+**When in doubt, the field stays empty** and receives the focus. The date is the exception: it stays on today, with the notice "Data não lida: confirme-a." A wrong pre-filled value costs more than typing it.
 
 ### NIF check digit
 
@@ -70,9 +74,10 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 
 - `entities/{id}.nifs` holds the issuer NIFs seen for that entity. A shop with several NIFs (franchises) can hold more than one.
 - NIF known → entity chosen silently and shown with the **name from the ficha**, never the name printed on the receipt. Unknown → match by `normalizedName` of the name read; no match → "Nova entidade: «nome lido»?" with the name editable, and the printed name kept as `legalName`.
-- On **Guardar**, the NIF is added to the chosen entity (`arrayUnion`) in the same batch as the transaction.
+- On **Guardar**, the NIF is added to the chosen entity (`arrayUnion`) in the same batch as the transaction, and the printed name becomes its `legalName` if it has none.
+- An entity chosen before scanning is kept. If the NIF belongs to another one, the app says so ("O NIF da fatura é de «Loja A».") and the NIF does not move.
 - Merging entities (RF-FIN-87) unions their NIFs. A NIF belongs to one entity at a time: the ficha in the Hub moves it or merges the two (RF-FIN-85).
-- The category then comes from the categorisation engine as usual. A credit note (`NC`) goes to **Reembolsos**.
+- The category then comes from the categorisation engine as usual. A credit note (`NC`) goes to **Devoluções** (`refunds`), a choice that teaches no rule.
 
 ## 4. Confirmation and conflicts
 
@@ -95,8 +100,11 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 ## 6. Privacy
 
 - Image processing, QR decoding and text recognition run **on the phone**, offline. No cloud OCR, no LLM, no third-party service ([ADR-0012](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0012-on-device-receipt-reading.md)).
-- The recognised text lives only in memory while the quick add sheet is open. It is never stored in Firestore, Drift, logs or Crashlytics. The lint rule of RF-FIN-75 covers the reader's output.
-- Only the PDF leaves the phone, to the owner's own Drive.
+- ML Kit sends Google **performance and utilisation metrics** of the libraries ([terms](https://developers.google.com/ml-kit/terms)), never the image, the QR or the text. Accepted by the owner in December 2026.
+- The QR and text models are inside the app and need no connection. The scanner belongs to Google Play services, which **downloads it the first time it is used**; Google's "no connection" screen cannot be left with the back button, so the app first asks Android whether the scanner is installed. If it is not and there is no connection, the app explains and suggests "Escolher ficheiro".
+- Temporary images (scanner, chosen file, pages of a PDF) are deleted when the reading ends, and when the app opens if Android closed it halfway.
+- The recognised text lives only in memory while the form is open. It is never stored in Firestore, Drift, logs or Crashlytics. The lint rule of RF-FIN-75 covers the reader's output.
+- Of the receipt, only the PDF leaves the phone, to the owner's own Drive.
 - The scanner screen belongs to Google Play services and is not covered by the app's `FLAG_SECURE`. It shows only the paper the owner is pointing at, an accepted trade-off.
 
 ## 7. Libraries
@@ -106,6 +114,9 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 | Scanner | ML Kit Document Scanner (`google_mlkit_document_scanner`) |
 | QR | ML Kit Barcode Scanning (`google_mlkit_barcode_scanning`) on each page |
 | Text | ML Kit Text Recognition, Latin script (`google_mlkit_text_recognition`) |
-| PDF | `pdf` package |
+| Chosen file | `file_selector`; pages of a PDF become images with Android's `PdfRenderer` (`ReceiptChannel.kt`) |
+| PDF for Drive | `pdf` package (Drive slice) |
 
-The parsers (`FiscalQrParser`, `ReceiptTextReader`, `NifValidator`) live in `lib/domain/receipts/` as pure Dart, so they run against the shared vectors in the final test.
+The models make the app bigger. In December 2026 the arm64 release went from 22 MB to 66 MB, of which about 27 MB are copies of ML Kit for other processors: `flutter build apk --split-per-abi` leaves them out (40 MB for arm64). The release build needs `android/app/proguard-rules.pro`, because the plugin mentions scripts that the app does not include.
+
+The app asks for the pages through `ReceiptReader` (`lib/application/receipts/`), and only `lib/data/receipts/` knows ML Kit. The parsers (`FiscalQrParser`, `ReceiptTextReader`, `NifValidator`) live in `lib/domain/receipts/` as pure Dart, so they run against the shared vectors in the final test.

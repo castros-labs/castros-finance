@@ -111,12 +111,18 @@ class FirestoreLedgerRepository implements LedgerRepository {
   String newEntityId() => _entities.doc().id;
 
   @override
-  String create(FinanceTransaction tx, LedgerEffects effects, {NewStatement? newStatement, FinanceEntity? newEntity}) {
+  String create(
+    FinanceTransaction tx,
+    LedgerEffects effects, {
+    NewStatement? newStatement,
+    FinanceEntity? newEntity,
+    LearnedNif? learned,
+  }) {
     final doc = _transactions.doc();
     _store.commit((batch) {
       batch.set(doc, forCreate({..._checked(tx), 'deletedAt': null}));
       _apply(batch, effects, newStatement);
-      _applyEntities(batch, effects, usedId: tx.entityId, created: newEntity);
+      _applyEntities(batch, effects, usedId: tx.entityId, created: newEntity, learned: learned);
     });
     return doc.id;
   }
@@ -231,8 +237,14 @@ class FirestoreLedgerRepository implements LedgerRepository {
   }
 
   /// Statistics of the entities (RF-FIN-25). [usedId] is the entity this write starts to use, and
-  /// [created] its document when it is new.
-  void _applyEntities(WriteBatch batch, LedgerEffects effects, {String? usedId, FinanceEntity? created}) {
+  /// [created] its document when it is new; [learned] is for one that exists.
+  void _applyEntities(
+    WriteBatch batch,
+    LedgerEffects effects, {
+    String? usedId,
+    FinanceEntity? created,
+    LearnedNif? learned,
+  }) {
     final stats = <String, Map<String, FieldValue>>{?usedId: {}};
     for (final MapEntry(:key, :value) in effects.deltas.entries) {
       if (key.doc == LedgerDoc.entity) (stats[key.id] ??= {})[key.entry!] = FieldValue.increment(value);
@@ -248,6 +260,10 @@ class FirestoreLedgerRepository implements LedgerRepository {
           // One path per category: a nested map would replace the other ones.
           for (final MapEntry(key: category, value: count) in categories.entries) 'categoryStats.$category': count,
           ...used,
+          if (id == usedId && learned != null) ...{
+            'nifs': FieldValue.arrayUnion([learned.nif]),
+            'legalName': ?learned.legalName,
+          },
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }

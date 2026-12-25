@@ -40,6 +40,8 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
       if (ref.read(ownerSessionProvider).isActive) _openTapped();
     });
     _router.routerDelegate.addListener(_openTapped);
+    // Android can close the app while a receipt is being read.
+    unawaited(ref.read(receiptActionsProvider).cleanUp());
   }
 
   @override

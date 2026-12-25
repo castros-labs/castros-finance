@@ -4,6 +4,9 @@ import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import '../doc.dart';
 
+/// An issuer NIF that an entity gets, and the name printed with it when the entity has none.
+typedef LearnedNif = ({String nif, String? legalName});
+
 /// Transactions, monthly summaries and card statements. Every write is one atomic batch: the
 /// transaction and its effects, all with increments, so it also works offline (RF-FIN-10).
 abstract interface class LedgerRepository {
@@ -39,7 +42,14 @@ abstract interface class LedgerRepository {
 
   /// Returns the id of the transaction. [newStatement] is a statement in [effects] that does not exist
   /// yet; [newEntity] is the document of `tx.entityId` when it does not exist yet.
-  String create(FinanceTransaction tx, LedgerEffects effects, {NewStatement? newStatement, FinanceEntity? newEntity});
+  /// [learned] goes to the entity when it exists already.
+  String create(
+    FinanceTransaction tx,
+    LedgerEffects effects, {
+    NewStatement? newStatement,
+    FinanceEntity? newEntity,
+    LearnedNif? learned,
+  });
 
   /// [effects] is `-old + new`.
   void update(

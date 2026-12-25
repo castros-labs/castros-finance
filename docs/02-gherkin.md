@@ -299,7 +299,7 @@ Funcionalidade: Digitalizar a fatura e preencher a despesa
 
   Cenário: FAT-02 — uma nota de crédito passa a reembolso
     Quando digitalizo uma fatura cujo QR tem "D:NC" e "O:25.00"
-    Então é proposta uma receita de 25,00 € na categoria "Reembolsos"
+    Então é proposta uma receita de 25,00 € na categoria "Devoluções"
 
   Cenário: FAT-03 — um documento anulado não é usado
     Quando digitalizo uma fatura cujo QR tem "E:A"

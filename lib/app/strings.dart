@@ -1,8 +1,10 @@
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 
+import '../application/receipts/receipt_reader.dart';
 import '../domain/ledger/transaction_flow.dart';
 import '../domain/ledger/transaction_rules.dart';
+import '../domain/receipts/receipt_reading.dart';
 import '../domain/setup/setup_rules.dart';
 
 /// pt-PT texts used by more than one screen.
@@ -96,6 +98,28 @@ abstract final class FinanceStrings {
     FinanceTransactionType.transfer => transfer,
     FinanceTransactionType.investment => 'Investimento',
     FinanceTransactionType.settlement => 'Acerto',
+  };
+
+  static const fromReceipt = 'da fatura';
+  static const receiptEmpty = 'Não foi possível ler a fatura. Preencha os campos.';
+  static const receiptDateMissing = 'Data não lida: confirme-a.';
+
+  static String receiptIssue(ReceiptIssue issue) => switch (issue) {
+    ReceiptIssue.scannerUnavailable =>
+      'O digitalizador não abriu. A primeira vez precisa de rede; pode escolher um ficheiro.',
+    ReceiptIssue.unreadableFile => 'Não foi possível abrir este ficheiro.',
+  };
+
+  static String fiscalQrIssue(FiscalQrIssue issue) => switch (issue) {
+    FiscalQrIssue.cancelledDocument => 'Documento anulado',
+    FiscalQrIssue.unsupportedDocType => 'O QR não é de uma fatura',
+    FiscalQrIssue.incompleteQr || FiscalQrIssue.notFiscalQr => 'QR incompleto',
+    FiscalQrIssue.futureDate => 'O QR tem uma data futura',
+  };
+
+  static String receiptWarning(ReceiptWarning warning) => switch (warning) {
+    ReceiptWarning.oldDocument => 'Fatura antiga.',
+    ReceiptWarning.invalidIssuerNif => 'O NIF do QR não é válido.',
   };
 
   static String ledgerIssue(LedgerIssue issue) => switch (issue) {
