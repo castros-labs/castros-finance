@@ -146,6 +146,20 @@ class FirestoreLedgerRepository implements LedgerRepository {
     });
   }
 
+  @override
+  void awaitReceipt(String id) => _store.commit(
+    (batch) => batch.update(_transactions.doc(id), {'receiptPending': true, 'updatedAt': FieldValue.serverTimestamp()}),
+  );
+
+  @override
+  void removeReceipt(String id) => _store.commit(
+    (batch) => batch.update(_transactions.doc(id), {
+      'receipt': FieldValue.delete(),
+      'receiptPending': FieldValue.delete(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+  );
+
   /// Quiet: the owner asked for nothing, and the screens calculate the status themselves.
   @override
   void updateStatementStatus(Map<String, FinanceStatementStatus> statuses) => _store.commit((batch) {

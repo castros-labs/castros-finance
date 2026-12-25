@@ -60,6 +60,12 @@ abstract interface class LedgerRepository {
     FinanceEntity? newEntity,
   });
 
+  /// The receipt of a transaction is waiting to be sent to Google Drive. The worker takes it from here.
+  void awaitReceipt(String id);
+
+  /// The transaction no longer has a receipt, nor waits for one.
+  void removeReceipt(String id);
+
   /// Brings the stored status of these statements up to date.
   void updateStatementStatus(Map<String, FinanceStatementStatus> statuses);
 

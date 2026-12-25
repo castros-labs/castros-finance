@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
+import '../../application/receipts/receipt_actions.dart';
 import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
+import '../../domain/receipts/receipt_file.dart';
 import '../../domain/receipts/receipt_reading.dart';
 import '../providers.dart';
 import '../routes.dart';
@@ -24,8 +28,8 @@ import 'receipt_button.dart';
 import 'third_party_field.dart';
 
 /// What the owner typed. [isPicked] is true when the category was chosen by hand; [suggestion] is
-/// what the engine said.
-typedef TransactionInput = ({TransactionDraft draft, Categorization suggestion, bool isPicked});
+/// what the engine said. [receipt] is to be kept with the transaction.
+typedef TransactionInput = ({TransactionDraft draft, Categorization suggestion, bool isPicked, ReceiptFile? receipt});
 
 enum _ReceiptField { amount, date, entity }
 
@@ -104,6 +108,10 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   ReceiptReading? _receipt;
   String? _receiptNote;
 
+  /// Kept on the phone until the transaction is saved, or the page closes.
+  ReceiptFile? _file;
+  late final ReceiptActions _receipts = ref.read(receiptActionsProvider);
+
   /// A new amount needs a new field, and one that was not read gets the focus.
   var _amountVersion = 0;
   final _entityFocus = FocusNode();
@@ -129,7 +137,14 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _receipts; // `ref` is not available in dispose.
+  }
+
+  @override
   void dispose() {
+    _setFile(null);
     _entity.dispose();
     _entityFocus.dispose();
     _description.dispose();
@@ -170,19 +185,27 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
   /// The field takes 80 characters.
   static String _short(String name) => name.length > 80 ? name.substring(0, 80).trim() : name;
 
+  /// One that was saved is no longer there: the queue took it.
+  void _setFile(ReceiptFile? file) {
+    if (_file case final old?) unawaited(_receipts.drop(old));
+    _file = file;
+  }
+
   /// Fills what the receipt says. What the owner typed is only replaced if they say so.
-  Future<void> _fillIn(ReceiptReading receipt) async {
+  Future<void> _fillIn(ReadReceipt read) async {
+    _setFile(read.file);
+    final receipt = read.reading;
     final typed = _read.contains(_ReceiptField.amount) ? null : _amount;
-    final read = receipt.amount;
+    final amount = receipt.amount;
     final useAmount =
-        read != null &&
+        amount != null &&
         (typed == null ||
-            typed == read ||
+            typed == amount ||
             await confirm(
               context,
               title: 'Valores diferentes',
-              body: 'Usar ${PtFormat.money(read)} da fatura ou manter ${PtFormat.money(typed)}?',
-              action: 'Usar ${PtFormat.money(read)}',
+              body: 'Usar ${PtFormat.money(amount)} da fatura ou manter ${PtFormat.money(typed)}?',
+              action: 'Usar ${PtFormat.money(amount)}',
               dismiss: 'Manter ${PtFormat.money(typed)}',
             ));
     if (!mounted) return;
@@ -205,7 +228,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
       }
       _receipt = receipt;
       // What an earlier receipt filled in goes away with it.
-      if (useAmount || _read.contains(_ReceiptField.amount)) _amount = read;
+      if (useAmount || _read.contains(_ReceiptField.amount)) _amount = amount;
       _mark(_ReceiptField.amount, useAmount);
       _amountVersion++;
       if (receipt.date != null || _read.contains(_ReceiptField.date)) _date = receipt.date ?? today();
@@ -221,6 +244,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
           FinanceStrings.receiptEmpty
         else if (receipt.date == null)
           FinanceStrings.receiptDateMissing,
+        if (read.file == null) FinanceStrings.receiptTooBig,
         if (isOther) 'O NIF da fatura é de «${owner.value.name}».',
       ].join(' ');
     });
@@ -317,6 +341,7 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
       ),
       suggestion: suggestion,
       isPicked: _picked != null && !_isRefund,
+      receipt: _isTransfer ? null : _file,
     );
   }
 
@@ -383,6 +408,18 @@ class TransactionFieldsState extends ConsumerState<TransactionFields> {
                 ],
               ],
             ),
+            if (_file != null && !_isTransfer)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: const Text('Fatura anexada'),
+                subtitle: const Text('Vai para o Google Drive ao guardar.'),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: 'Não guardar a fatura',
+                  onPressed: () => setState(() => _setFile(null)),
+                ),
+              ),
             if (_receiptNote case final note? when note.isNotEmpty)
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.info_outline), title: Text(note)),
             const SizedBox(height: 16),

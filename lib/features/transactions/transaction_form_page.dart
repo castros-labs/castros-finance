@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +20,7 @@ import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../../domain/ledger/statements.dart';
 import '../../domain/ledger/transaction_rules.dart';
+import 'receipt_tile.dart';
 
 /// Quick add (RF-FIN-09): amount, merchant, Guardar. The same page shows a transaction to edit or
 /// delete it (RF-FIN-12, 13, 15, 19, 20), and a pending one to confirm it (RF-FIN-18).
@@ -129,15 +133,20 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     if (input == null || _busy || !mounted) return;
     final setup = widget.setup;
     final actions = ref.read(ledgerActionsProvider);
+    final keeper = ref.read(receiptKeeperProvider);
+    final uploads = ref.read(driveUploadsProvider);
     final before = widget.initial?.value;
     late final Doc<FinanceTransaction> saved;
     final accepted = await attempt(
       context,
-      () async => saved = actions.save(input.draft, setup, before: widget.initial),
+      () async => saved = actions.save(input.draft, setup, before: widget.initial, hasReceipt: input.receipt != null),
     );
     if (!accepted || !mounted) return;
     _busy = true;
     final tx = saved.value;
+    final receipt = input.receipt;
+    final isKept = receipt == null || await keeper.attach(saved, receipt);
+    if (!mounted) return;
     await _offerRule(context, input, tx, setup, before: before);
     if (!mounted) return;
 
@@ -146,13 +155,18 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       'Guardado',
       if (before == null) ...[category, signedAmount(tx)],
       ?otherMonth(tx),
+      if (!isKept) FinanceStrings.receiptNotKept,
     ].join(' · ');
     if (before == null) {
-      showUndo(context, text, () => actions.delete(saved, setup));
+      showUndo(context, text, () {
+        actions.delete(saved, setup);
+        if (receipt != null) unawaited(keeper.forget(saved.id));
+      });
     } else {
       showMessage(context, text);
     }
     context.pop();
+    if (receipt != null) await uploads.askOnce();
   }
 
   Future<void> _confirm() async {
@@ -232,6 +246,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         defaultMethodId: widget.defaultMethodId,
         payment: widget.payment,
         changesAmount: isVariable,
+        children: [if (initial != null && tx!.type != FinanceTransactionType.transfer) ReceiptTile(initial)],
       ),
     );
   }

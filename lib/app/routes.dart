@@ -31,6 +31,7 @@ abstract final class Routes {
   static String transaction(String id) => '/movimentos/ver/$id';
   static String repeatTransaction(String id) => '$newRecurring?movimento=$id';
   static const pending = '/pendentes';
+  static const uploads = '/faturas';
   static const wealth = '/patrimonio';
   static const more = '/mais';
 

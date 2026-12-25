@@ -104,6 +104,22 @@ abstract final class FinanceStrings {
   static const receiptEmpty = 'Não foi possível ler a fatura. Preencha os campos.';
   static const receiptDateMissing = 'Data não lida: confirme-a.';
 
+  static const receiptTooBig = 'O ficheiro tem mais de 5 MB: a fatura não fica guardada.';
+  static const receiptNotKept = 'Não foi possível guardar a fatura neste telemóvel.';
+  static const uploads = 'Faturas por enviar';
+  static const authorizeDrive = 'Autorizar o Google Drive';
+
+  static String uploadState(Upload upload) => switch (upload.issue) {
+    UploadIssue.authorization => 'Falta autorizar o Google Drive.',
+    UploadIssue.network =>
+      upload.state == UploadState.failed ? 'Não foi possível falar com o Google Drive.' : 'Volta a tentar sozinha.',
+    UploadIssue.quota => 'O Google Drive está cheio.',
+    UploadIssue.disabled => 'A Google Drive API não está ativa no projeto.',
+    UploadIssue.rejected => 'O Google Drive recusou o pedido.',
+    UploadIssue.missingFile => 'O ficheiro já não está neste telemóvel.',
+    null => upload.kind == UploadKind.trash ? 'Vai para o lixo do Google Drive.' : 'Segue assim que houver rede.',
+  };
+
   static String receiptIssue(ReceiptIssue issue) => switch (issue) {
     ReceiptIssue.scannerUnavailable =>
       'O digitalizador não abriu. A primeira vez precisa de rede; pode escolher um ficheiro.',

@@ -24,7 +24,7 @@ class HomePage extends ConsumerWidget {
     final isHidden = ref.watch(hideAmountsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Castro's Finance"),
+        title: const Text("castro's finance"),
         actions: [
           IconButton(
             icon: Icon(isHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
