@@ -54,9 +54,9 @@
 | US-FIN-15 | RF-FIN-37 | Interruptor "Sem Round Up" por transação e total de Round Up do mês visível na cartei… | TC-FIN-37 | W+G | RU-07, RU-08 |
 | US-FIN-16 | RF-FIN-38 | Ecrã inicial | TC-FIN-38 | W+G | INI-01, INI-02, INI-06…09 |
 | US-FIN-16 | RF-FIN-76 | Ecrã inicial como "Hoje": atenção primeiro, mês vs. mês anterior, cartões personalizáveis | TC-FIN-76 | V+W+I+G | INI-01…05, `finance-month-comparison.json` |
-| US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I | — |
+| US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I+G | PNL-02 |
 | US-FIN-17 | RF-FIN-40 | Todos os agregados vêm de summaries/*, cardStatements/* e netWorthSnapshots/*; os det… | TC-FIN-40 | I | — |
-| US-FIN-17 | RF-FIN-41 | Drill-down: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | TC-FIN-41 | I | — |
+| US-FIN-17 | RF-FIN-41 | Drill-down: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | TC-FIN-41 | I+G | PNL-01 |
 | US-FIN-18 | RF-FIN-42 | Património líquido = liquidez + fundo de emergência + ETFs (valor de mercado) + plano… | TC-FIN-42 | U | — |
 | US-FIN-18 | RF-FIN-43 | Snapshot mensal gravado na primeira abertura de um mês novo (refere-se ao mês anterio… | TC-FIN-43 | U | — |
 | US-FIN-18 | RF-FIN-44 | Objetivos anuais de património, com progresso em € e em %. | TC-FIN-44 | I | — |

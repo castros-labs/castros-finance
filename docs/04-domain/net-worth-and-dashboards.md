@@ -105,4 +105,10 @@ Measured in the emulator: **9 reads for the reference collections with 3 entitie
 | Acertos pendentes (terceiros) | thirdParties | R1 |
 | Garantias a expirar · Veículos (countdown 90 d) | warranties, vehicleDeadlines | R4 |
 
-Every widget shows the period and an "atualizado às" timestamp. A yearly view reads ≤ 30 documents (RNF-02).
+Every widget shows its period, and the page one "atualizado às" label. A yearly view reads ≤ 30 documents (RNF-02).
+
+- **Month picker:** the current month is compared with the same day of the previous one; a past month, with the whole previous month.
+- **Month or year:** the year goes from January to the chosen month, so it fits in the 12 summaries already read.
+- **Groups** are headings with their categories below. Only the categories, months, accounts, statements and third parties open a list.
+- **Savings rate:** the axis stops at -100 %, so that a month with almost no income does not flatten the others. The table has the real value.
+- **Reads per normal open:** 12 summaries and 5 for the reference data and `main`, about 17. The page never reads transactions.

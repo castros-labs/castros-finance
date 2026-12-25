@@ -38,7 +38,7 @@ Flutter 3 · Dart 3 · Riverpod · go_router · Cloud Firestore (offline persist
 
 ## Getting started
 
-Flutter 3.50+ (Android SDK, an emulator or a phone) and Node + Java 21 for the Firebase emulators in [castros-hub](https://github.com/castros-labs/castros-hub). Clone castros-hub next to this repository.
+Flutter 3.50+ (Android SDK, an emulator or a phone) and Node + Java 25+ for the Firebase emulators in [castros-hub](https://github.com/castros-labs/castros-hub). Clone castros-hub next to this repository.
 
 ```bash
 cp dart-defines.example.json env/dev.json        # never commit env/*.json

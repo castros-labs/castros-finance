@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **painel do Hub**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -479,6 +479,28 @@ Funcionalidade: Ver o que precisa de mim e como corre o mês
     Quando abro a app com rede
     Então a conta aparece com o nome novo
     E a conta apagada já não aparece
+```
+
+## Funcionalidade: Painel e movimentos (Hub)
+
+```gherkin
+# language: pt
+Funcionalidade: Perceber os números do painel
+  Para confiar nos totais
+  Como dono
+  Quero abrir, a partir de cada número, os movimentos que o explicam
+
+  Cenário: PNL-01 — abrir os movimentos a partir do painel
+    Dado que em dezembro gastei 188,32 € em Supermercado
+    Quando carrego em "Supermercado" no painel de dezembro
+    Então vejo só esses movimentos, com o total de 188,32 €
+    E o filtro fica no endereço, por isso "Voltar" devolve-me ao painel
+
+  Cenário: PNL-02 — um pendente é só de leitura
+    Dado que há um pendente "Luz" de 45,00 €
+    Quando o abro no Hub
+    Então vejo os dados e "Confirma-se na app"
+    E não conta nos saldos nem no total dos gastos
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)

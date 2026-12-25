@@ -70,6 +70,8 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 ## Hub — Finance module
 
+> **State:** Dashboard and Movimentos exist and only read ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Creating, editing, bulk changes, CSV export, "Anexar fatura", the keyboard shortcuts and the other pages come in the next slices.
+
 ```mermaid
 flowchart LR
   D["Dashboard"] --- M["Movimentos<br/>(table, bulk edit, CSV export)"]
@@ -88,8 +90,8 @@ flowchart LR
 
 | Page | Hub-only capabilities (beyond the app) |
 |---|---|
-| Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), drill-down with filters kept in the URL |
-| Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter |
+| Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), month picker, drill-down with filters kept in the URL. Every chart also has its numbers in a table |
+| Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter. Filters of the app (type, account, category, third party, Round Up) in the URL; the text of the search is not, because it can be personal. Other lists by address: a card statement, a recurring transaction, a third party, pendings, a category over the year. The detail opens over the list. **A pending is read-only: "Confirma-se na app"** |
 | Regras | Full CRUD, drag priority, **Testar** on the last 200, **Aplicar aos por categorizar** |
 | Ponte | Multi-select confirm, funding-key mapping inline |
 | Entidades | List with search by name or NIF, filters "Sem NIF" and "Nome parecido"; **ficha do comerciante**: name, legal name, NIFs (check digit, never duplicated: move or merge), default payment method, notes, the entity's rules and latest transactions; rename (updates every transaction) and merge (RF-FIN-84…87) |
