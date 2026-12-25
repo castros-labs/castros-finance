@@ -147,7 +147,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-24** | Ao mudar a categoria de um movimento com entidade, ou ao escolhê-la à mão num movimento novo (já depois de gravado), a app pergunta: **"Sempre para {entidade}"** (regra entidade + tipo), **"Quando a descrição tiver '{palavra}'"** (regra entidade + palavra-chave, com uma palavra sugerida) ou **"Só desta vez"**. | • Escolher uma regra cria-a com `source: learned`, ou atualiza a que já existe para o mesmo caso.<br>• Fechar a pergunta equivale a "Só desta vez".<br>• A palavra sugerida é a primeira palavra da descrição com ≥ 3 letras que não faz parte do nome da entidade. |
+| **RF-FIN-24** | Ao mudar a categoria de um movimento com entidade, ou ao escolhê-la à mão num movimento novo (já depois de gravado), a app e o Hub perguntam: **"Sempre para {entidade}"** (regra entidade + tipo), **"Quando a descrição tiver '{palavra}'"** (regra entidade + palavra-chave, com uma palavra sugerida) ou **"Só desta vez"**. | • Escolher uma regra cria-a com `source: learned`, ou atualiza a que já existe para o mesmo caso.<br>• Fechar a pergunta equivale a "Só desta vez".<br>• A palavra sugerida é a primeira palavra da descrição com ≥ 3 letras que não faz parte do nome da entidade. |
 | **RF-FIN-25** | `entities/{id}.categoryStats` é atualizado com `increment` em cada gravação, edição (−1 na categoria antiga, +1 na nova) e eliminação. | • A reconstrução a partir das transações dá os mesmos valores. |
 
 ### US-FIN-11 — Gerir e testar regras · `S` · R1
@@ -156,7 +156,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-26** | **Hub — Regras**: tabela (tipo, entidade, palavra-chave, tipo de movimento, categoria, prioridade, ativa, acertos, último uso), criação e edição, reordenar por prioridade, ativar/desativar, **"Testar"** sobre os últimos 200 movimentos (mostra o que mudaria) e **"Aplicar aos por categorizar"**. | • "Testar" nunca altera dados.<br>• "Aplicar" só mexe em movimentos com `categorySource: uncategorized` e regista em `audit/`. |
+| **RF-FIN-26** | **Hub — Regras**: lista por nível, na ordem em que contam (entidade, palavra-chave, tipo de movimento, categoria, aprendida, acertos, último uso), pesquisa, filtro por categoria e "Desligadas", criação, edição e eliminação, **botões para subir e descer** dentro do nível, ativar/desativar, **"Testar"** sobre os últimos 200 movimentos (mostra o que mudaria) e **"Aplicar aos por categorizar"**. | • "Testar" nunca altera dados.<br>• Nunca há duas regras para o mesmo caso: criar uma repetida abre a que já existe.<br>• "Aplicar" usa só as regras, nunca o histórico, e só mexe em movimentos confirmados com `categorySource: uncategorized`.<br>• "Aplicar" mostra primeiro a lista do que muda e só grava depois de confirmado. Escreve uma entrada em `audit/` antes de mudar o primeiro; se for recusada, nada muda.<br>• Interrompido a meio, o que já mudou fica certo e o resto aplica-se de novo. |
 | **RF-FIN-27** | **App — edição rápida**: lista de regras com pesquisa e um interruptor para ativar ou desativar; criar uma regra a partir de um movimento. | • A edição completa fica no Hub. |
 
 ## E4 — Cartões de crédito
