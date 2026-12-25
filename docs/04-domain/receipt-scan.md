@@ -1,10 +1,10 @@
 # Receipt scan and pre-fill
 
-> Requirements: RF-FIN-77…83 · Gherkin: FAT-01…08 · Vectors: `finance-receipt.json` · Decision: [ADR-0012](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0012-on-device-receipt-reading.md).
+> Requirements: RF-FIN-77…83 · Gherkin: FAT-01…10 · Vectors: `finance-receipt.json` · Decision: [ADR-0012](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0012-on-device-receipt-reading.md).
 
 The owner scans the receipt while recording an expense. The app reads it **on the phone**, fills in the amount, date and entity, and the owner confirms with **Guardar**. The PDF goes to the owner's Drive through the upload queue.
 
-> **Status:** reading and pre-fill exist, for a new transaction in the Android app. Everything about keeping the file (section 5, "Anexar fatura", "Remover fatura", "Fatura pendente") comes with the Drive slice. Until then the image is deleted as soon as it is read, and `atcud` and `docType` are not kept.
+> **Status:** reading, pre-fill and keeping the PDF in Google Drive exist in the Android app. Still to come: the warranty with the same file (R4), and attaching in the Hub.
 
 ## Flow
 
@@ -89,12 +89,17 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 
 | Item | Rule |
 |---|---|
-| File | Scanned pages are joined into one PDF. A chosen PDF is kept as is; a chosen image is compressed (RF-HUB-15) and wrapped in a PDF |
-| Folder | `Castro's Labs/Finance/Receipts/{year}/{month}/` from the transaction date, created on demand (`system/settings.driveFolders.receiptsByMonth`) |
-| Name | `{yyyy-mm-dd}_{entity}_{amount}.pdf`, e.g. `2026-12-15_Loja A_12,40.pdf` |
-| Reference | `transactions/{id}.receipt` (`DriveFileRef` + `atcud`, `docType`, `source: scan \| file`) and `receiptPending` until the upload ends |
+| File | Scanned pages are joined into one PDF. A chosen image is compressed and wrapped in a PDF. A chosen PDF is kept as is, up to 5 MB: a bigger one still fills in the fields, but is not kept |
+| Pages | Upright, without EXIF (no GPS), at most 800 KB each. The **width** decides the size, not the longest side: the shortest side goes down to 1240 px, so a long till receipt stays readable. JPEG quality from 80 to 50, then smaller |
+| Folder | `castro's labs/Finance/Receipts/{year}/{month}/` from the transaction date, created on demand (`system/settings.driveFolders`). The development project uses `castro's labs (dev)` |
+| Name | `{yyyy-mm-dd}_{entity, or description}_{amount}.pdf`, e.g. `2026-12-15_Loja A_12,40.pdf`. Changing the date, the entity or the amount later neither renames nor moves it |
+| Until it is saved | The PDF waits in the cache of the app. "Não guardar a fatura" drops it and keeps the fields that were read; so does leaving without saving |
+| Reference | `transactions/{id}.receipt` (`DriveFileRef` + `atcud`, `docType`, `source: scan \| file`) and `receiptPending` until the upload ends. A new transaction is written already with `receiptPending`: two writes could reach the server in another order |
+| Upload | In the background, with the app open or closed ([seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)). Google asks for permission with the first receipt; after a "no", Atenção shows "Autorizar o Google Drive". What fails 5 times, or is refused, shows in Atenção and in "Faturas por enviar", with "Repetir" and "Descartar" |
+| Attach | "Anexar fatura" on a transaction that exists, also on a pending one, but not on a transfer. Only the QR is looked for: no field changes, and a different total is only a notice |
 | Warranty | "Tem garantia" creates the warranty with `invoice` = the same `DriveFileRef`: one file, no second upload |
-| Delete | Deleting the transaction keeps the file. "Remover fatura" deletes it from Drive (allowed by `drive.file`) and clears the reference |
+| Delete | Deleting the transaction keeps the file. "Remover fatura" asks first, clears the reference and moves the file to the **trash of the Drive**, where Google deletes it after 30 days. If another transaction uses the same file, it stays |
+| Other phones | A receipt waits on the phone where it was scanned. On another one the transaction shows "Fatura pendente" and can stop waiting for it. Signing out loses what was not sent, after a warning |
 | Dedupe | sha256 within the folder (RF-HUB-14): scanning the same PDF twice reuses the file |
 
 ## 6. Privacy
@@ -104,7 +109,7 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 - The QR and text models are inside the app and need no connection. The scanner belongs to Google Play services, which **downloads it the first time it is used**; Google's "no connection" screen cannot be left with the back button, so the app first asks Android whether the scanner is installed. If it is not and there is no connection, the app explains and suggests "Escolher ficheiro".
 - Temporary images (scanner, chosen file, pages of a PDF) are deleted when the reading ends, and when the app opens if Android closed it halfway.
 - The recognised text lives only in memory while the form is open. It is never stored in Firestore, Drift, logs or Crashlytics. The lint rule of RF-FIN-75 covers the reader's output.
-- Of the receipt, only the PDF leaves the phone, to the owner's own Drive.
+- Of the receipt, only the PDF leaves the phone, to the owner's own Drive. While it waits it is in the private `no_backup` folder of the app, and Android backups of the app are off.
 - The scanner screen belongs to Google Play services and is not covered by the app's `FLAG_SECURE`. It shows only the paper the owner is pointing at, an accepted trade-off.
 
 ## 7. Libraries
@@ -115,7 +120,9 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 | QR | ML Kit Barcode Scanning (`google_mlkit_barcode_scanning`) on each page |
 | Text | ML Kit Text Recognition, Latin script (`google_mlkit_text_recognition`) |
 | Chosen file | `file_selector`; pages of a PDF become images with Android's `PdfRenderer` (`ReceiptChannel.kt`) |
-| PDF for Drive | `pdf` package (Drive slice) |
+| Small pages | Android's `Bitmap` and `ExifInterface` (`ReceiptChannel.kt`) |
+| PDF for Drive | `receiptPdf`, about 60 lines without a library: the images go in as they are, and the same pages always give the same file, which the dedupe needs |
+| Queue and Drive | `castros_core`: `drift`, `workmanager`, `http` |
 
 The models make the app bigger. In December 2026 the arm64 release went from 22 MB to 66 MB, of which about 27 MB are copies of ML Kit for other processors: `flutter build apk --split-per-abi` leaves them out (40 MB for arm64). The release build needs `android/app/proguard-rules.pro`, because the plugin mentions scripts that the app does not include.
 

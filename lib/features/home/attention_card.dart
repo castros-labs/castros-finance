@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
+import '../../app/widgets/feedback.dart';
 import '../../app/widgets/pending_list.dart';
 import '../../app/widgets/private_text.dart';
 import '../../domain/home/attention.dart';
@@ -39,6 +40,9 @@ class AttentionCard extends ConsumerWidget {
       );
     }
 
+    final uploads = ref.watch(uploadsProvider).value ?? const [];
+    final unauthorized = uploads.where((item) => item.issue == UploadIssue.authorization).length;
+    final failed = uploads.where((item) => item.state == UploadState.failed).length;
     final toReview = ref.watch(recurringToReviewProvider).length;
     final scheme = Theme.of(context).colorScheme;
     final today = ref.watch(todayProvider);
@@ -58,6 +62,24 @@ class AttentionCard extends ConsumerWidget {
           subtitle: const Text('Usa algo que foi arquivado ou apagado.'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(Routes.recurring),
+        ),
+      if (unauthorized > 0)
+        ListTile(
+          leading: Icon(Icons.cloud_off_outlined, color: scheme.error),
+          title: const Text(FinanceStrings.authorizeDrive),
+          subtitle: Text(unauthorized == 1 ? '1 fatura à espera' : '$unauthorized faturas à espera'),
+          onTap: () async {
+            final isAuthorized = await ref.read(driveUploadsProvider).authorize();
+            if (!isAuthorized && context.mounted) showMessage(context, 'O Google Drive não ficou autorizado.');
+          },
+        ),
+      if (failed > 0)
+        ListTile(
+          leading: Icon(Icons.sync_problem, color: scheme.error),
+          title: Text(failed == 1 ? '1 fatura não foi enviada' : '$failed faturas não foram enviadas'),
+          subtitle: const Text('Repetir ou descartar'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(Routes.uploads),
         ),
       for (final card in cards)
         if ([...card.bills.where((bill) => bill.isToPay)] case final bills when bills.isNotEmpty)

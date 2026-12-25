@@ -98,10 +98,17 @@ final class LedgerActions {
   final LedgerRepository _repository;
   final LisbonDate Function() _today;
 
-  /// Records or edits a transaction and returns it as it was written.
-  Doc<FinanceTransaction> save(TransactionDraft draft, LedgerSetup setup, {Doc<FinanceTransaction>? before}) {
+  /// Records or edits a transaction and returns it as it was written. [hasReceipt]: a new one starts
+  /// already waiting for its receipt, in the same write.
+  Doc<FinanceTransaction> save(
+    TransactionDraft draft,
+    LedgerSetup setup, {
+    Doc<FinanceTransaction>? before,
+    bool hasReceipt = false,
+  }) {
     if (before != null && !TransactionRules.isEditable(before.value)) _refuse(LedgerIssue.readOnly);
-    final (tx, newStatement, newEntity) = _build(draft, setup, before?.value);
+    final (built, newStatement, newEntity) = _build(draft, setup, before?.value);
+    final tx = hasReceipt ? built.copyWith(receiptPending: true) : built;
     final effects = _effects(tx, setup);
     final String id;
     if (before == null) {

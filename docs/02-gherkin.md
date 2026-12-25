@@ -334,6 +334,21 @@ Funcionalidade: Digitalizar a fatura e preencher a despesa
     Quando digitalizo uma fatura com o NIF 501000003 e o nome "LOJA A - COMÉRCIO ALIMENTAR, S.A."
     Então a entidade é "Loja A"
     E não é criada nenhuma entidade nova
+
+  Cenário: FAT-09 — anexar uma fatura a um movimento já gravado
+    Dado um movimento de 12,40 € sem fatura
+    Quando toco em "Anexar fatura" e escolho um PDF de 25,30 €
+    Então o movimento continua com 12,40 €
+    E a app avisa que a fatura é de 25,30 €
+    E depois do envio vejo "Ver fatura"
+
+  Cenário: FAT-10 — remover a fatura
+    Dado que dois movimentos têm a mesma fatura
+    Quando removo a fatura do primeiro e confirmo
+    Então o movimento não muda e volta a mostrar "Anexar fatura"
+    E o ficheiro continua no Drive
+    Quando a removo também do segundo
+    Então o ficheiro vai para o lixo do Drive
 ```
 
 ## Funcionalidade: Movimentos recorrentes

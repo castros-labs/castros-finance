@@ -14,6 +14,7 @@ import '../features/onboarding/onboarding_page.dart';
 import '../features/payment_methods/method_form_page.dart';
 import '../features/payment_methods/methods_page.dart';
 import '../features/pending/pending_page.dart';
+import '../features/receipts/uploads_page.dart';
 import '../features/recurring/recurring_form_page.dart';
 import '../features/recurring/recurring_list_page.dart';
 import '../features/recurring/recurring_page.dart';
@@ -115,6 +116,7 @@ GoRouter buildRouter() => GoRouter(
       builder: (context, state) => SettlementFormPage(id: state.pathParameters['id']),
     ),
     GoRoute(path: Routes.pending, builder: (context, state) => const PendingPage()),
+    GoRoute(path: Routes.uploads, builder: (context, state) => const UploadsPage()),
     GoRoute(path: Routes.recurring, builder: (context, state) => const RecurringListPage()),
     GoRoute(
       path: Routes.newRecurring,

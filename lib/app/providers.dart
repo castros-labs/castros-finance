@@ -13,6 +13,7 @@ import '../application/home/home_repository.dart';
 import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
 import '../application/receipts/receipt_actions.dart';
+import '../application/receipts/receipt_keeper.dart';
 import '../application/recurring/recurring_actions.dart';
 import '../application/recurring/recurring_repository.dart';
 import '../application/setup/setup_actions.dart';
@@ -108,6 +109,9 @@ class _Today extends Notifier<LisbonDate> {
 
 final setupActionsProvider = Provider<SetupActions>((ref) => SetupActions(ref.watch(setupRepositoryProvider), today));
 final receiptActionsProvider = Provider<ReceiptActions>((ref) => const ReceiptActions(MlKitReceiptReader(), today));
+final receiptKeeperProvider = Provider<ReceiptKeeper>(
+  (ref) => ReceiptKeeper(ref.watch(ledgerRepositoryProvider), ref.watch(driveUploadsProvider)),
+);
 final ledgerActionsProvider = Provider<LedgerActions>(
   (ref) => LedgerActions(ref.watch(ledgerRepositoryProvider), today),
 );

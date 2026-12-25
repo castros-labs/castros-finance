@@ -103,6 +103,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
       if (wasActive == true && !isActive) _router.go(Routes.home);
       if (isActive) {
         _syncAlerts(ref.read(alertsProvider));
+        unawaited(ref.read(driveUploadsProvider).resume());
         WidgetsBinding.instance.addPostFrameCallback((_) => _openTapped());
       }
     });
