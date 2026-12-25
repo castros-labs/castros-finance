@@ -1,6 +1,6 @@
 # Auto-categorisation algorithm
 
-> Requirements: RF-FIN-21…27 · Gherkin: CAT-01…16 · Vectors: `finance-categorization.json` (21 cases). The engine is a **pure function** implemented in Dart (`lib/domain/categorization/`) and TypeScript (`src/domain/finance/categorization/`). Both run the same vectors.
+> Requirements: RF-FIN-21…27 · Gherkin: CAT-01…18 · Vectors: `finance-categorization.json` (21 cases). The engine is a **pure function** implemented in Dart (`lib/domain/categorization/`) and TypeScript (`src/domain/finance/categorization/`). Both run the same vectors.
 
 ## Signature
 
@@ -119,11 +119,15 @@ sequenceDiagram
 
 | Feature | Behaviour |
 |---|---|
-| List | Filter by kind, entity, category, enabled. Shows `hits` and `lastHitAt` |
-| Priority | Drag-and-drop within each level (rewrites `priority` in steps of 10) |
-| Test | Runs the engine **in memory** over the last 200 transactions with the edited rule set and lists "antes → depois". No writes |
-| Apply to uncategorised | Batch over `categorySource == uncategorized` only, updating summaries |
-| Conflicts | Warns when two enabled rules of the same level match the same sample transaction with different categories |
+| List | By level, in the order the rules count. Search by entity or keyword; filter by category and "Desligadas". Shows `hits` and `lastHitAt`, and warns when the category is archived, because the rule does not count |
+| Order | Up and down buttons within the two keyword levels (rewrite `priority` in steps of 10, whole level or nothing). Off while the list is filtered. `entityType` rules have no order: an entity has one for each type |
+| Create, edit | Never two rules for the same thing (kind, entity, keyword, type): saving a repeated one opens the one there is, and stores nothing. A new level gives the rule the first priority of that level |
+| Delete | For good, after a confirmation, with an entry in `audit/`. The transactions it categorised stay as they are |
+| Test | Runs the engine **in memory** over the last 200 transactions with the edited rule and lists "antes → depois". No writes |
+| Apply to uncategorised | **Rules only, never the history**, which is a suggestion. Confirmed expenses and income with `categorySource == uncategorized`; never pending, deleted or bridge ones. Lists the changes first and only writes after a confirmation |
+| Conflicts | "Testar" warns when another enabled rule of the same level matches the same transactions with a different category |
+
+**Applying** writes one transaction of the ledger at a time, because they share the summary of the month. Each one reads the transaction on the server and gives it the category only if it still has none, updating summaries, `categoryStats` and the version. What another device changed meanwhile stays as it is. The `recategorize` entry in `audit/` is written **first**: if the rules of Firestore refuse it, nothing changes. Stopping or losing the connection halfway leaves what is done correct; applying again finishes the rest. There is no undo for all of them at once.
 
 ## Starter rules
 

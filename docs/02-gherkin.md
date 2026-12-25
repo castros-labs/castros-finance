@@ -167,6 +167,20 @@ Funcionalidade: Categoria automática ao registar um movimento
   Cenário: CAT-16 — uma regra não dá uma categoria que não serve
     Quando registo uma receita com a entidade "Hipermercado A" e a descrição "Gasolina devolvida"
     Então a categoria fica "Por categorizar"
+
+  Cenário: CAT-17 — aplicar as regras aos movimentos por categorizar
+    Dado 3 despesas confirmadas "Por categorizar": 2 que uma regra apanha e 1 em que só o histórico sugere uma categoria
+    Quando abro "Aplicar aos por categorizar" no Hub
+    Então vejo os 2 movimentos com a categoria e a regra de cada um, e que fica 1 por categorizar
+    E nada é gravado antes de eu confirmar
+    Quando confirmo
+    Então só esses 2 mudam de categoria, os saldos ficam iguais e os resumos do mês são atualizados
+    E o registo de auditoria tem uma entrada, sem nomes nem valores
+
+  Cenário: CAT-18 — mudar a ordem das regras no Hub
+    Dado as regras "gas" → Habitação & Casa e "gasol" → Veículos, por esta ordem, para qualquer comerciante
+    Quando subo a regra "gasol" no Hub
+    Então a próxima despesa com a descrição "Gasóleo" é categorizada como "Veículos", no Hub e na app
 ```
 
 ## Funcionalidade: Round Up

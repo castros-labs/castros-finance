@@ -40,7 +40,7 @@
 | US-FIN-09 | RF-FIN-23 | Os tipos neutros recebem automaticamente a categoria de sistema | TC-FIN-23 | U+G | CAT-12 |
 | US-FIN-10 | RF-FIN-24 | Ao mudar a categoria de um movimento com entidade, a app pergunta | TC-FIN-24 | W+G | CAT-13, CAT-15 |
 | US-FIN-10 | RF-FIN-25 | entities/{id}.categoryStats é atualizado com increment em cada gravação, edição (−1 n… | TC-FIN-25 | U | — |
-| US-FIN-11 | RF-FIN-26 | Hub — Regras | TC-FIN-26 | I+G | CAT-14 |
+| US-FIN-11 | RF-FIN-26 | Hub — Regras | TC-FIN-26 | I+G | CAT-14, CAT-17, CAT-18 |
 | US-FIN-11 | RF-FIN-27 | App — edição rápida | TC-FIN-27 | W | — |
 | US-FIN-12 | RF-FIN-28 | accountingMonth de um movimento num cartão é calculado pela regra de credit-card-cycl… | TC-FIN-28 | U+V+G | CC-01…06, `finance-accounting-month.json` |
 | US-FIN-12 | RF-FIN-29 | Extratos criados automaticamente (cardStatements/{accountId}_{YYYY-MM}) com período 1… | TC-FIN-29 | U+V+G | CC-05, CC-14, `finance-accounting-month.json`, `finance-card-statements.json` |
