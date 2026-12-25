@@ -18,12 +18,12 @@ dependencies:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_contracts
-      ref: 0452e8d32475f6e7531b7295b6d4d08d917db9cb # core-v0.4.0
+      ref: 709bf186b1c2bc4bd08586e0f4dcd451b1571ead # core-v0.4.1
   castros_core:
     git:
       url: https://github.com/castros-labs/castros-hub.git
       path: packages/castros_core
-      ref: core-v0.4.0
+      ref: core-v0.4.1
   cloud_firestore: 7.3.0 # same version as castros_core
   flutter_local_notifications: 23.2.0
   flutter_riverpod: 3.5.0
