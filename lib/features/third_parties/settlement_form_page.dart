@@ -159,9 +159,10 @@ class _SettlementFormState extends ConsumerState<_SettlementForm> {
     final tx = widget.initial!;
     final setup = widget.setup;
     final actions = ref.read(ledgerActionsProvider);
-    if (!await attempt(context, () async => actions.delete(tx, setup)) || !mounted) return;
+    late final Doc<FinanceTransaction> deleted;
+    if (!await attempt(context, () async => deleted = actions.delete(tx, setup)) || !mounted) return;
     _busy = true;
-    showUndo(context, 'Acerto eliminado.', () => actions.undoDelete(tx, setup));
+    showUndo(context, 'Acerto eliminado.', () => actions.undoDelete(deleted, setup));
     context.pop();
   }
 

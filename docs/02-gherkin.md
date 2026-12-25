@@ -496,11 +496,29 @@ Funcionalidade: Perceber os números do painel
     Então vejo só esses movimentos, com o total de 188,32 €
     E o filtro fica no endereço, por isso "Voltar" devolve-me ao painel
 
-  Cenário: PNL-02 — um pendente é só de leitura
-    Dado que há um pendente "Luz" de 45,00 €
-    Quando o abro no Hub
-    Então vejo os dados e "Confirma-se na app"
-    E não conta nos saldos nem no total dos gastos
+  Cenário: PNL-02 — confirmar um pendente de valor variável no Hub
+    Dado que há um pendente "Luz" de 45,00 € cujo valor varia
+    Quando o abro no Hub e carrego em "Confirmar…"
+    Então o valor vem selecionado, pronto a mudar
+    E só conta nos saldos depois de confirmar
+
+  Cenário: PNL-03 — registar uma despesa só com o teclado
+    Dado que o método pré-definido é "MB Way"
+    Quando carrego em "N", escrevo "12,34", passo ao comerciante, escrevo "Loja A" e carrego em Enter
+    Então o movimento fica gravado com a categoria que a regra de "Loja A" dá
+    E tenho 10 segundos para "Desfazer"
+
+  Cenário: PNL-04 — o mesmo movimento alterado em dois aparelhos
+    Dado uma despesa de 40,00 € e um telemóvel sem rede
+    E que no telemóvel mudei o valor para 45,00 €
+    Quando no Hub mudo o valor para 50,00 € e o telemóvel volta a ter rede
+    Então a despesa fica com 50,00 € e o saldo conta-a uma só vez
+    E o telemóvel avisa que a alteração não foi guardada, mesmo que a app tenha sido fechada
+
+  Cenário: PNL-05 — o Hub não grava sem rede
+    Dado que o Hub ficou sem ligação
+    Quando abro um movimento
+    Então vejo os dados, mas "Editar" e "Eliminar" estão desligados, com a razão ao lado
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)

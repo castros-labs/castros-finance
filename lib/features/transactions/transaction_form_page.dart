@@ -127,8 +127,24 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   /// question about the rule is answered.
   late final bool _isPending = widget.initial != null && TransactionRules.isPending(widget.initial!.value);
 
+  late final String? _openedVersion = widget.initial?.value.version?.id;
+
+  @override
+  void initState() {
+    super.initState();
+    _openedVersion;
+  }
+
+  /// Another device changed it while it was open: the fields still show the old one, and saving them
+  /// would undo that change.
+  bool _isOutdated() {
+    if (widget.initial?.value.version?.id == _openedVersion) return false;
+    showMessage(context, FinanceStrings.changedWhileOpen);
+    return true;
+  }
+
   Future<void> _save() async {
-    if (_busy) return;
+    if (_busy || _isOutdated()) return;
     final input = await _fields.currentState!.submit();
     if (input == null || _busy || !mounted) return;
     final setup = widget.setup;
@@ -170,7 +186,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   Future<void> _confirm() async {
-    if (_busy) return;
+    if (_busy || _isOutdated()) return;
     final input = await _fields.currentState!.submit();
     if (input == null || _busy || !mounted) return;
     final setup = widget.setup;
@@ -185,7 +201,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   Future<void> _skip() async {
-    if (_busy) return;
+    if (_busy || _isOutdated()) return;
     final skipped = await attempt(context, () async => skipPending(context, ref, widget.initial!));
     if (!skipped || !mounted) return;
     _busy = true;
@@ -202,9 +218,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final tx = widget.initial!;
     final setup = widget.setup;
     final actions = ref.read(ledgerActionsProvider);
-    if (!await attempt(context, () async => actions.delete(tx, setup)) || !mounted) return;
+    late final Doc<FinanceTransaction> deleted;
+    if (!await attempt(context, () async => deleted = actions.delete(tx, setup)) || !mounted) return;
     _busy = true;
-    showUndo(context, 'Movimento eliminado.', () => actions.undoDelete(tx, setup));
+    showUndo(context, 'Movimento eliminado.', () => actions.undoDelete(deleted, setup));
     context.pop();
   }
 

@@ -51,8 +51,9 @@ abstract interface class LedgerRepository {
     LearnedNif? learned,
   });
 
-  /// [effects] is `-old + new`.
-  void update(
+  /// [effects] is `-old + new`. Returns the transaction as it was written: the next change, or
+  /// "Desfazer", starts from its version. The server refuses a change made from an old one.
+  Doc<FinanceTransaction> update(
     Doc<FinanceTransaction> before,
     FinanceTransaction after,
     LedgerEffects effects, {
@@ -73,7 +74,7 @@ abstract interface class LedgerRepository {
   /// deleted on another device never refuses it.
   void countHit(String ruleId);
 
-  /// Soft delete, audited (RF-FIN-20).
-  void delete(String id, LedgerEffects effects);
-  void restore(String id, LedgerEffects effects);
+  /// Soft delete, audited (RF-FIN-20). Returns what [restore] needs.
+  Doc<FinanceTransaction> delete(Doc<FinanceTransaction> tx, LedgerEffects effects);
+  void restore(Doc<FinanceTransaction> tx, LedgerEffects effects);
 }

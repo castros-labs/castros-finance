@@ -153,6 +153,12 @@ final thirdPartiesProvider = StreamProvider<DocList<FinanceThirdParty>>(
 final recurringProvider = StreamProvider<DocList<FinanceRecurring>>(
   (ref) => _perSession(ref, recurringRepositoryProvider, (r) => r.watchRecurring()),
 );
+
+/// Changes of transactions refused because another device was first (docs/05-architecture.md).
+final lostChangesProvider = Provider<({Stream<String> names, Future<void> Function() checkInherited})>((ref) {
+  final store = ref.watch(_storeProvider);
+  return (names: store.lostChanges, checkInherited: store.checkInherited);
+});
 final writeErrorsProvider = StreamProvider<String>((ref) => ref.watch(_storeProvider).writeErrors);
 
 /// What a transaction needs from the other documents; null until everything is loaded.

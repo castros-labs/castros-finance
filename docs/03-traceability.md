@@ -12,8 +12,8 @@
 | US-FIN-03 | RF-FIN-06 | (R4) Posições de abertura | TC-FIN-06 | I | — |
 | US-FIN-03 | RF-FIN-07 | Categorias | TC-FIN-07 | I | — |
 | US-FIN-03 | RF-FIN-08 | Definições | TC-FIN-08 | M | — |
-| US-FIN-04 | RF-FIN-09 | Registo rápido (botão flutuante na app; atalho N no Hub) | TC-FIN-09 | W | — |
-| US-FIN-04 | RF-FIN-10 | Cada gravação é um batch atómico que funciona offline | TC-FIN-10 | U | — |
+| US-FIN-04 | RF-FIN-09 | Registo rápido (botão flutuante na app; atalho N no Hub) | TC-FIN-09 | W+G | PNL-03 |
+| US-FIN-04 | RF-FIN-10 | Cada gravação é um batch atómico que funciona offline | TC-FIN-10 | U+I+G | PNL-04, PNL-05 |
 | US-FIN-04 | RF-FIN-11 | Entidades: criadas automaticamente ao escrever um nome novo | TC-FIN-11 | I | — |
 | US-FIN-05 | RF-FIN-12 | Tipos: income, expense, transfer, investment, settlement | TC-FIN-12 | I | — |
 | US-FIN-05 | RF-FIN-13 | Transferência de A para B (contas diferentes) | TC-FIN-13 | I | — |
@@ -21,7 +21,7 @@
 | US-FIN-06 | RF-FIN-15 | Numa despesa ou receita, um campo opcional "Por conta de" (terceiro) com partilha | TC-FIN-15 | U+V+G | TER-01, TER-02, TER-03, `finance-third-party-share.json` |
 | US-FIN-06 | RF-FIN-16 | Acerto (settlement) com direção in (o terceiro paga-me ou adianta) ou out (eu pago-lh… | TC-FIN-16 | U+G | TER-04, TER-05 |
 | US-FIN-06 | RF-FIN-17 | Lista de terceiros com saldo (positivo = devem-me; negativo = devo eu) e histórico da… | TC-FIN-17 | I+G | TER-06, TER-07 |
-| US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) de despesas, receitas e transferências, com val… | TC-FIN-18 | U+V+I+G | REC-01…08, `finance-recurring.json` |
+| US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) de despesas, receitas e transferências, com val… | TC-FIN-18 | U+V+I+G | REC-01…08, PNL-02, `finance-recurring.json` |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |
 | US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M+G | FAT-09 |
@@ -54,7 +54,7 @@
 | US-FIN-15 | RF-FIN-37 | Interruptor "Sem Round Up" por transação e total de Round Up do mês visível na cartei… | TC-FIN-37 | W+G | RU-07, RU-08 |
 | US-FIN-16 | RF-FIN-38 | Ecrã inicial | TC-FIN-38 | W+G | INI-01, INI-02, INI-06…09 |
 | US-FIN-16 | RF-FIN-76 | Ecrã inicial como "Hoje": atenção primeiro, mês vs. mês anterior, cartões personalizáveis | TC-FIN-76 | V+W+I+G | INI-01…05, `finance-month-comparison.json` |
-| US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I+G | PNL-02 |
+| US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I | — |
 | US-FIN-17 | RF-FIN-40 | Todos os agregados vêm de summaries/*, cardStatements/* e netWorthSnapshots/*; os det… | TC-FIN-40 | I | — |
 | US-FIN-17 | RF-FIN-41 | Drill-down: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | TC-FIN-41 | I+G | PNL-01 |
 | US-FIN-18 | RF-FIN-42 | Património líquido = liquidez + fundo de emergência + ETFs (valor de mercado) + plano… | TC-FIN-42 | U | — |

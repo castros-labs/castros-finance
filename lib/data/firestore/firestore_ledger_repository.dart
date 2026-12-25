@@ -127,23 +127,58 @@ class FirestoreLedgerRepository implements LedgerRepository {
     return doc.id;
   }
 
+  /// Fields that move balances, or decide where a transaction counts. The Firestore rules have the
+  /// same list.
+  static const _versioned = {
+    'type',
+    'status',
+    'transactionDate',
+    'accountingMonth',
+    'categoryId',
+    'amountCents',
+    'accountId',
+    'toAccountId',
+    'direction',
+    'statementId',
+    'statementPayments',
+    'roundUp',
+    'thirdParty',
+  };
+
+  /// The next version of [tx]. The server refuses it when another device was first, so increments
+  /// calculated from an old version never get in.
+  FinanceTransactionVersion _next(FinanceTransaction tx) =>
+      FinanceTransactionVersion(id: _transactions.doc().id, after: tx.version?.id);
+
+  static ({String id, String? version}) _changed(Doc<FinanceTransaction> tx) =>
+      (id: tx.id, version: tx.value.version?.id);
+
   @override
-  void update(
+  Doc<FinanceTransaction> update(
     Doc<FinanceTransaction> before,
     FinanceTransaction after,
     LedgerEffects effects, {
     NewStatement? newStatement,
     FinanceEntity? newEntity,
   }) {
-    // deletedAt belongs to delete and restore.
-    final json = changes(_checked(before.value)..remove('deletedAt'), _checked(after)..remove('deletedAt'));
-    if (json.isEmpty) return;
+    // deletedAt belongs to delete and restore, and the version is decided here.
+    const own = {'deletedAt', 'version'};
+    final json = changes(
+      _checked(before.value)..removeWhere((key, _) => own.contains(key)),
+      _checked(after)..removeWhere((key, _) => own.contains(key)),
+    );
+    final isNext = !effects.isEmpty || json.keys.any(_versioned.contains);
+    final version = isNext ? _next(before.value) : before.value.version;
+    final written = Doc(before.id, after.copyWith(version: version), pending: true, createdAt: before.createdAt);
+    if (json.isEmpty && !isNext) return written;
+    if (isNext) json['version'] = version!.toJson();
     _store.commit((batch) {
       batch.update(_transactions.doc(before.id), {...json, 'updatedAt': FieldValue.serverTimestamp()});
       _apply(batch, effects, newStatement);
       final isUsedNow = after.entityId != before.value.entityId || (_isConfirmed(after) && !_isConfirmed(before.value));
       _applyEntities(batch, effects, usedId: isUsedNow ? after.entityId : null, created: newEntity);
-    });
+    }, changed: isNext ? _changed(before) : null);
+    return written;
   }
 
   @override
@@ -185,25 +220,39 @@ class FirestoreLedgerRepository implements LedgerRepository {
   );
 
   @override
-  void delete(String id, LedgerEffects effects) => _store.commit((batch) {
-    batch.update(_transactions.doc(id), {
+  Doc<FinanceTransaction> delete(Doc<FinanceTransaction> tx, LedgerEffects effects) => _setDeleted(
+    tx,
+    effects,
+    {
       // The device's clock: a server timestamp reads as null until it is confirmed, so offline the
       // transaction would stay on the list.
       'deletedAt': Timestamp.now(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    _apply(batch, effects);
-    _applyEntities(batch, effects);
-    _store.audit(batch, _transactions.doc(id), 'Movimento eliminado');
-  });
+    },
+    'Movimento eliminado',
+    action: 'delete',
+  );
 
   @override
-  void restore(String id, LedgerEffects effects) => _store.commit((batch) {
-    batch.update(_transactions.doc(id), {'deletedAt': null, 'updatedAt': FieldValue.serverTimestamp()});
-    _apply(batch, effects);
-    _applyEntities(batch, effects);
-    _store.audit(batch, _transactions.doc(id), 'Eliminação desfeita', action: 'restore');
-  });
+  void restore(Doc<FinanceTransaction> tx, LedgerEffects effects) =>
+      _setDeleted(tx, effects, {'deletedAt': null}, 'Eliminação desfeita', action: 'restore');
+
+  Doc<FinanceTransaction> _setDeleted(
+    Doc<FinanceTransaction> tx,
+    LedgerEffects effects,
+    Map<String, Object?> deletedAt,
+    String summary, {
+    required String action,
+  }) {
+    final version = _next(tx.value);
+    final ref = _transactions.doc(tx.id);
+    _store.commit((batch) {
+      batch.update(ref, {...deletedAt, 'version': version.toJson(), 'updatedAt': FieldValue.serverTimestamp()});
+      _apply(batch, effects);
+      _applyEntities(batch, effects);
+      _store.audit(batch, ref, summary, action: action);
+    }, changed: _changed(tx));
+    return Doc(tx.id, tx.value.copyWith(version: version), pending: true, createdAt: tx.createdAt);
+  }
 
   static Map<String, Object?> _checked(FinanceTransaction tx) => FinanceTransaction.fromJson(tx.toJson()).toJson();
 
