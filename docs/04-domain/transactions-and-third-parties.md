@@ -148,7 +148,7 @@ Calculations (`RecurringRules`): shared vector [`finance-recurring.json`](https:
 
 **Never twice:** each month has a batch of its own with a fixed [write receipt](../05-architecture.md#ledger-writer). A second device that creates the same month is refused as a whole, so it never puts a confirmed transaction back to pending.
 
-**Known limit:** confirming the same pending transaction on two devices that are both offline would count twice. There is one phone today; it has to be solved before the Hub confirms them.
+**Confirmed on two devices:** each confirmation writes the next [version](../05-architecture.md#ledger-writer) of the transaction, so the server accepts the first one and refuses the second one whole. The owner is told, and it counts once.
 
 ## Edit and delete
 
