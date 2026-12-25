@@ -290,6 +290,12 @@ Funcionalidade: Dividir movimentos com outras pessoas e acertar contas
     E uma despesa de 40,00 € 50/50 com o "Familiar B"
     Quando corrijo o saldo inicial para 35,00 €
     Então devo 15,00 € ao "Familiar B"
+
+  Cenário: TER-08 — registar um acerto no Hub
+    Dado que o "Familiar A" me deve 60,00 €
+    Quando registo no Hub que recebi 50,00 € do "Familiar A"
+    Então a app e o Hub mostram que o "Familiar A" me deve 10,00 €
+    E "Desfazer" volta a pôr a dívida em 60,00 €
 ```
 
 ## Funcionalidade: Digitalizar a fatura
@@ -427,6 +433,21 @@ Funcionalidade: Confirmar os movimentos que se repetem todos os meses
     Quando chega o dia 5
     Então não é criado nenhum pendente e o recorrente aparece "Por rever"
     E quando escolho outro método são criados os meses em falta
+
+  Cenário: REC-09 — o Hub cria os meses em falta
+    Dado que a última vez criada foi a de outubro de 2026
+    E que não abro a app desde então
+    Quando abro o Hub com rede a 2026-12-23
+    Então vejo no Hub pendentes de 2026-11-05 e 2026-12-05
+    E o saldo da "Conta Ordem" continua 2 000,00 €
+    E abrir a app a seguir não cria mais nenhum
+
+  Cenário: REC-10 — o telemóvel sem rede cria o mês que o Hub já confirmou
+    Dado que o Hub criou e confirmou o movimento de dezembro
+    E que o telemóvel, sem rede, também criou o de dezembro
+    Quando o telemóvel volta a ter rede
+    Então fica um só movimento de dezembro, confirmado
+    E o saldo da "Conta Ordem" só desce uma vez
 ```
 
 ## Funcionalidade: Início

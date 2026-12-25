@@ -70,7 +70,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 ## Hub — Finance module
 
-> **State:** Dashboard and Movimentos exist and only read; Entidades exists and edits ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Creating, editing, bulk changes, CSV export, "Anexar fatura", the keyboard shortcuts and the other pages come in the next slices.
+> **State:** Dashboard, Movimentos, Recorrentes, Terceiros, Entidades and Regras exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Bulk changes, CSV export, "Anexar fatura" and the other pages come in the next slices.
 
 ```mermaid
 flowchart LR
@@ -83,6 +83,7 @@ flowchart LR
   D --- G["Garantias"]
   D --- V["Veículos"]
   D --- T["Terceiros"]
+  D --- RC["Recorrentes"]
   D --- E["Entidades<br/>(ficha do comerciante)"]
   D --- B["Ponte<br/>(multi-select confirm)"]
   D --- S["Definições & Configuração inicial"]
@@ -93,9 +94,11 @@ flowchart LR
 | Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), month picker, drill-down with filters kept in the URL. Every chart also has its numbers in a table |
 | Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter. Filters of the app (type, account, category, third party, Round Up) in the URL; the text of the search is not, because it can be personal. Other lists by address: a card statement, a recurring transaction, a third party, pendings, a category over the year. The detail opens over the list, with what can be done to it. A pending whose amount varies opens the form first |
 | Regras | Full CRUD, order with up and down buttons, **Testar** on the last 200, **Aplicar aos por categorizar**. "Criar regra" on a transaction and on the ficha of an entity; "Guardar como regra?" after recording one with a category chosen by hand |
+| Recorrentes | As in the app: "Por rever" first, the active ones by next date, the stopped ones apart; history, Editar, Parar / Voltar a repetir and Apagar. "Repetir todos os meses" on the detail of a transaction. The Hub also creates the months that are missing, when it opens with a connection |
+| Terceiros | As in the app: balance, history, opening balance, archive and delete. "Registar acerto" has an address of its own, and a settlement is edited, deleted and undone like any transaction |
 | Ponte | Multi-select confirm, funding-key mapping inline |
 | Entidades | List with search by name or NIF, filters "Sem NIF" and "Nome parecido"; **ficha do comerciante**: name, legal name, NIFs (check digit, never duplicated: move or merge), default payment method, notes, the entity's rules (read only), the total and the transactions of the last 12 months; rename (updates every transaction) and merge, after a summary (RF-FIN-84…87). Without a connection it only reads. The detail of a transaction links to the ficha |
-| Movimentos | "Novo movimento" (or `N`): amount, merchant, Enter. "Pagar cartão" on a statement, with the oldest debt. Edit, delete, confirm and skip from the detail, with "Desfazer" for 10 s. Only with a connection. Not here yet: settlements and new recurring transactions. Later: drag-and-drop "Anexar fatura" on a transaction (no scanning or reading in the Hub) |
+| Movimentos | "Novo movimento" (or `N`): amount, merchant, Enter. "Pagar cartão" on a statement, with the oldest debt. Edit, delete, confirm and skip from the detail, with "Desfazer" for 10 s. Only with a connection. Later: drag-and-drop "Anexar fatura" on a transaction (no scanning or reading in the Hub) |
 | Garantias | Drag-and-drop invoice upload (through the PWA queue) |
 
 Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos.
