@@ -22,7 +22,7 @@ flowchart TB
   subgraph data["data / infrastructure"]
     LW["LedgerWriter (batch builder)"]
     REPO["Firestore repositories + mappers (generated contracts)"]
-    DRV["DriveUploader + UploadQueue (Drift + WorkManager)"]
+    DRV["DriveUploads (castros_core: Drift + WorkManager) · ReceiptTarget"]
     NOTIF["AlertScheduler (flutter_local_notifications)"]
     SEC["BiometricGate · SecureWindow (FLAG_SECURE)"]
   end
@@ -47,8 +47,7 @@ lib/
 │   ├── auth/                             # Google sign-in + owner claim gate
 │   ├── security/                         # BiometricGate (local_auth), SecureWindow (FLAG_SECURE)
 │   ├── firebase/                         # init, emulators, offline persistence
-│   ├── drive/                            # DriveUploader, folder resolver, sha256 dedupe
-│   ├── queue/                            # Drift tables + WorkManager worker
+│   ├── drive/                            # queue (Drift), WorkManager worker, folders, sha256 dedupe
 │   ├── notifications/                    # AlertScheduler, schedule mirror
 │   └── telemetry/                        # Crashlytics wrapper (no PII)
 ├── contracts/                            # re-exports package:castros_contracts (ADR-0011) — never edit models
@@ -147,11 +146,11 @@ With an empty copy the screen waits for the server, so that an existing account 
 
 | Table | Purpose |
 |---|---|
-| `upload_queue` | Drive uploads (state machine in [castros-hub seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)) |
+| `uploads` (`castros_core`, a database of its own) | Drive uploads (state machine in [castros-hub seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)) |
 | `alert_mirror` | Scheduled local notifications (id, kind, sourceId, fireAt) so diffs can be computed and the home screen can list upcoming alerts offline |
 | `app_prefs` | Last opened month, last background timestamp (biometric re-lock) |
 
-Firestore's own offline persistence holds all domain data. Drift holds only device-local state. It arrives with the upload queue; the step of the setup wizard is a single number and lives in `shared_preferences` (`finance.onboardingStep`).
+Firestore's own offline persistence holds all domain data. Drift holds only device-local state. The step of the setup wizard is a single number and lives in `shared_preferences` (`finance.onboardingStep`).
 
 ## Security components
 
@@ -172,7 +171,7 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Local DB / background | `drift`, `workmanager` |
 | Notifications | `flutter_local_notifications`, `timezone` |
 | Security | `local_auth` |
-| Media | `image_picker`, `flutter_image_compress`, `crypto` (sha256), `pdf` (pages → one PDF) |
+| Media | Android's `Bitmap` through a method channel, `receiptPdf` (pages → one PDF), `crypto` (sha256, in `castros_core`) |
 | Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition`, `file_selector`; Android's `PdfRenderer` through a method channel |
 | Charts | `fl_chart` |
 | Models | Package `castros_contracts` from castros-hub ([ADR-0011](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0011-shared-dart-packages.md)): plain Dart classes generated from the JSON Schemas by the in-repo generator ([ADR-0013](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0013-contract-code-generation.md)); no `build_runner` |

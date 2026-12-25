@@ -24,13 +24,13 @@
 | US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) de despesas, receitas e transferências, com val… | TC-FIN-18 | U+V+I+G | REC-01…08, `finance-recurring.json` |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |
-| US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M | — |
+| US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M+G | FAT-09 |
 | US-FIN-31 | RF-FIN-78 | Leitura do QR fiscal da AT (valor, data, NIF, tipo; NC = reembolso) | TC-FIN-78 | U+V+G | FAT-01, FAT-02, FAT-03, `finance-receipt.json` |
 | US-FIN-31 | RF-FIN-79 | Leitura do texto sem QR (total, data, NIF); na dúvida fica vazio | TC-FIN-79 | U+V+G | FAT-04, FAT-05, `finance-receipt.json` |
 | US-FIN-31 | RF-FIN-80 | Entidade identificada pelo NIF (sempre recolhido); nome da ficha, nunca o da fatura | TC-FIN-80 | I+G | FAT-06, FAT-08 |
 | US-FIN-31 | RF-FIN-81 | O dono confirma sempre; campos marcados "da fatura" | TC-FIN-81 | W+G | FAT-01, FAT-05 |
-| US-FIN-31 | RF-FIN-82 | Fatura em PDF no Drive (`Finance/Receipts/{ano}/{mês}/`), partilhada com a garantia | TC-FIN-82 | I+G | FAT-07 |
-| US-FIN-31 | RF-FIN-83 | Processamento só no telemóvel; texto lido nunca guardado nem em logs | TC-FIN-83 | U+M | — |
+| US-FIN-31 | RF-FIN-82 | Fatura em PDF no Drive (`Finance/Receipts/{ano}/{mês}/`), partilhada com a garantia | TC-FIN-82 | I+G | FAT-07, FAT-09 |
+| US-FIN-31 | RF-FIN-83 | Processamento só no telemóvel; texto lido nunca guardado nem em logs; remover põe no lixo do Drive | TC-FIN-83 | U+M+G | FAT-10 |
 | US-FIN-32 | RF-FIN-84 | Página "Entidades" no Hub com pesquisa por nome ou NIF e filtros "Sem NIF" e "Nome parecido" | TC-FIN-84 | W | — |
 | US-FIN-32 | RF-FIN-85 | Ficha do comerciante editável; NIF validado e nunca duplicado (mover ou fundir) | TC-FIN-85 | U+W+G | ENT-01, ENT-02 |
 | US-FIN-32 | RF-FIN-86 | Renomear atualiza o nome em todos os movimentos (lotes ≤ 500) | TC-FIN-86 | I+G | ENT-03 |
