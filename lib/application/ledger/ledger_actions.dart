@@ -110,22 +110,22 @@ final class LedgerActions {
     final (built, newStatement, newEntity) = _build(draft, setup, before?.value);
     final tx = hasReceipt ? built.copyWith(receiptPending: true) : built;
     final effects = _effects(tx, setup);
-    final String id;
+    final Doc<FinanceTransaction> saved;
     if (before == null) {
-      id = _repository.create(
+      final id = _repository.create(
         tx,
         effects,
         newStatement: newStatement,
         newEntity: newEntity,
         learned: newEntity == null ? _learned(draft, tx.entityId, setup) : null,
       );
+      saved = Doc(id, tx, pending: true);
     } else {
-      id = before.id;
       final changes = -_effects(before.value, setup) + effects;
-      _repository.update(before, tx, changes, newStatement: newStatement, newEntity: newEntity);
+      saved = _repository.update(before, tx, changes, newStatement: newStatement, newEntity: newEntity);
     }
     _countHit(draft, tx, before?.value);
-    return Doc(id, tx, pending: true);
+    return saved;
   }
 
   /// The rule that gave the category, if the transaction did not have it already.
@@ -142,9 +142,10 @@ final class LedgerActions {
     if (!TransactionRules.isPending(pending.value)) _refuse(LedgerIssue.readOnly);
     final wanted = draft ?? TransactionDraft.of(pending.value);
     final (tx, newStatement, newEntity) = _build(wanted, setup, null, origin: pending.value);
-    _repository.update(pending, tx, _effects(tx, setup), newStatement: newStatement, newEntity: newEntity);
+    final effects = _effects(tx, setup);
+    final saved = _repository.update(pending, tx, effects, newStatement: newStatement, newEntity: newEntity);
     _countHit(wanted, tx, pending.value);
-    return Doc(pending.id, tx, pending: true);
+    return saved;
   }
 
   /// "Desfazer": [confirmed] is what [confirm] returned for [pending].
@@ -152,24 +153,17 @@ final class LedgerActions {
       _repository.update(confirmed, pending.value, -_effects(confirmed.value, setup));
 
   /// "Saltar este mês": it stays in the history of the recurring transaction, without effects.
-  void skip(Doc<FinanceTransaction> pending) {
+  /// Returns what [undoSkip] needs.
+  Doc<FinanceTransaction> skip(Doc<FinanceTransaction> pending) {
     if (!TransactionRules.isPending(pending.value)) _refuse(LedgerIssue.readOnly);
-    _setStatus(pending, FinanceTransactionStatus.skipped);
+    return _setStatus(pending, FinanceTransactionStatus.skipped);
   }
 
   void undoSkip(Doc<FinanceTransaction> skipped) => _setStatus(skipped, FinanceTransactionStatus.pending);
 
   /// Between two statuses without effects.
-  void _setStatus(Doc<FinanceTransaction> tx, FinanceTransactionStatus status) {
-    final other = status == FinanceTransactionStatus.pending
-        ? FinanceTransactionStatus.skipped
-        : FinanceTransactionStatus.pending;
-    _repository.update(
-      Doc(tx.id, tx.value.copyWith(status: other)),
-      tx.value.copyWith(status: status),
-      LedgerEffects.none,
-    );
-  }
+  Doc<FinanceTransaction> _setStatus(Doc<FinanceTransaction> tx, FinanceTransactionStatus status) =>
+      _repository.update(tx, tx.value.copyWith(status: status), LedgerEffects.none);
 
   /// What a recurring transaction repeats, after the checks of a transaction made today. [before] is
   /// the template being changed.
@@ -223,14 +217,14 @@ final class LedgerActions {
     if (statuses.isNotEmpty) _repository.updateStatementStatus(statuses);
   }
 
-  void delete(Doc<FinanceTransaction> tx, LedgerSetup setup) {
+  /// Returns what [undoDelete] needs.
+  Doc<FinanceTransaction> delete(Doc<FinanceTransaction> tx, LedgerSetup setup) {
     if (tx.value.bridgeEventId != null) _refuse(LedgerIssue.readOnly);
-    _repository.delete(tx.id, -_effects(tx.value, setup));
+    return _repository.delete(tx, -_effects(tx.value, setup));
   }
 
-  /// "Desfazer": [tx] is the document as it was before [delete].
-  void undoDelete(Doc<FinanceTransaction> tx, LedgerSetup setup) =>
-      _repository.restore(tx.id, _effects(tx.value, setup));
+  /// "Desfazer": [tx] is what [delete] returned.
+  void undoDelete(Doc<FinanceTransaction> tx, LedgerSetup setup) => _repository.restore(tx, _effects(tx.value, setup));
 
   LedgerEffects _effects(FinanceTransaction tx, LedgerSetup setup) {
     final category = setup.categories.find(tx.categoryId);

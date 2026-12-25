@@ -11,6 +11,7 @@ import '../domain/ledger/statements.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'routes.dart';
+import 'strings.dart';
 
 class FinanceApp extends ConsumerStatefulWidget {
   const FinanceApp({super.key});
@@ -22,9 +23,13 @@ class FinanceApp extends ConsumerStatefulWidget {
 class _FinanceAppState extends ConsumerState<FinanceApp> {
   final _router = buildRouter();
   late final StreamSubscription<AlertTarget> _taps;
+  late final StreamSubscription<String> _lost;
 
   /// To open, tapped before there was a session.
   AlertTarget? _tapped;
+
+  /// Names still to show in [_showLost].
+  final _lostNames = <String>[];
 
   /// Last status written to each statement, so that one the server refuses is not written forever.
   final _written = <String, String>{};
@@ -39,6 +44,10 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
       _tapped = target;
       if (ref.read(ownerSessionProvider).isActive) _openTapped();
     });
+    _lost = ref.read(lostChangesProvider).names.listen((name) {
+      _lostNames.add(name);
+      _showLost();
+    });
     _router.routerDelegate.addListener(_openTapped);
     // Android can close the app while a receipt is being read.
     unawaited(ref.read(receiptActionsProvider).cleanUp());
@@ -47,6 +56,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
   @override
   void dispose() {
     unawaited(_taps.cancel());
+    unawaited(_lost.cancel());
     _router.dispose();
     super.dispose();
   }
@@ -64,6 +74,32 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
         AlertKind.recurringPending => Routes.pending,
       }),
     );
+  }
+
+  /// A dialog, over any page: what the owner wrote is gone, and a message of a few seconds could be
+  /// missed. Behind the PIN screen nothing is drawn, so there may be no page yet: it waits for one.
+  void _showLost() {
+    if (!mounted || _lostNames.isEmpty) return;
+    final context = _router.routerDelegate.navigatorKey.currentContext;
+    if (context == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showLost());
+      return;
+    }
+    for (final name in _lostNames) {
+      unawaited(
+        showDialog<void>(
+          context: context,
+          // Only its button closes it: a tap meant for the page would hide it.
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text(FinanceStrings.changeLost),
+            content: Text(FinanceStrings.changedElsewhere(name)),
+            actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          ),
+        ),
+      );
+    }
+    _lostNames.clear();
   }
 
   void _syncAlerts(List<Alert>? alerts) {
@@ -104,6 +140,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
       if (isActive) {
         _syncAlerts(ref.read(alertsProvider));
         unawaited(ref.read(driveUploadsProvider).resume());
+        unawaited(ref.read(lostChangesProvider).checkInherited());
         WidgetsBinding.instance.addPostFrameCallback((_) => _openTapped());
       }
     });
@@ -111,6 +148,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
       if (status == SessionStatus.signedOut || status == SessionStatus.noAccess) {
         _written.clear();
         _generated.clear();
+        _lostNames.clear();
         unawaited(ref.read(alertSchedulerProvider).clear());
       }
     });

@@ -58,10 +58,11 @@ void showConfirmed(BuildContext context, Confirmed confirmed, {VoidCallback? onU
 }
 
 void skipPending(BuildContext context, WidgetRef ref, Doc<FinanceTransaction> pending, {VoidCallback? onUndo}) {
-  final ledger = ref.read(ledgerActionsProvider)..skip(pending);
+  final ledger = ref.read(ledgerActionsProvider);
+  final skipped = ledger.skip(pending);
   showUndo(context, 'Mês saltado.', () {
     onUndo?.call();
-    ledger.undoSkip(pending);
+    ledger.undoSkip(skipped);
   });
 }
 
