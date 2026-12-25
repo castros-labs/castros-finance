@@ -533,4 +533,16 @@ Funcionalidade: Corrigir a ficha do comerciante no Hub
     Então "Loja A" fica com 15 movimentos e o NIF 501000003
     E "LOJA A SA" deixa de aparecer na lista
     E os totais por categoria do mês não mudam
+
+  Cenário: ENT-05 — uma fusão interrompida acaba sozinha
+    Dado que fechei a página a meio de fundir "LOJA A SA" em "Loja A"
+    Quando volto a abrir "Entidades"
+    Então a fusão continua até ao fim
+    E "Loja A" fica com 15 movimentos, sem usos contados duas vezes
+
+  Cenário: ENT-06 — um movimento gravado sem rede na entidade que saiu
+    Dado que fundi "LOJA A SA" em "Loja A"
+    E que um telemóvel sem rede gravou uma despesa em "LOJA A SA" antes de o saber
+    Quando o telemóvel sincroniza e abro "Entidades" no Hub
+    Então a despesa passa para "Loja A"
 ```

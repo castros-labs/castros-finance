@@ -62,13 +62,26 @@ An entity is the merchant (or employer, broker…) as the owner wants to see it 
 
 **Matching order when recording** (app and Hub): NIF read from a receipt → `normalizedName` of the name typed or read → new entity (confirmed by the owner). While typing, the app says that the name is new and that it is created with **Guardar**.
 
-A new entity is created in the same batch as its first transaction. If two devices create the same name offline, both exist until they are merged; the latest used is the one chosen. The **description is optional when there is an entity**: the name of the entity is stored in it. Until the Hub has the ficha (RF-FIN-84…87), a wrong name is corrected by changing the entity of the transaction.
+A new entity is created in the same batch as its first transaction. If two devices create the same name offline, both exist until they are merged; the latest used is the one chosen. The **description is optional when there is an entity**: the name of the entity is stored in it.
 
 **Ficha do comerciante (Hub):**
 
 - **Add a NIF**: check digit validated ([receipt-scan](receipt-scan.md#nif-check-digit)). If another entity already has it, the owner chooses **Mover** (the NIF changes entity; past transactions stay where they are) or **Fundir**.
-- **Rename**: updates `name`, `normalizedName` and the denormalised `entityName` of every transaction of the entity, in batches of ≤ 500 writes with a progress bar. A name that already exists elsewhere proposes **Fundir**. Summaries are not touched (they are keyed by category, not by entity).
-- **Merge** (source → target): transactions get the target's `entityId` and `entityName`; `categoryStats` are added; `nifs` are united; the source's `entityKeyword` and `entityType` rules are re-pointed to the target (duplicates keep the target's rule); the source gets `deletedAt`; one `audit/` entry records the merge. Batches of ≤ 500 writes; the merge resumes if the page is closed halfway (the source keeps `mergingInto` until done).
+- **Rename**: updates `name` and `normalizedName`, the recurring templates in the same transaction, and then the denormalised `entityName` of every transaction of the entity, in batches of ≤ 500 writes with a progress bar. A `description` equal to the old name changes too, because that is what the app stores when it is left empty; one that the owner wrote stays. A name that already exists elsewhere proposes **Fundir**. Summaries are not touched (they are keyed by category, not by entity).
+- **Merge** (source → target): transactions get the target's `entityId` and `entityName` (and the description, as in a rename); `categoryStats` are added; `nifs` are united; the source's `entityKeyword` and `entityType` rules are re-pointed to the target (duplicates keep the target's rule); recurring templates are re-pointed too, or the app would go on creating months for the source; the legal name and the payment method fill what the target does not have, and the notes are joined when they fit (the summary says so when they do not); the source gets `deletedAt` and keeps `mergingInto`, which says where it went; one `audit/` entry records the merge. There is no way back.
+- **Similar names** ("Nome parecido"): equal after normalising, without punctuation, or one inside the other by whole words. "Loja A" and "LOJA A SA" are similar; "Bar A" and "Barbearia A" are not.
+
+**When something stops or arrives late:**
+
+| Case | What happens |
+|---|---|
+| The page closes in the middle of a rename | The ficha says how many transactions still have another name, with "Atualizar" |
+| The page closes in the middle of a merge | It goes on the next time Entidades is opened in any browser |
+| A phone that was offline records on the source after the merge | The next time Entidades is opened, the transaction, its use and its NIF go to the target |
+| A phone that was offline records with the old name after a rename | Same as an interrupted rename |
+| Two browsers run the same merge | Every batch reads both entities in its transaction, so the second one starts again and nothing counts twice |
+
+Every batch of a merge also checks on the server that the merge was asked for: an old local copy must never start one. The ficha needs a connection to edit, because only the server knows whether a name or a NIF is taken.
 
 ## Third parties
 

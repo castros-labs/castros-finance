@@ -33,8 +33,8 @@
 | US-FIN-31 | RF-FIN-83 | Processamento só no telemóvel; texto lido nunca guardado nem em logs; remover põe no lixo do Drive | TC-FIN-83 | U+M+G | FAT-10 |
 | US-FIN-32 | RF-FIN-84 | Página "Entidades" no Hub com pesquisa por nome ou NIF e filtros "Sem NIF" e "Nome parecido" | TC-FIN-84 | W | — |
 | US-FIN-32 | RF-FIN-85 | Ficha do comerciante editável; NIF validado e nunca duplicado (mover ou fundir) | TC-FIN-85 | U+W+G | ENT-01, ENT-02 |
-| US-FIN-32 | RF-FIN-86 | Renomear atualiza o nome em todos os movimentos (lotes ≤ 500) | TC-FIN-86 | I+G | ENT-03 |
-| US-FIN-32 | RF-FIN-87 | Fundir entidades: movimentos, estatísticas, NIF e regras passam para a que fica | TC-FIN-87 | I+G | ENT-04 |
+| US-FIN-32 | RF-FIN-86 | Renomear atualiza o nome em todos os movimentos (lotes ≤ 500) e nos recorrentes | TC-FIN-86 | I+G | ENT-03 |
+| US-FIN-32 | RF-FIN-87 | Fundir entidades: movimentos, estatísticas, NIF, regras e recorrentes passam para a que fica | TC-FIN-87 | I+G | ENT-04…06 |
 | US-FIN-09 | RF-FIN-21 | Motor de categorização com a precedência definida em categorization.md | TC-FIN-21 | U+V+G | CAT-01…09, CAT-16, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-22 | Normalização do texto: NFD sem acentos, minúsculas, espaços normalizados | TC-FIN-22 | U+V+G | CAT-01…09, `finance-categorization.json` |
 | US-FIN-09 | RF-FIN-23 | Os tipos neutros recebem automaticamente a categoria de sistema | TC-FIN-23 | U+G | CAT-12 |
