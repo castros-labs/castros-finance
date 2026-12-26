@@ -32,10 +32,10 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-01** | **Assistente de configuração inicial** (app e Hub), por passos: contas → cartões → métodos de pagamento → categorias → buffers → (R4) posições, CA, PPR, Desafio, veículos e garantias ativas. Cada passo pode ser saltado e retomado mais tarde. | • O progresso é guardado (`finance/main.onboardingCompletedAt` só no fim).<br>• A app funciona com o assistente incompleto. |
-| **RF-FIN-02** | **Tipos de conta**: `cash` (Numerário), `checking` (Conta à ordem / Multibanco / Banco A), `broker` (corretoras: saldo em dinheiro), `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard`. Campos: nome, instituição, cor, ordem, `includeInNetWorth`. | • Os tipos determinam o grupo no património (ver [net worth](04-domain/net-worth-and-dashboards.md)). |
-| **RF-FIN-03** | **Saldo e data de abertura** por conta. Não é possível registar movimentos com data anterior à data de abertura da conta. | • O saldo inicial é igual a `openingBalanceCents`.<br>• Tentar uma data anterior mostra "Data anterior à abertura da conta".<br>• A data de abertura não pode passar para depois do primeiro movimento da conta. Esta verificação precisa de ligação à internet. |
-| **RF-FIN-04** | Uma conta com movimentos **não pode ser apagada**, apenas **arquivada** (fica oculta nas listas de escolha e mantém o histórico). | • Arquivar uma conta com saldo diferente de zero pede confirmação. |
+| **RF-FIN-01** | **Assistente de configuração inicial** (app e Hub), por passos: contas → cartões → métodos de pagamento → categorias → buffers → (R4) posições, CA, PPR, Desafio, veículos e garantias ativas. Cada passo pode ser saltado e retomado mais tarde. | • Cada passo grava logo, e o que foi feito num lado aparece no outro. `finance/main.onboardingCompletedAt` só é gravado ao concluir; até lá, o ecrã inicial da app e o "Hoje" do Hub convidam a acabar.<br>• O passo onde se ficou é lembrado só naquele telemóvel ou browser.<br>• A app e o Hub funcionam com o assistente incompleto. |
+| **RF-FIN-02** | **Tipos de conta**: `cash` (Numerário), `checking` (Conta à ordem / Multibanco / Banco A), `broker` (corretoras: saldo em dinheiro), `emergencyFund`, `savingsCertificates`, `ppr`, `creditCard`. Campos: nome, instituição, cor, ordem, `includeInNetWorth`. | • O tipo não muda depois de criada a conta.<br>• No Hub, a ordem muda-se com botões subir e descer.<br>• Os tipos determinam o grupo no património (ver [net worth](04-domain/net-worth-and-dashboards.md)). |
+| **RF-FIN-03** | **Saldo e data de abertura** por conta. Não é possível registar movimentos com data anterior à data de abertura da conta. | • O saldo inicial é igual a `openingBalanceCents`. Corrigi-lo depois move o saldo atual só pela diferença; num cartão, move também o extrato da data de abertura.<br>• Tentar uma data anterior mostra "Data anterior à abertura da conta".<br>• A data de abertura não pode passar para depois do primeiro movimento da conta. Esta verificação precisa de ligação à internet. |
+| **RF-FIN-04** | Uma conta com movimentos **não pode ser apagada**, apenas **arquivada** (fica oculta nas listas de escolha e mantém o histórico). | • Só se apaga uma conta sem movimentos (mesmo eliminados), sem métodos de pagamento e que não pague nenhum cartão. Precisa de ligação à internet e fica no registo de alterações.<br>• Arquivar uma conta com saldo diferente de zero pede confirmação. |
 
 ### US-FIN-02 — Configurar os meus métodos de pagamento · `M` · R1
 
@@ -43,7 +43,7 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-05** | Métodos de pagamento com `kind` (`cash`, `debitCard`, `creditCard`, `mbway`, `transfer`, `directDebit`), conta associada e configuração de **Round Up** (ativo, passo, multiplicador, carteira de destino). Um método é o **pré-definido** no registo rápido. | • Os métodos de cartão de crédito só podem estar associados a contas `creditCard`.<br>• O Round Up só pode ser ativado em métodos de contas `broker` ou `checking`. |
+| **RF-FIN-05** | Métodos de pagamento com `kind` (`cash`, `debitCard`, `creditCard`, `mbway`, `transfer`, `directDebit`), conta associada e configuração de **Round Up** (ativo, passo, multiplicador, carteira de destino). Um método é o **pré-definido** no registo rápido. | • Os métodos de cartão de crédito só podem estar associados a contas `creditCard`.<br>• O Round Up só pode ser ativado em métodos de contas `broker` ou `checking`.<br>• Um método com movimentos só pode ser arquivado. Arquivar ou apagar o pré-definido deixa o registo rápido sem método escolhido. |
 
 ### US-FIN-03 — Registar posições e compromissos que já tenho · `M` · R1/R4
 
@@ -52,7 +52,7 @@
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-FIN-06** | (R4) **Posições de abertura**: trades com `source: opening` (quantidade e preço médio à data), lotes de CA com saldo atual, planos PPR com capital investido e valor atual. **Não geram movimentos de dinheiro.** | • As posições de abertura não alteram saldos de contas nem resumos mensais. |
-| **RF-FIN-07** | **Categorias**: as 23 categorias iniciais ([seed](07-seed-data.md)) são criadas na configuração e podem ser renomeadas, reordenadas e arquivadas, e podem ser criadas novas. As categorias de sistema (neutras) não podem ser apagadas nem mudar de tipo. | • Arquivar uma categoria em uso mantém-na nas transações existentes. |
+| **RF-FIN-07** | **Categorias**: as 23 categorias iniciais ([seed](07-seed-data.md)) são criadas na configuração e podem ser renomeadas, reordenadas e arquivadas, e podem ser criadas novas. As categorias de sistema (neutras) não podem ser apagadas nem mudar de tipo. | • Arquivar uma categoria em uso mantém-na nas transações existentes.<br>• O grupo decide o tipo e não muda depois de criada a categoria, porque os resumos já foram contados com ele.<br>• Criar as iniciais outra vez, ou em dois aparelhos ao mesmo tempo, só acrescenta as que faltam. |
 | **RF-FIN-08** | **Definições**: buffers por conta (Calculadora), dias de alerta (garantias 30; veículos 30/15/7; contagem regressiva 90), dia do lembrete do cartão (16), dia do lembrete do PPR (28), objetivos anuais de património. | • Valores pré-definidos conforme o [seed](07-seed-data.md#default-settings). |
 
 ## E2 — Registo de movimentos

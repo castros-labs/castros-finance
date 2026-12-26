@@ -70,13 +70,13 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 ## Hub — Finance module
 
-> **State:** Dashboard, Movimentos, Recorrentes, Terceiros, Entidades and Regras exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Bulk changes, CSV export, "Anexar fatura" and the other pages come in the next slices.
+> **State:** Dashboard, Movimentos, Contas, Recorrentes, Terceiros, Entidades and Definições (payment methods, categories, rules and the setup wizard) exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Bulk changes, CSV export, "Anexar fatura" and the other pages come in the next slices.
 
 ```mermaid
 flowchart LR
   D["Dashboard"] --- M["Movimentos<br/>(table, bulk edit, CSV export)"]
   D --- C["Contas & Cartões<br/>(statements)"]
-  D --- R["Regras<br/>(full management, Testar, Aplicar)"]
+  R["Regras<br/>(full management, Testar, Aplicar)"]
   D --- I["Investimentos"]
   D --- P["Poupança (CA, PPR)"]
   D --- DC["Desafio & Calculadora"]
@@ -86,14 +86,17 @@ flowchart LR
   D --- RC["Recorrentes"]
   D --- E["Entidades<br/>(ficha do comerciante)"]
   D --- B["Ponte<br/>(multi-select confirm)"]
-  D --- S["Definições & Configuração inicial"]
+  D --- S["Definições<br/>(métodos, categorias, configuração inicial)"]
+  S --- R
 ```
 
 | Page | Hub-only capabilities (beyond the app) |
 |---|---|
 | Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), month picker, drill-down with filters kept in the URL. Every chart also has its numbers in a table |
 | Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter. Filters of the app (type, account, category, third party, Round Up) in the URL; the text of the search is not, because it can be personal. Other lists by address: a card statement, a recurring transaction, a third party, pendings, a category over the year. The detail opens over the list, with what can be done to it. A pending whose amount varies opens the form first |
-| Regras | Full CRUD, order with up and down buttons, **Testar** on the last 200, **Aplicar aos por categorizar**. "Criar regra" on a transaction and on the ficha of an entity; "Guardar como regra?" after recording one with a category chosen by hand |
+| Contas | Accounts and cards with their balance, in the owner's order (up and down buttons), the archived ones apart. An account: balance, opening, buffer, its methods, its transactions of the month. A card: debt, available, a warning from 80% of the limit, every statement and "Pagar cartão". Create, edit, archive (asks when there is a balance) and delete (only unused). Without a connection it only reads |
+| Definições | Links to what is seldom changed: **Métodos de pagamento** (order, default, Round Up), **Categorias** (by group, with icon and order), **Regras** and **Configuração inicial**, the 5 steps of the app. "Regras iniciais" opens from the categories step and from Regras |
+| Regras | Under Definições. Full CRUD, order with up and down buttons, **Testar** on the last 200, **Aplicar aos por categorizar**. "Criar regra" on a transaction and on the ficha of an entity; "Guardar como regra?" after recording one with a category chosen by hand |
 | Recorrentes | As in the app: "Por rever" first, the active ones by next date, the stopped ones apart; history, Editar, Parar / Voltar a repetir and Apagar. "Repetir todos os meses" on the detail of a transaction. The Hub also creates the months that are missing, when it opens with a connection |
 | Terceiros | As in the app: balance, history, opening balance, archive and delete. "Registar acerto" has an address of its own, and a settlement is edited, deleted and undone like any transaction |
 | Ponte | Multi-select confirm, funding-key mapping inline |
