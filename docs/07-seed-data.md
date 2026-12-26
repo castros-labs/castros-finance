@@ -30,7 +30,7 @@
 | `cardPayment` | Pagamento de Cartão | neutral | neutral | ✔ |
 | `investment` | Investimento | neutral | neutral | ✔ |
 | `thirdPartySettlement` | Acerto Terceiros | neutral | neutral | ✔ |
-| `castrosTech` | Castro's Tech | neutral | neutral | ✔ |
+| `castrosTech` | castro's tech | neutral | neutral | ✔ |
 
 ## Starter rules (optional)
 

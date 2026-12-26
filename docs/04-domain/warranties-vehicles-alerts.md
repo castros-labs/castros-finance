@@ -61,12 +61,12 @@ flowchart TD
 | `vehicleIuc` / `vehicleInsurance` / `vehicleInspection` / `vehicleMaintenance` | Vehicle deadline | 30, 15, 7 | "IUC Viatura A vence em 15 dias (31/12)" | idem |
 | `warrantyExpiry` | Warranty `expiresOn` | 30 | "Garantia Monitor termina em 30 dias" | idem |
 | `recurringPending` | Next due date of each active recurring transaction, up to 62 days ahead. One alert per day, however many there are | 0 (on the due day, 09:00) | "Senhorio A por confirmar" or "2 movimentos recorrentes por confirmar". Tapping opens Pendentes | idem |
-| `bridgePending` | Bridge events pending for more than 24 h | 0 | "1 movimento do Castro's Tech por confirmar" | idem |
+| `bridgePending` | Bridge events still pending the day after they arrived. One alert for all of them. It only knows the ones the app has already seen: nothing runs in the background | 0 (09:00 of the next day) | "1 movimento do castro's tech por confirmar". Tapping opens Pendentes | idem |
 
 ### Scheduling rules (Android)
 
 1. `AlertScheduler` rebuilds every alert from Firestore (cache) on app start, after onboarding, at midnight and after each write that affects a trigger. It cancels and reschedules **only the diff**, except the first time in each start, which schedules everything again: Android drops the alarms of an app that was forced to stop.
 2. Notification IDs are deterministic: a 31-bit hash of `{kind}:{sourceId}:{offset}`.
 3. Times are in `Europe/Lisbon` (package `timezone`), at 09:00 local by default. Inexact alarms (`AndroidScheduleMode.inexactAllowWhileIdle`) avoid the Android 12+ exact-alarm permission. Android may deliver them up to an hour late, which is acceptable; one that is late is never cancelled by a rebuild.
-4. The app requests `POST_NOTIFICATIONS` (Android 13+) after the owner creates a card or a recurring transaction, not at install. While it is refused, the card page and the list of recurring transactions say so and offer to turn it on.
+4. The app requests `POST_NOTIFICATIONS` (Android 13+) after the owner creates a card or a recurring transaction, not at install. While it is refused, the card page, the list of recurring transactions and Pendentes say so and offer to turn it on.
 5. (Arrives with the Web Push of the Hub.) For each alert, the app also writes `notifications/main/schedule/{id}` (`module`, `kind`, `dueAt`, `offsetsDays`; **no text**) for the generic Web Push used by the iOS PWA.

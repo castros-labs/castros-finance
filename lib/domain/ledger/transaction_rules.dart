@@ -8,6 +8,7 @@ enum LedgerIssue {
   methodMissing,
   methodNotFound,
   accountNotFound,
+  accountArchived,
   sameAccount,
   cardTransfer,
   categoryNotFound,
@@ -17,6 +18,8 @@ enum LedgerIssue {
   directionMissing,
   cardSettlement,
   recurringEnded,
+  bridgeChanged,
+  bridgeAnswered,
   readOnly,
 }
 
@@ -43,7 +46,8 @@ abstract final class TransactionRules {
     FinanceTransactionType.transfer,
   ];
 
-  /// Bridge transactions are corrected in Castro's Tech; pending ones are confirmed, not edited.
+  /// Bridge transactions are corrected in castro's tech, except their account; pending ones are
+  /// confirmed, not edited.
   static bool isEditable(FinanceTransaction tx) =>
       tx.bridgeEventId == null &&
       tx.status == FinanceTransactionStatus.confirmed &&

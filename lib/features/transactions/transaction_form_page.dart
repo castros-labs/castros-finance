@@ -9,12 +9,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
+import '../../app/widgets/account_sheet.dart';
 import '../../app/widgets/feedback.dart';
 import '../../app/widgets/pending_list.dart';
 import '../../app/widgets/rule_sheet.dart';
 import '../../app/widgets/transaction_fields.dart';
 import '../../app/widgets/transaction_tile.dart';
 import '../../application/ledger/ledger_actions.dart';
+import '../../domain/bridge/bridge_rules.dart';
 import '../../domain/ledger/statements.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import 'receipt_tile.dart';
@@ -53,6 +55,7 @@ class TransactionFormPage extends ConsumerWidget {
         final isOpen = TransactionRules.isEditable(tx.value) && TransactionRules.recordable.contains(tx.value.type);
         if (!isOpen && !TransactionRules.isPending(tx.value)) {
           final isSkipped = tx.value.status == FinanceTransactionStatus.skipped;
+          final isBridge = tx.value.bridgeEventId != null && tx.value.status == FinanceTransactionStatus.confirmed;
           return _page(
             ListView(
               children: [
@@ -60,9 +63,20 @@ class TransactionFormPage extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    isSkipped ? 'Este mês foi saltado: não conta para nada.' : 'Este movimento não se edita aqui.',
+                    isSkipped
+                        ? 'Este mês foi saltado: não conta para nada.'
+                        : isBridge
+                        ? 'Vem do ${FinanceStrings.tech}: o valor e a data corrigem-se lá.'
+                        : 'Este movimento não se edita aqui.',
                   ),
                 ),
+                if (isBridge)
+                  Center(
+                    child: FilledButton.tonal(
+                      onPressed: () => _changeAccount(context, ref, tx, setup),
+                      child: const Text('Mudar conta'),
+                    ),
+                  ),
                 if (isSkipped)
                   Center(
                     child: FilledButton.tonal(
@@ -77,6 +91,35 @@ class TransactionFormPage extends ConsumerWidget {
         return _TransactionForm(key: ValueKey(id), initial: tx, setup: setup, defaultMethodId: null);
       },
     );
+  }
+
+  /// The only change of what came from castro's tech (RF-FIN-73).
+  static Future<void> _changeAccount(
+    BuildContext context,
+    WidgetRef ref,
+    Doc<FinanceTransaction> tx,
+    LedgerSetup setup,
+  ) async {
+    final actions = ref.read(ledgerActionsProvider);
+    final today = ref.read(todayProvider);
+    final picked = await showAccountSheet(
+      context,
+      title: tx.value.type == FinanceTransactionType.income ? 'Em que conta entrou?' : 'De que conta saiu?',
+      detail: '${tx.value.description} · ${signedAmount(tx.value)}',
+      accounts: setup.accounts,
+      action: 'Mudar conta',
+      selected: tx.value.accountId,
+      refusal: (account) => switch (BridgeRules.check(tx.value.transactionDate, account, today: today)) {
+        null => null,
+        final issue => FinanceStrings.ledgerIssue(issue),
+      },
+    );
+    if (picked == null || picked.id == tx.value.accountId || !context.mounted) return;
+    late final Doc<FinanceTransaction> moved;
+    if (!await attempt(context, () async => moved = actions.changeAccount(tx, picked.id, setup))) return;
+    if (!context.mounted) return;
+    final name = setup.accounts.find(picked.id)?.value.name ?? '';
+    showMessage(context, ['Conta mudada para $name', ?otherMonth(moved.value)].join(' · '));
   }
 
   static Widget _page(Widget body) => Scaffold(

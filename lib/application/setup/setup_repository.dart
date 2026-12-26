@@ -40,6 +40,9 @@ abstract interface class SetupRepository {
   void deleteMethod(String id);
   void setDefaultMethod(String? id);
 
+  /// The account of a funding key of castro's tech.
+  void setFundingAccount(String key, String accountId);
+
   void createCategories(Map<String, FinanceCategory> categories);
   void updateCategory(Doc<FinanceCategory> before, FinanceCategory after);
 

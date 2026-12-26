@@ -89,8 +89,8 @@
 | US-FIN-27 | RF-FIN-69 | "Marcar como pago/feito" | TC-FIN-69 | U | — |
 | US-FIN-27 | RF-FIN-70 | Contagem regressiva no dashboard a partir dos 90 dias; notificações aos 30, 15 e 7 di… | TC-FIN-70 | I | — |
 | US-FIN-28 | RF-FIN-71 | Catálogo de alertas da Finance (ver warranties-vehicles-alerts.md) | TC-FIN-71 | I | — |
-| US-FIN-29 | RF-FIN-72 | Caixa da ponte (app | TC-FIN-72 | I | — |
-| US-FIN-29 | RF-FIN-73 | Mapeamento fundingKey → conta nas definições (finance/main.fundingKeyMap) | TC-FIN-73 | I | — |
+| US-FIN-29 | RF-FIN-72 | Caixa da ponte (app: Pendentes; Hub: Ponte) | TC-FIN-72 | I+V+G | PON-01…04, PON-06…10; `finance-bridge.json` |
+| US-FIN-29 | RF-FIN-73 | Mapeamento fundingKey → conta nas definições (finance/main.fundingKeyMap) | TC-FIN-73 | I+V+G | PON-01, PON-05, PON-11, PON-12; `finance-bridge.json` |
 | US-FIN-30 | RF-FIN-74 | Biometria obrigatória (com o PIN/padrão do dispositivo como alternativa) ao abrir a a… | TC-FIN-74 | M | — |
 | US-FIN-30 | RF-FIN-75 | FLAG_SECURE sempre ativo (sem screenshots nem gravação, conteúdo oculto nas apps rece… | TC-FIN-75 | M | — |
 

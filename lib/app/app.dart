@@ -70,7 +70,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
     unawaited(
       _router.push(switch (target.kind) {
         AlertKind.cardStatement => Routes.card(target.id),
-        AlertKind.recurringPending => Routes.pending,
+        AlertKind.recurringPending || AlertKind.bridgePending => Routes.pending,
       }),
     );
   }

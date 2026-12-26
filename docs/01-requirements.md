@@ -19,7 +19,7 @@
 | E9 — Desafio e Calculadora de Alocação | US-FIN-24…25 | RF-FIN-58…62 | R4 |
 | E10 — Garantias | US-FIN-26 | RF-FIN-63…66 | R4 |
 | E11 — Veículos e alertas | US-FIN-27…28 | RF-FIN-67…71 | R4 |
-| E12 — Ponte com a Castro's Tech (consumidor) | US-FIN-29 | RF-FIN-72…73 | R2 |
+| E12 — Ponte com o castro's tech (consumidor) | US-FIN-29 | RF-FIN-72…73 | R2 |
 | E13 — Segurança da app | US-FIN-30 | RF-FIN-74…75 | R0/R1 |
 
 ---
@@ -102,7 +102,7 @@
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
 | **RF-FIN-19** | **Editar** = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudança de mês de imputação, de conta ou de extrato). | • Mudar a data de 15 para 16 numa compra com cartão move o valor do extrato de janeiro para o de fevereiro. |
-| **RF-FIN-20** | **Eliminar** = soft delete (`deletedAt`) com reversão dos efeitos, entrada em `audit/` e opção "Desfazer" durante 10 s. Movimentos vindos da ponte não podem ser eliminados aqui (só anulados através de um estorno da Tech). | • Depois de eliminar, os saldos e os resumos voltam exatamente aos valores anteriores. |
+| **RF-FIN-20** | **Eliminar** = soft delete (`deletedAt`) com reversão dos efeitos, entrada em `audit/` e opção "Desfazer" durante 10 s. Movimentos vindos da ponte não se eliminam nem editam aqui (só se anulam através de um estorno da Tech), exceto a **conta**, que se pode mudar (RF-FIN-73). | • Depois de eliminar, os saldos e os resumos voltam exatamente aos valores anteriores. |
 | **RF-FIN-88** | **Alterar vários de uma vez** (Hub): "Selecionar" em qualquer lista de movimentos, um a um ou todos os que o filtro mostra. Só **despesas e receitas confirmadas**. Muda-se a **categoria** (só as que servem para todos os tipos selecionados) ou o **"Por conta de"** (uma pessoa com a mesma percentagem para todos, ou ninguém). Antes, um resumo diz quantos mudam, quantos já estão assim e quanto muda no saldo de cada pessoa. São alterados **um a um**, com progresso e "Parar", e "Desfazer" repõe o que cada um tinha enquanto o resultado estiver aberto. Só com rede. | • Os saldos, os resumos e os contadores ficam iguais aos de alterar cada um no formulário.<br>• Um movimento alterado ou eliminado entretanto noutro aparelho fica como está, e o resultado diz quantos foram.<br>• Parar, perder a ligação ou sair da página a meio nunca deixa um movimento meio alterado nem conta a dobrar; "Continuar" faz só os que faltam.<br>• A categoria fica como escolhida à mão, e nenhuma regra é criada. |
 
 ### US-FIN-31 — Digitalizar a fatura e deixar a app preencher a despesa · `M` · R1
@@ -341,7 +341,7 @@
 |---|---|---|
 | **RF-FIN-71** | Catálogo de alertas da Finance (ver [warranties-vehicles-alerts.md](04-domain/warranties-vehicles-alerts.md#alert-catalogue)): notificações **locais descritivas** no Android, reconstruídas no arranque, e itens em `notifications/main/schedule` (sem texto) para o Web Push genérico (RF-HUB-30). | • Os alertas funcionam em modo de avião.<br>• Reinstalar a app restaura todos os alertas no primeiro arranque. |
 
-## E12 — Ponte com a Castro's Tech (consumidor)
+## E12 — Ponte com o castro's tech (consumidor)
 
 ### US-FIN-29 — Confirmar o dinheiro do hobby com 1 toque · `M` · R2
 
@@ -349,8 +349,8 @@
 
 | RF | Descrição | Critérios de aceitação |
 |---|---|---|
-| **RF-FIN-72** | **Caixa da ponte** (app: secção em Pendentes; Hub: página "Ponte"): lista dos eventos `pending`, confirmação com 1 toque (transação neutra "Castro's Tech" na conta mapeada) ou "Ignorar". Detalhes em RF-HUB-19…22. | • Confirmar várias de uma vez é possível no Hub (seleção múltipla). |
-| **RF-FIN-73** | **Mapeamento `fundingKey → conta`** nas definições (`finance/main.fundingKeyMap`). Uma chave sem mapeamento pede a conta no momento e propõe guardar o mapeamento. | • Se a conta mapeada for um cartão, aplicam-se as regras de extrato e de mês de imputação. |
+| **RF-FIN-72** | **Caixa da ponte** (app: secção em Pendentes; Hub: página "Ponte"): lista dos eventos `pending`, confirmação com 1 toque (transação neutra "castro's tech" na conta mapeada) ou "Ignorar", para o que já foi registado à mão. No Início, uma só linha com o número de eventos. **Só com rede**: sem ela, a lista vê-se com os botões desligados. Um lembrete às 09:00 do dia seguinte, se ainda houver eventos por confirmar. Detalhes em RF-HUB-19…22. | • O mesmo evento confirmado em dois aparelhos, ou duas vezes no mesmo, conta uma só vez.<br>• Se o valor, a data ou a origem mudaram na Tech desde que o dono viu o evento, nada é gravado e aparece o novo valor.<br>• Um evento com data anterior à abertura da conta é recusado: o saldo de abertura já inclui esse dinheiro.<br>• Ignorar pede confirmação e não se desfaz.<br>• Confirmar várias de uma vez é possível no Hub (seleção múltipla). |
+| **RF-FIN-73** | **Mapeamento `fundingKey → conta`** nas definições (`finance/main.fundingKeyMap`). Uma chave sem mapeamento, ou com uma conta arquivada, pede a conta no momento e propõe guardar o mapeamento ("Usar sempre esta conta"). A lista completa está em Mais → "Contas do castro's tech". Num movimento já confirmado, **"Mudar conta"** corrige um engano; o valor, a data e a categoria corrigem-se na Tech. | • Se a conta mapeada for um cartão, aplicam-se as regras de extrato e de mês de imputação.<br>• Mudar o mapeamento não altera os movimentos já confirmados.<br>• Um estorno vai sempre para a conta onde o movimento original está.<br>• Mudar a conta acerta os dois saldos, o mês e os extratos. |
 
 ## E13 — Segurança da app
 

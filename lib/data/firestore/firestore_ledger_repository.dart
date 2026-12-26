@@ -6,25 +6,14 @@ import '../../application/ledger/ledger_repository.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import 'finance_store.dart';
-import 'statement_fields.dart';
+import 'write_effects.dart';
 
-/// The Ledger Writer (docs/05-architecture.md): the only code that writes transactions, summaries,
-/// statements and the balances they move.
+/// The Ledger Writer (docs/05-architecture.md): transactions, and what they add to balances, summaries
+/// and statements with [writeEffects].
 class FirestoreLedgerRepository implements LedgerRepository {
   const FirestoreLedgerRepository(this._store);
 
   final FinanceStore _store;
-
-  static const _summaryCounters = [
-    'incomeCents',
-    'expenseCents',
-    'activityInCents',
-    'activityOutCents',
-    'neutralCents',
-    'investedCents',
-    'roundUpCents',
-    'txCount',
-  ];
 
   CollectionReference<Map<String, dynamic>> get _transactions => _store.collection('transactions');
   CollectionReference<Map<String, dynamic>> get _statements => _store.collection('cardStatements');
@@ -255,48 +244,13 @@ class FirestoreLedgerRepository implements LedgerRepository {
 
   static Map<String, Object?> _checked(FinanceTransaction tx) => FinanceTransaction.fromJson(tx.toJson()).toJson();
 
-  /// One write per document, all with increments.
-  void _apply(WriteBatch batch, LedgerEffects effects, [NewStatement? newStatement]) {
-    final documents = <(LedgerDoc, String), Map<String, Object?>>{};
-    for (final MapEntry(:key, :value) in effects.deltas.entries) {
-      if (key.doc == LedgerDoc.entity) continue;
-      final fields = documents.putIfAbsent((key.doc, key.id), () => {});
-      final increment = FieldValue.increment(value);
-      if (key.entry case final entry?) {
-        (fields.putIfAbsent(key.field, () => <String, Object?>{})! as Map<String, Object?>)[entry] = increment;
-      } else {
-        fields[key.field] = increment;
-      }
-    }
-    for (final MapEntry(key: (doc, id), value: fields) in documents.entries) {
-      final updatedAt = {'updatedAt': FieldValue.serverTimestamp()};
-      switch (doc) {
-        case LedgerDoc.summary:
-          // Merge + increment(0): the first transaction of a month creates a complete summary.
-          batch.set(_store.collection('summaries').doc(id), {
-            for (final counter in _summaryCounters) counter: FieldValue.increment(0),
-            ...fields,
-            'schemaVersion': 1,
-            ...updatedAt,
-          }, SetOptions(merge: true));
-        case LedgerDoc.statement:
-          final isNew = newStatement != null && newStatement.period.idFor(newStatement.accountId) == id;
-          batch.set(
-            _statements.doc(id),
-            statementFields(fields, created: isNew ? newStatement : null),
-            SetOptions(merge: true),
-          );
-        // These exist before a transaction can use them: a missing one refuses the whole batch.
-        case LedgerDoc.account:
-          batch.update(_store.collection('accounts').doc(id), {...fields, ...updatedAt});
-        case LedgerDoc.portfolio:
-          batch.update(_store.collection('portfolios').doc(id), {...fields, ...updatedAt});
-        case LedgerDoc.thirdParty:
-          batch.update(_store.collection('thirdParties').doc(id), {...fields, ...updatedAt});
-        case LedgerDoc.entity: // In _applyEntities.
-      }
-    }
-  }
+  void _apply(WriteBatch batch, LedgerEffects effects, [NewStatement? newStatement]) => writeEffects(
+    _store,
+    effects,
+    update: batch.update,
+    merge: (document, fields) => batch.set(document, fields, SetOptions(merge: true)),
+    newStatement: newStatement,
+  );
 
   /// Statistics of the entities (RF-FIN-25). [usedId] is the entity this write starts to use, and
   /// [created] its document when it is new; [learned] is for one that exists.

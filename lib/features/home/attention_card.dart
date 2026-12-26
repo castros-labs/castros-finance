@@ -42,6 +42,8 @@ class AttentionCard extends ConsumerWidget {
     final uploads = ref.watch(uploadsProvider).value ?? const [];
     final unauthorized = uploads.where((item) => item.issue == UploadIssue.authorization).length;
     final failed = uploads.where((item) => item.state == UploadState.failed).length;
+    // One line for all of them, whatever the number: the balances stay on the first screen.
+    final bridge = ref.watch(bridgeEventsProvider).value?.docs.length ?? 0;
     final toReview = ref.watch(recurringToReviewProvider).length;
     final scheme = Theme.of(context).colorScheme;
     final today = ref.watch(todayProvider);
@@ -83,6 +85,13 @@ class AttentionCard extends ConsumerWidget {
       for (final card in cards)
         if ([...card.bills.where((bill) => bill.isToPay)] case final bills when bills.isNotEmpty)
           _billsTile(context, card, bills, today: today),
+      if (bridge > 0)
+        ListTile(
+          leading: Icon(Icons.build_outlined, color: scheme.primary),
+          title: Text(FinanceStrings.bridgePending(bridge)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(Routes.pending),
+        ),
       if (pending.isNotEmpty) const PendingList(max: _max, isPrivate: true),
       if (pending.length > _max) _more(context, 'Ver todos (${pending.length})', Routes.pending),
     ];

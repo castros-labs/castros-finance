@@ -166,6 +166,11 @@ class FirestoreSetupRepository implements SetupRepository {
   @override
   void setDefaultMethod(String? id) => _mergeSettings({'defaultPaymentMethodId': id ?? FieldValue.delete()});
 
+  @override
+  void setFundingAccount(String key, String accountId) => _mergeSettings({
+    'fundingKeyMap': {key: accountId},
+  });
+
   // The device clock on purpose: a server timestamp reads as null until it syncs, and the wizard
   // would come back while offline.
   @override
