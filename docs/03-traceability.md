@@ -24,6 +24,7 @@
 | US-FIN-07 | RF-FIN-18 | Modelos recorrentes (mensais, dia 1–28) de despesas, receitas e transferências, com val… | TC-FIN-18 | U+V+I+G | REC-01…10, PNL-02, `finance-recurring.json` |
 | US-FIN-08 | RF-FIN-19 | Editar = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudan… | TC-FIN-19 | U+G | CC-11 |
 | US-FIN-08 | RF-FIN-20 | Eliminar = soft delete (deletedAt) com reversão dos efeitos, entrada em audit/ e opçã… | TC-FIN-20 | U | — |
+| US-FIN-08 | RF-FIN-88 | Alterar a categoria ou o "Por conta de" de vários movimentos no Hub, um a um, com "Desfazer" | TC-FIN-88 | U+I+G | PNL-06…08 |
 | US-FIN-31 | RF-FIN-77 | Digitalizar fatura no registo rápido (câmara, ficheiro, anexar a uma transação) | TC-FIN-77 | I+M+G | FAT-09 |
 | US-FIN-31 | RF-FIN-78 | Leitura do QR fiscal da AT (valor, data, NIF, tipo; NC = reembolso) | TC-FIN-78 | U+V+G | FAT-01, FAT-02, FAT-03, `finance-receipt.json` |
 | US-FIN-31 | RF-FIN-79 | Leitura do texto sem QR (total, data, NIF); na dúvida fica vazio | TC-FIN-79 | U+V+G | FAT-04, FAT-05, `finance-receipt.json` |
@@ -57,6 +58,7 @@
 | US-FIN-17 | RF-FIN-39 | Widgets do dashboard: saldos e plafonds; rendimentos vs | TC-FIN-39 | I | — |
 | US-FIN-17 | RF-FIN-40 | Todos os agregados vêm de summaries/*, cardStatements/* e netWorthSnapshots/*; os det… | TC-FIN-40 | I | — |
 | US-FIN-17 | RF-FIN-41 | Drill-down: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | TC-FIN-41 | I+G | PNL-01 |
+| US-FIN-17 | RF-FIN-89 | Exportar a lista de movimentos para CSV, pronto para o Excel em português | TC-FIN-89 | U+G | PNL-09 |
 | US-FIN-18 | RF-FIN-42 | Património líquido = liquidez + fundo de emergência + ETFs (valor de mercado) + plano… | TC-FIN-42 | U | — |
 | US-FIN-18 | RF-FIN-43 | Snapshot mensal gravado na primeira abertura de um mês novo (refere-se ao mês anterio… | TC-FIN-43 | U | — |
 | US-FIN-18 | RF-FIN-44 | Objetivos anuais de património, com progresso em € e em %. | TC-FIN-44 | I | — |

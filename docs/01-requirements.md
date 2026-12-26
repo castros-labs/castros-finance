@@ -9,11 +9,11 @@
 | Épico | US | RF | Release |
 |---|---|---|---|
 | E1 — Configuração inicial e contas | US-FIN-01…03 | RF-FIN-01…08 | R1 (posições: R4) |
-| E2 — Registo de movimentos | US-FIN-04…08, 31…32 | RF-FIN-09…20, 77…87 | R1 |
+| E2 — Registo de movimentos | US-FIN-04…08, 31…32 | RF-FIN-09…20, 77…88 | R1 |
 | E3 — Categorização automática | US-FIN-09…11 | RF-FIN-21…27 | R1 |
 | E4 — Cartões de crédito | US-FIN-12…14 | RF-FIN-28…34 | R1 |
 | E5 — Round Up | US-FIN-15 | RF-FIN-35…37 | R1 |
-| E6 — Resumos, dashboards e património | US-FIN-16…18 | RF-FIN-38…44, 76 | R1 (património: R4) |
+| E6 — Resumos, dashboards e património | US-FIN-16…18 | RF-FIN-38…44, 76, 89 | R1 (património: R4) |
 | E7 — Investimentos | US-FIN-19…21 | RF-FIN-45…51 | R4 |
 | E8 — Certificados de Aforro e PPR | US-FIN-22…23 | RF-FIN-52…57 | R4 |
 | E9 — Desafio e Calculadora de Alocação | US-FIN-24…25 | RF-FIN-58…62 | R4 |
@@ -103,6 +103,7 @@
 |---|---|---|
 | **RF-FIN-19** | **Editar** = um batch que reverte os efeitos antigos e aplica os novos (incluindo a mudança de mês de imputação, de conta ou de extrato). | • Mudar a data de 15 para 16 numa compra com cartão move o valor do extrato de janeiro para o de fevereiro. |
 | **RF-FIN-20** | **Eliminar** = soft delete (`deletedAt`) com reversão dos efeitos, entrada em `audit/` e opção "Desfazer" durante 10 s. Movimentos vindos da ponte não podem ser eliminados aqui (só anulados através de um estorno da Tech). | • Depois de eliminar, os saldos e os resumos voltam exatamente aos valores anteriores. |
+| **RF-FIN-88** | **Alterar vários de uma vez** (Hub): "Selecionar" em qualquer lista de movimentos, um a um ou todos os que o filtro mostra. Só **despesas e receitas confirmadas**. Muda-se a **categoria** (só as que servem para todos os tipos selecionados) ou o **"Por conta de"** (uma pessoa com a mesma percentagem para todos, ou ninguém). Antes, um resumo diz quantos mudam, quantos já estão assim e quanto muda no saldo de cada pessoa. São alterados **um a um**, com progresso e "Parar", e "Desfazer" repõe o que cada um tinha enquanto o resultado estiver aberto. Só com rede. | • Os saldos, os resumos e os contadores ficam iguais aos de alterar cada um no formulário.<br>• Um movimento alterado ou eliminado entretanto noutro aparelho fica como está, e o resultado diz quantos foram.<br>• Parar, perder a ligação ou sair da página a meio nunca deixa um movimento meio alterado nem conta a dobrar; "Continuar" faz só os que faltam.<br>• A categoria fica como escolhida à mão, e nenhuma regra é criada. |
 
 ### US-FIN-31 — Digitalizar a fatura e deixar a app preencher a despesa · `M` · R1
 
@@ -221,6 +222,7 @@
 | **RF-FIN-39** | Widgets do dashboard: saldos e plafonds; rendimentos vs. gastos (12 meses); taxa de poupança; gastos por grupo e por categoria (mês/ano); atividades (Segunda Mão: lucro líquido); Round Up; (R4) património vs. objetivo; carteira (investido vs. valor e mais-valia); Desafio; Calculadora; terceiros; garantias e veículos (contagem regressiva). | • Cada widget indica o período e a data de atualização. |
 | **RF-FIN-40** | Todos os agregados vêm de `summaries/*`, `cardStatements/*` e `netWorthSnapshots/*`; os detalhes só são lidos ao abrir um *drill-down*. | • O dashboard anual lê ≤ 30 documentos (RNF-02). |
 | **RF-FIN-41** | **Drill-down**: clicar numa categoria ou num mês abre a lista filtrada de movimentos. | • Os filtros ficam no URL (partilháveis entre separadores). |
+| **RF-FIN-89** | **Exportar CSV** (Hub): descarrega a lista de movimentos tal como está no ecrã, com os filtros e a pesquisa, ou só os selecionados. Funciona sem rede. Colunas: data, estado, tipo, comerciante, descrição, categoria, conta, conta de destino, método, valor, Round Up, por conta de, parte da outra pessoa, a minha parte, mês em que conta e notas. | • Abre direto no Excel em português: UTF-8 com BOM, separador `;`, vírgula decimal, datas `dd/MM/yyyy`.<br>• O valor tem o sinal do ecrã, e a soma de "A minha parte" é igual ao total da lista.<br>• Um texto que comece por `=`, `+`, `-` ou `@` nunca é executado como fórmula.<br>• O Hub avisa que o ficheiro não vai cifrado. |
 
 ### US-FIN-18 — Acompanhar o património face aos objetivos anuais · `M` · R4
 
