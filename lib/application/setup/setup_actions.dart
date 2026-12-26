@@ -1,8 +1,8 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/setup/setup_rules.dart';
-import '../doc.dart';
 import 'setup_repository.dart';
 
 /// Setup use cases (RF-FIN-01…05, 07, buffers of 08): they check the rules, then write.

@@ -1,9 +1,9 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
 import '../../domain/recurring/recurring_rules.dart';
-import '../doc.dart';
 import '../ledger/ledger_actions.dart';
 import 'recurring_repository.dart';
 

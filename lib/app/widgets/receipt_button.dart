@@ -1,3 +1,4 @@
+import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +6,6 @@ import '../../application/receipts/receipt_actions.dart';
 import '../../application/receipts/receipt_reader.dart';
 import '../providers.dart';
 import '../strings.dart';
-import 'feedback.dart';
 
 /// Asks where the receipt comes from, the scanner of the phone or a file, and runs [read]. Null when
 /// the owner gave up or it could not be opened, which is shown here.

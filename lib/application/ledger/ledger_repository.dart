@@ -1,8 +1,8 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
-import '../doc.dart';
 
 /// An issuer NIF that an entity gets, and the name printed with it when the entity has none.
 typedef LearnedNif = ({String nif, String? legalName});

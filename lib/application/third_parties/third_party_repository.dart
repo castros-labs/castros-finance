@@ -1,6 +1,5 @@
 import 'package:castros_contracts/castros_contracts.dart';
-
-import '../doc.dart';
+import 'package:castros_core/doc.dart';
 
 /// `thirdParties`: the people the owner settles with. The Ledger Writer moves their balance.
 abstract interface class ThirdPartyRepository {

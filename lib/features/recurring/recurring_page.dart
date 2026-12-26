@@ -7,10 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
 import '../../app/widgets/transaction_tile.dart';
-import '../../application/doc.dart';
 import '../../application/recurring/recurring_actions.dart';
 import '../../domain/recurring/recurring_rules.dart';
 

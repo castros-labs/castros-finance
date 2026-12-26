@@ -7,10 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/date_field.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 /// Creates or edits an account; [newCard] starts a credit card.

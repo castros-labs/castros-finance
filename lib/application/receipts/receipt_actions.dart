@@ -56,7 +56,6 @@ final class ReceiptActions {
     );
   }
 
-  Future<bool> show(String link) => _reader.show(link);
   Future<void> drop(ReceiptFile file) => _reader.drop(file.path);
   Future<void> cleanUp() => _reader.cleanUp();
 

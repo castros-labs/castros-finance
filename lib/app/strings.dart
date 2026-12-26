@@ -14,18 +14,12 @@ abstract final class FinanceStrings {
   static const unarchive = 'Repor';
   static const delete = 'Apagar';
   static const archived = 'Arquivadas';
-  static const pendingSync = 'Por sincronizar';
-  static const loadFailed = 'Não foi possível ler os dados.';
-  static const writeRefused = 'O servidor recusou uma alteração. Confirme os dados.';
   static const required = 'Preencha este campo.';
 
   static const changeLost = 'Alteração não guardada';
   static String changedElsewhere(String name) =>
       '$name: este movimento foi alterado noutro aparelho. A sua alteração não foi guardada. Repita-a.';
   static const changedWhileOpen = 'Este movimento foi alterado noutro aparelho. Volte a abri-lo para o alterar.';
-
-  static String invalidDocuments(int count) =>
-      count == 1 ? 'Há 1 registo que não foi possível ler.' : 'Há $count registos que não foi possível ler.';
 
   static const merchantOrDescription = 'Indique o comerciante ou escreva uma descrição.';
   static const uncategorized = 'Por categorizar';

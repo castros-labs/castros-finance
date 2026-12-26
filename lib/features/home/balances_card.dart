@@ -5,10 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/private_text.dart';
 import '../../app/widgets/setup_tiles.dart';
-import '../../application/doc.dart';
 import '../../domain/home/balances.dart';
 import 'home_section.dart';
 

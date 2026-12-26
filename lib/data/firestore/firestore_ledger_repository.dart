@@ -1,12 +1,11 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../application/doc.dart';
 import '../../application/ledger/ledger_repository.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
 import 'finance_store.dart';
-import 'firestore_json.dart';
 import 'statement_fields.dart';
 
 /// The Ledger Writer (docs/05-architecture.md): the only code that writes transactions, summaries,

@@ -6,12 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
-import '../../app/widgets/form_scaffold.dart';
 import '../../app/widgets/month_field.dart';
 import '../../app/widgets/transaction_fields.dart';
-import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../../application/recurring/recurring_actions.dart';
 import '../../domain/recurring/recurring_rules.dart';

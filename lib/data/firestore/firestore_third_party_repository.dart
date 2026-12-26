@@ -1,10 +1,9 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../application/doc.dart';
 import '../../application/third_parties/third_party_repository.dart';
 import 'finance_store.dart';
-import 'firestore_json.dart';
 
 /// `finance/main/thirdParties`.
 class FirestoreThirdPartyRepository implements ThirdPartyRepository {

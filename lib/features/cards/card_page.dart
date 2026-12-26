@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/reminder_notice.dart';
 import '../../domain/ledger/statements.dart';
 import '../../domain/setup/setup_rules.dart';

@@ -1,7 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/castros_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../application/doc.dart';
 import '../strings.dart';
 
 /// Merchant of a transaction: the recent ones to tap, a search while typing, and a new one when the

@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/feedback.dart';
 import '../../app/widgets/pending_list.dart';
 import '../../app/widgets/private_text.dart';
 import '../../domain/home/attention.dart';

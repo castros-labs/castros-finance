@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/feedback.dart';
 
 /// "Faturas por enviar" (RF-FIN-82): what waits for Google Drive on this phone, and what failed.
 class UploadsPage extends ConsumerWidget {

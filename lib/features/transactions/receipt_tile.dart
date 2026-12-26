@@ -7,9 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/feedback.dart';
 import '../../app/widgets/receipt_button.dart';
-import '../../application/doc.dart';
 import '../../application/receipts/receipt_keeper.dart';
 
 /// The receipt of a transaction that exists (RF-FIN-77, 82, 83): attach, see or remove it. No field
@@ -56,7 +54,7 @@ class _ReceiptTileState extends ConsumerState<ReceiptTile> {
   }
 
   Future<void> _open(String link) async {
-    final opened = await ref.read(receiptActionsProvider).show(link);
+    final opened = await openLink(Uri.parse(link));
     if (!opened && mounted) showMessage(context, 'Não há nenhuma app para abrir a fatura.');
   }
 

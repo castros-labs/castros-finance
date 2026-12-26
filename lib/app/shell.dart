@@ -1,10 +1,9 @@
+import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'providers.dart';
-import 'strings.dart';
-import 'widgets/feedback.dart';
 
 /// Bottom navigation (docs/06-screens.md).
 class AppShell extends ConsumerWidget {
@@ -15,7 +14,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(writeErrorsProvider, (_, error) {
-      if (error.hasValue) showMessage(context, FinanceStrings.writeRefused);
+      if (error.hasValue) showMessage(context, CoreStrings.writeRefused);
     });
     return Scaffold(
       body: navigation,

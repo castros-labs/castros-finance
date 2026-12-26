@@ -1,6 +1,5 @@
 import 'package:castros_contracts/castros_contracts.dart';
-
-import '../doc.dart';
+import 'package:castros_core/doc.dart';
 
 /// Merchants and the categorisation rules (RF-FIN-11, 21…27).
 abstract interface class RulesRepository {

@@ -1,4 +1,4 @@
-import 'cached_collection.dart';
+import 'package:castros_core/store.dart';
 
 /// Changes of transactions the server has not answered yet, kept on the phone. The SDK sends what is
 /// waiting after the app is opened again, but no longer tells anyone when the server refuses it.

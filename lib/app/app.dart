@@ -5,7 +5,6 @@ import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../application/doc.dart';
 import '../domain/alerts/alert.dart';
 import '../domain/ledger/statements.dart';
 import 'providers.dart';
