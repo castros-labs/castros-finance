@@ -5,9 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../routes.dart';
 import '../strings.dart';
-import 'async_docs.dart';
 import 'category_icons.dart';
-import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 
 /// The sign says what happened to the account; a transfer between own accounts has none.

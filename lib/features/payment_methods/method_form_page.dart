@@ -1,13 +1,12 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/castros_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/doc.dart';
 import '../../domain/setup/setup_rules.dart';
 
 /// Creates or edits a payment method and its Round Up (RF-FIN-05, 35).

@@ -40,9 +40,6 @@ class MlKitReceiptReader implements ReceiptReader {
   }
 
   @override
-  Future<bool> show(String link) async => await _android.invokeMethod<bool>('openLink', {'link': link}) ?? false;
-
-  @override
   Future<void> drop(String path) async {
     try {
       await File(path).delete();

@@ -35,9 +35,6 @@ abstract interface class ReceiptReader {
   /// [ReceiptException].
   Future<T?> open<T>(ReceiptSource source, Future<T> Function(ReceiptPages pages) work);
 
-  /// Opens a receipt that is in Google Drive. False when the phone has nothing to open it.
-  Future<bool> show(String link);
-
   /// Deletes a receipt that was kept and will not be used.
   Future<void> drop(String path);
 

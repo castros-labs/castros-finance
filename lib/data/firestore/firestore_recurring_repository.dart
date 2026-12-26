@@ -1,11 +1,10 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../application/doc.dart';
 import '../../application/recurring/recurring_repository.dart';
 import '../../domain/recurring/recurring_rules.dart';
 import 'finance_store.dart';
-import 'firestore_json.dart';
 
 /// `finance/main/recurring`.
 class FirestoreRecurringRepository implements RecurringRepository {

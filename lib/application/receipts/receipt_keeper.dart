@@ -5,7 +5,6 @@ import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 
 import '../../domain/receipts/receipt_file.dart';
-import '../doc.dart';
 import '../ledger/ledger_repository.dart';
 
 /// Keeps the receipts of the transactions in the owner's Google Drive (RF-FIN-82, 83). Nothing here

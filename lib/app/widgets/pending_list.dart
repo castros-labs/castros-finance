@@ -4,12 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../providers.dart';
 import '../routes.dart';
 import '../strings.dart';
-import 'async_docs.dart';
 import 'category_icons.dart';
 import 'feedback.dart';
 import 'private_text.dart';

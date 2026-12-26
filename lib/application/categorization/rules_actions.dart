@@ -1,6 +1,6 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
-import '../doc.dart';
 import 'rules_repository.dart';
 
 /// Use cases of the categorisation rules (RF-FIN-24, 27).

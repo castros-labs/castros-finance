@@ -127,7 +127,7 @@ The TypeScript twin in the Hub (`src/features/finance/data/ledgerWrites.ts`) use
 
 ### Changes only: reference collections
 
-`CachedCollection` keeps accounts, payment methods, categories, portfolios, entities, category rules, statements, third parties and recurring in sync without reading them in full on every open (RF-HUB-42). The screen listens to the copy on the phone (`ListenSource.cache`); a second listener asks the server for `updatedAt > mark`, and what it receives lands in the same copy.
+`CachedCollection` (in `castros_core`, shared with the Tech app) keeps accounts, payment methods, categories, portfolios, entities, category rules, statements, third parties and recurring in sync without reading them in full on every open (RF-HUB-42). The screen listens to the copy on the phone (`ListenSource.cache`); a second listener asks the server for `updatedAt > mark`, and what it receives lands in the same copy.
 
 The **mark** is the newest `updatedAt` the server confirmed. It is kept in the preferences of the phone with the number of documents, without names or amounts, and it is removed when the session ends. `SyncPolicy` reads the whole collection again when:
 

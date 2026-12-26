@@ -1,11 +1,10 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../application/doc.dart';
 import '../../application/setup/setup_repository.dart';
 import '../../domain/setup/setup_rules.dart';
 import 'finance_store.dart';
-import 'firestore_json.dart';
 import 'statement_fields.dart';
 
 /// `finance/main` and its setup collections (castros-hub docs/03-data/firestore-schema.md).

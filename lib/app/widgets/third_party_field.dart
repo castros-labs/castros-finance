@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../routes.dart';
 import '../strings.dart';
-import '../../application/doc.dart';
 import '../../domain/ledger/third_party_share.dart';
 
 enum ShareMode { all, half, percent, euros }

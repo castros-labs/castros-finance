@@ -1,7 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/ledger/accounting_month.dart';
-import '../doc.dart';
 
 /// Cents to add to `totalCents` of each statement, and the one that does not exist yet.
 typedef OpeningDebt = ({Map<String, Money> totals, NewStatement? newStatement});

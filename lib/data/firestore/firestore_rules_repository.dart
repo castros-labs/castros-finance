@@ -1,10 +1,9 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../application/categorization/rules_repository.dart';
-import '../../application/doc.dart';
 import 'finance_store.dart';
-import 'firestore_json.dart';
 
 /// `entities` (read only: the Ledger Writer creates and counts them) and `categoryRules`.
 class FirestoreRulesRepository implements RulesRepository {

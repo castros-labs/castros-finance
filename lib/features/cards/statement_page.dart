@@ -7,9 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/transaction_tile.dart';
-import '../../application/doc.dart';
 import '../../domain/ledger/statements.dart';
 
 /// One statement: amounts, transactions and payments (RF-FIN-29…32).

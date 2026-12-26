@@ -3,10 +3,8 @@ import 'package:castros_core/castros_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../application/doc.dart';
 import '../routes.dart';
 import '../strings.dart';
-import 'async_docs.dart';
 
 IconData accountIcon(FinanceAccountType type) => switch (type) {
   FinanceAccountType.cash => Icons.payments_outlined,

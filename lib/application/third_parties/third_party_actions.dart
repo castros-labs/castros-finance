@@ -1,7 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/setup/setup_rules.dart';
-import '../doc.dart';
 import 'third_party_repository.dart';
 
 /// Use cases of the third parties (RF-FIN-17). A refused change throws [SetupException].

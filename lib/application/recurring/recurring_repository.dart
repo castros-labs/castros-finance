@@ -1,6 +1,5 @@
 import 'package:castros_contracts/castros_contracts.dart';
-
-import '../doc.dart';
+import 'package:castros_core/doc.dart';
 
 /// `recurring`: what repeats every month, and the pending transactions it creates.
 abstract interface class RecurringRepository {

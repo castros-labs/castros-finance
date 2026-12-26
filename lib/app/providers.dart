@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
+import 'package:castros_core/store.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/alerts/alert_scheduler.dart';
 import '../application/categorization/rules_actions.dart';
 import '../application/categorization/rules_repository.dart';
-import '../application/doc.dart';
 import '../application/home/home_repository.dart';
 import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
@@ -39,22 +39,7 @@ import '../domain/recurring/recurring_rules.dart';
 
 /// Composition root: the only place that knows which repositories are used.
 final _storeProvider = Provider<FinanceStore>((ref) {
-  final prefs = ref.watch(sharedPreferencesProvider);
-  // The emulators and each project have their own copy of the data.
-  const prefix = 'finance.sync.${AppConfig.useEmulators ? 'emulator' : AppConfig.firebaseProjectId}.';
-  final store = FinanceStore(
-    marks: (
-      read: (name) => prefs.getString('$prefix$name'),
-      write: (name, mark) => unawaited(prefs.setString('$prefix$name', mark)),
-    ),
-  );
-  // Ending the session wipes the local copy: the next one starts by reading everything.
-  ref.listen(ownerSessionProvider.select((session) => session.status), (_, status) {
-    if (status != SessionStatus.signingOut && status != SessionStatus.signedOut) return;
-    for (final key in prefs.getKeys().where((key) => key.startsWith(prefix)).toList()) {
-      unawaited(prefs.remove(key));
-    }
-  }, fireImmediately: true);
+  final store = FinanceStore(marks: sessionSyncMarks(ref, CastrosModule.finance));
   ref.onDispose(store.dispose);
   return store;
 });

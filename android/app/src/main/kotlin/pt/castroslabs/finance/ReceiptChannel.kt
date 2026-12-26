@@ -1,7 +1,6 @@
 package pt.castroslabs.finance
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -9,7 +8,6 @@ import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -53,7 +51,6 @@ class ReceiptChannel(private val context: Context, messenger: BinaryMessenger) :
             "renderPdf" -> run(result) { renderPdf(File(call.argument<String>("path")!!), call.argument<Int>("maxPages")!!) }
             "compress" -> run(result) { call.argument<List<String>>("paths")!!.map(::compress) }
             "newDraft" -> run(result) { drafts.mkdirs(); File(drafts, "${System.nanoTime()}.pdf").path }
-            "openLink" -> openLink(call.argument<String>("link")!!, result)
             "clean" -> run(result) { clean(call.argument<Boolean>("drafts")!!); null }
             else -> result.notImplemented()
         }
@@ -104,12 +101,6 @@ class ReceiptChannel(private val context: Context, messenger: BinaryMessenger) :
                 }
             }
         }
-    }
-
-    /** False when nothing on the phone opens it. */
-    private fun openLink(link: String, result: MethodChannel.Result) {
-        val view = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        result.success(runCatching { context.startActivity(view) }.isSuccess)
     }
 
     /**

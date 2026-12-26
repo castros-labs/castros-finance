@@ -6,9 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/async_docs.dart';
 import '../../app/widgets/feedback.dart';
-import '../../application/doc.dart';
 
 /// Name of a person and what was to settle before the first transaction (RF-FIN-17).
 class ThirdPartyFormPage extends ConsumerWidget {

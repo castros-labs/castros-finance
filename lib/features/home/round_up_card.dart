@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/widgets/private_text.dart';
-import '../../application/doc.dart';
 import 'home_section.dart';
 
 /// Round Up of the month and everything it has put aside; nothing for who does not use it

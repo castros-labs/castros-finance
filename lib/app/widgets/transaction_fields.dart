@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../application/doc.dart';
 import '../../application/ledger/ledger_actions.dart';
 import '../../application/receipts/receipt_actions.dart';
 import '../../domain/categorization/categorize.dart';
@@ -23,7 +22,6 @@ import 'category_icons.dart';
 import 'category_picker.dart';
 import 'date_field.dart';
 import 'entity_field.dart';
-import 'feedback.dart';
 import 'receipt_button.dart';
 import 'third_party_field.dart';
 

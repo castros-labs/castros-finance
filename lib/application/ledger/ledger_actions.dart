@@ -1,4 +1,5 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/doc.dart';
 
 import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
@@ -7,7 +8,6 @@ import '../../domain/ledger/round_up.dart';
 import '../../domain/ledger/statements.dart';
 import '../../domain/ledger/third_party_share.dart';
 import '../../domain/ledger/transaction_rules.dart';
-import '../doc.dart';
 import 'ledger_repository.dart';
 
 /// What the owner typed. [methodId] belongs to an expense, [accountId] to the other types.
