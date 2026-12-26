@@ -70,11 +70,11 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 ## Hub — Finance module
 
-> **State:** Dashboard, Movimentos, Contas, Recorrentes, Terceiros, Entidades and Definições (payment methods, categories, rules and the setup wizard) exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). Bulk changes, CSV export, "Anexar fatura" and the other pages come in the next slices.
+> **State:** Dashboard, Movimentos, Contas, Recorrentes, Terceiros, Entidades and Definições (payment methods, categories, rules and the setup wizard) exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). "Anexar fatura" and the other pages come in the next slices.
 
 ```mermaid
 flowchart LR
-  D["Dashboard"] --- M["Movimentos<br/>(table, bulk edit, CSV export)"]
+  D["Dashboard"] --- M["Movimentos<br/>(list, bulk edit, CSV export)"]
   D --- C["Contas & Cartões<br/>(statements)"]
   R["Regras<br/>(full management, Testar, Aplicar)"]
   D --- I["Investimentos"]
@@ -93,7 +93,7 @@ flowchart LR
 | Page | Hub-only capabilities (beyond the app) |
 |---|---|
 | Dashboard | All widgets of [net-worth-and-dashboards](04-domain/net-worth-and-dashboards.md#hub-finance-dashboard), month picker, drill-down with filters kept in the URL. Every chart also has its numbers in a table |
-| Movimentos | Dense table (TanStack Table), multi-select for category or third-party changes (batched), CSV export of the current filter. Filters of the app (type, account, category, third party, Round Up) in the URL; the text of the search is not, because it can be personal. Other lists by address: a card statement, a recurring transaction, a third party, pendings, a category over the year. The detail opens over the list, with what can be done to it. A pending whose amount varies opens the form first |
+| Movimentos | List by day, like the app. **"Selecionar"** changes the category or "Por conta de" of many confirmed expenses and incomes: a summary first, then one at a time with progress, "Parar" and "Desfazer" (RF-FIN-88). **"Exportar CSV"** downloads what the list shows, or the selected ones (RF-FIN-89). Filters of the app (type, account, category, third party, Round Up) in the URL; the text of the search is not, because it can be personal. Other lists by address: a card statement, a recurring transaction, a third party, pendings, a category over the year. The detail opens over the list, with what can be done to it. A pending whose amount varies opens the form first |
 | Contas | Accounts and cards with their balance, in the owner's order (up and down buttons), the archived ones apart. An account: balance, opening, buffer, its methods, its transactions of the month. A card: debt, available, a warning from 80% of the limit, every statement and "Pagar cartão". Create, edit, archive (asks when there is a balance) and delete (only unused). Without a connection it only reads |
 | Definições | Links to what is seldom changed: **Métodos de pagamento** (order, default, Round Up), **Categorias** (by group, with icon and order), **Regras** and **Configuração inicial**, the 5 steps of the app. "Regras iniciais" opens from the categories step and from Regras |
 | Regras | Under Definições. Full CRUD, order with up and down buttons, **Testar** on the last 200, **Aplicar aos por categorizar**. "Criar regra" on a transaction and on the ficha of an entity; "Guardar como regra?" after recording one with a category chosen by hand |
@@ -104,4 +104,4 @@ flowchart LR
 | Movimentos | "Novo movimento" (or `N`): amount, merchant, Enter. "Pagar cartão" on a statement, with the oldest debt. Edit, delete, confirm and skip from the detail, with "Desfazer" for 10 s. Only with a connection. Later: drag-and-drop "Anexar fatura" on a transaction (no scanning or reading in the Hub) |
 | Garantias | Drag-and-drop invoice upload (through the PWA queue) |
 
-Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos.
+Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos. They do nothing while typing or with a dialog open.

@@ -554,6 +554,30 @@ Funcionalidade: Perceber os números do painel
     Dado que o Hub ficou sem ligação
     Quando abro um movimento
     Então vejo os dados, mas "Editar" e "Eliminar" estão desligados, com a razão ao lado
+
+  Cenário: PNL-06 — mudar a categoria de vários movimentos
+    Dado que filtrei novembro por "Compras & Roupa" e há 32 movimentos
+    Quando seleciono todos, escolho "Jogos & Lazer" e confirmo
+    Então os 32 mudam de categoria e os totais de novembro acompanham
+    Quando carrego em "Desfazer"
+    Então cada um volta à categoria e à origem que tinha
+
+  Cenário: PNL-07 — pôr vários movimentos por conta de uma pessoa
+    Dado três despesas de 10,00 €, 20,00 € e 30,00 €, a última já com 50% por conta de "Familiar A"
+    Quando as seleciono e escolho "Familiar A" com 50/50
+    Então o resumo diz que mudam 2, que 1 já está assim, e que o saldo de "Familiar A" sobe 15,00 €
+
+  Cenário: PNL-08 — um dos selecionados mudou noutro aparelho
+    Dado que selecionei 5 movimentos
+    E que noutro aparelho mudei o valor de um deles
+    Quando mudo a categoria dos 5
+    Então 4 mudam, o outro fica como estava, e o resultado diz isso
+
+  Cenário: PNL-09 — exportar a lista para o Excel
+    Dado que filtrei novembro por "Gastos" e o total é 1 196,74 €
+    Quando exporto para CSV e abro o ficheiro no Excel em português
+    Então cada movimento tem as suas colunas, com datas e valores reconhecidos
+    E a soma de "A minha parte" é -1 196,74 €
 ```
 
 ## Funcionalidade: Contas e configuração inicial (Hub)
