@@ -20,7 +20,7 @@ flowchart TB
     D4["EffectsCalculator (effects matrix)"]
   end
   subgraph data["data / infrastructure"]
-    LW["LedgerWriter (batch builder)"]
+    LW["LedgerWriter (batch builder) · writeEffects"]
     REPO["Firestore repositories + mappers (generated contracts)"]
     DRV["DriveUploads (castros_core: Drift + WorkManager) · ReceiptTarget"]
     NOTIF["AlertScheduler (flutter_local_notifications)"]
@@ -57,16 +57,18 @@ lib/
 │   ├── ledger/                           # effects matrix, accounting month, Round Up, transaction rules, part of a third party, StatementRules (dues, status, allocation)
 │   ├── receipts/                         # FiscalQrParser, ReceiptTextReader, NifValidator, rows of text (finance-receipt.json)
 │   ├── categorization/
+│   ├── bridge/                           # account and transaction of an event of castro's tech (finance-bridge.json)
 │   ├── recurring/                        # dates of the recurring transactions (finance-recurring.json)
 │   ├── home/                             # month comparison, balances, next days and layout of Início (finance-month-comparison.json)
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
 ├── application/                          # use cases + repository interfaces, by area (setup/, ledger/, …)
 ├── data/                                 # Firestore repositories; firestore_ledger_repository.dart is the LedgerWriter
+│                                         # write_effects.dart: the same increments for a batch and for a server transaction
 └── features/                             # one folder per screen group (see 06-screens.md)
     ├── home/ · quick_add/ · transactions/ · accounts/ · cards/ · rules/
     ├── investments/ · savings/ · challenge/ · allocation/
-    ├── warranties/ · vehicles/ · third_parties/ · recurring/ · pending/ · bridge_inbox/
+    ├── warranties/ · vehicles/ · third_parties/ · recurring/ · pending/ · bridge/
     └── settings/ · onboarding/ · payment_methods/ · categories/ · more/
 test/
 ├── domain/vectors_test.dart              # loads castros-hub/contracts/test-vectors/finance-*.json
@@ -113,11 +115,15 @@ sequenceDiagram
 | add or edit, with a new entity | the same + `set(entity)` with its first `categoryStats` |
 | delete | `update(tx.deletedAt)` + `apply(old, −1)` + `set(audit entry)` |
 | undo delete | `update(tx.deletedAt = null)` + `apply(+1)` + `set(audit entry, restore)` |
-| confirm pending | `update(tx.status)` + `apply(+1)` (+ bridge event update) |
+| confirm pending | `update(tx.status)` + `apply(+1)` |
+| confirm a bridge event | **Server transaction**, not a batch: `set(tx, bridge-{eventId})` + `apply(+1)` + `update(event)` + optional `fundingKeyMap` |
+| change the account of a bridge transaction | as edit |
 
 Effects are added per document before writing, so an edit that changes nothing in a document does not touch it. Summaries and statements are created by their first transaction, with `set(merge)`. `deletedAt` uses the device's clock: a server timestamp reads as null until it is confirmed, so a transaction deleted offline would stay on the list.
 
 **Write receipt:** increments are not idempotent, and the SDK sends a batch again when its confirmation is lost, with nothing that tells the server it is the same one. `FinanceStore.commit` therefore adds a new document of [`finance/main/writes`](https://github.com/castros-labs/castros-hub/blob/main/docs/03-data/firestore-schema.md#financemainwriteswriteid) to every batch, the setup ones included, and the rules only let it be created. A repeated batch is refused as a whole, offline queues included. When the server answers `permission-denied`, the app reads the receipt from the server: if it exists, the batch had been applied and the owner sees nothing; otherwise the usual warning appears.
+
+**Bridge events:** `FirestoreBridgeRepository` reads the event, the account and, for a reversal, where the original is, inside `DomainStore.onServer`, and writes only if the event is still what the owner saw. It needs a connection and no receipt: an event that is already confirmed returns the transaction it has.
 
 **Versions:** an edit reverses the transaction as this device knows it. If another device changed it meanwhile, those increments would be wrong. Every update that moves balances therefore writes a new [`version`](https://github.com/castros-labs/castros-hub/blob/main/docs/03-data/firestore-schema.md#financemaintransactionstxid) that names the one it was made from, and the rules refuse the whole batch when that is no longer the version on the server. The repository returns the transaction as it was written, so "Desfazer" and a second offline edit continue from the right version.
 

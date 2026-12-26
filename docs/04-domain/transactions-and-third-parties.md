@@ -30,7 +30,7 @@ Let **X** = `amountCents`, **s** = third-party share (`thirdParty.shareCents`, 0
 |---|---|---|---|---|
 | `expense`, category kind `expense` | − (X + r) | — | `expenseCents` += X − s; `byCategory[c]` += X − s; `byGroup[g]` += X − s; neutral += s; `roundUpCents` += r; `investedCents` += r | Third party += s · card statement total += X · entity stats +1 · round-up portfolio contribution += r |
 | `expense`, category kind `activity` (Segunda Mão) | − (X + r) | — | `activityOutCents` += X − s (not expense); neutral += s; Round Up as above | As above |
-| `expense`, category kind `neutral` (e.g. "Castro's Tech" from the bridge) | − X | — | neutral += X | Card statement total += X |
+| `expense`, category kind `neutral` (e.g. "castro's tech" from the bridge) | − X | — | neutral += X | Card statement total += X |
 | `income`, category kind `income` | + X | — | `incomeCents` += X − s; `byCategory[c]` += X − s; neutral += s | Third party −= s · card statement total −= X (credit) · entity stats +1 |
 | `income`, category kind `activity` | + X | — | `activityInCents` += X − s; neutral += s | As above |
 | `income`, category kind `neutral` | + X | — | neutral += X | — |
@@ -158,13 +158,29 @@ Calculations (`RecurringRules`): shared vector [`finance-recurring.json`](https:
 
 **Confirmed on two devices:** each confirmation writes the next [version](../05-architecture.md#ledger-writer) of the transaction, so the server accepts the first one and refuses the second one whole. The owner is told, and it counts once.
 
+## Money of the repairs
+
+Events of castro's tech (RF-FIN-72, 73). Reference results: `finance-bridge.json`. Flow: [seq-bridge.md](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-bridge.md).
+
+| Rule | Detail |
+|---|---|
+| Transaction | `in` → `income`, `out` → `expense`, with the date and description of the event, category `castrosTech` (neutral), `categorySource: manual`. Never Round Up, entity, payment method or third party |
+| Id | `bridge-{eventId}`: one event is one transaction on every device |
+| Account | The one of `fundingKeyMap[fundingKey]`. Missing, archived or deleted: the owner chooses, and "Usar sempre esta conta" keeps the choice (on by default only when the key has none) |
+| Reversal | Always the account where the original transaction is **now**, even if archived. If the original was ignored, the item says so and the account comes from the map |
+| Card | Statement and `accountingMonth` as in any purchase |
+| Date | The same limits as any transaction. Before the opening date of the account it is refused: the opening balance already includes that money |
+| Confirm, ignore | Only with a connection, in a server transaction. If the kind, direction, amount, date, funding key or original changed since the owner saw it, nothing is written |
+| "Mudar conta" | The only change afterwards. Moves balances, month and statements like any edit, with the [version](../05-architecture.md#ledger-writer) that protects edits on two devices. It also works without a connection |
+| "Desfazer" | None: the rules never let an answered event go back |
+
 ## Edit and delete
 
 | Operation | Implementation |
 |---|---|
 | Edit | The type never changes: another type is another transaction. One batch: `apply(old, −1)` followed by `apply(new, +1)` through the [Ledger Writer](../05-architecture.md#ledger-writer). This handles changes of account, month, statement, category, third party or Round Up |
 | Delete | `deletedAt = now` + `apply(old, −1)` + `audit/` entry, with "Desfazer" for 10 s (re-apply). Undoing clears `deletedAt` and writes a second `audit/` entry, with action `restore` |
-| Bridge-originated | Read-only in Finance (corrections come as reversal events from Tech) |
+| Bridge-originated | Never deleted here, and only the **account** can change ([below](#money-of-the-repairs)). Amount and date are corrected in castro's tech, which sends a reversal event and a new one |
 | Pending | Free edit or delete (no effects to reverse) |
 
 An edit only recalculates what depends on the fields that changed:

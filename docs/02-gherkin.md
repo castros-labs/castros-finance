@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **painel do Hub**, **contas e configuração inicial no Hub**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **painel do Hub**, **contas e configuração inicial no Hub**, **digitalização de faturas**, **ficha do comerciante** e **dinheiro das reparações**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -680,4 +680,83 @@ Funcionalidade: Corrigir a ficha do comerciante no Hub
     E que um telemóvel sem rede gravou uma despesa em "LOJA A SA" antes de o saber
     Quando o telemóvel sincroniza e abro "Entidades" no Hub
     Então a despesa passa para "Loja A"
+```
+
+## Funcionalidade: Dinheiro das reparações (ponte com o castro's tech)
+
+```gherkin
+# language: pt
+Funcionalidade: Confirmar na Finance o dinheiro que passou pelas minhas contas
+  Para que os saldos fiquem certos sem misturar o hobby com as minhas finanças
+  Como dono
+  Quero confirmar cada pagamento das reparações com um toque
+
+  Contexto:
+    Dado as contas "Carteira", "Conta Ordem" e "Cartão B" (fecho a 15, pagamento a 16)
+    E que a Tech registou "WO-0042 · pagamento" de +70,00 € em 26/12/2026, com a origem "Numerário"
+
+  Cenário: PON-01 — a primeira vez pergunta a conta e guarda a escolha
+    Dado que a origem "Numerário" ainda não tem conta
+    Quando toco em "Confirmar…", escolho "Carteira" e deixo "Usar sempre esta conta" ligado
+    Então o saldo da "Carteira" sobe 70,00 €
+    E a Tech mostra "Finance: confirmado"
+    E o próximo pagamento em numerário confirma-se com um toque
+
+  Cenário: PON-02 — não conta como rendimento
+    Quando confirmo o pagamento
+    Então os rendimentos, os gastos e a taxa de poupança do mês não mudam
+    E o movimento aparece na categoria neutra "castro's tech"
+
+  Cenário: PON-03 — uma peça paga com o cartão segue o extrato
+    Dado o evento "WO-0043 · peça" de -12,00 € em 20/12/2026
+    Quando o confirmo no "Cartão B"
+    Então entra no extrato de janeiro de 2027 e no mês 2027-01
+
+  Cenário: PON-04 — corrigir na Tech depois de confirmado
+    Dado que confirmei os 70,00 € na "Carteira"
+    Quando corrijo o pagamento na Tech para 65,00 €
+    Então tenho por confirmar um estorno de -70,00 € e um pagamento de +65,00 €
+    E, confirmados os dois, a "Carteira" fica só com mais 65,00 €
+
+  Cenário: PON-05 — o estorno segue o dinheiro
+    Dado que confirmei os 70,00 € na "Carteira" e depois mudei o movimento para a "Conta Ordem"
+    Quando o pagamento é anulado na Tech
+    Então o estorno sai da "Conta Ordem", sem me perguntar a conta
+
+  Cenário: PON-06 — o original foi ignorado
+    Dado que ignorei o pagamento e a Tech criou um estorno
+    Então o estorno avisa que o original foi ignorado e sugere ignorá-lo também
+
+  Cenário: PON-07 — o valor mudou entretanto
+    Dado que vejo +70,00 € na lista
+    E que a Tech muda o valor para 65,00 € antes de eu tocar em "Confirmar"
+    Quando toco em "Confirmar"
+    Então nada é gravado
+    E vejo "Este movimento mudou entretanto e nada foi gravado" e o valor novo
+
+  Cenário: PON-08 — confirmado em dois aparelhos
+    Quando confirmo o mesmo evento em dois telemóveis
+    Então existe um só movimento e o saldo sobe 70,00 € uma só vez
+
+  Cenário: PON-09 — sem rede
+    Dado que o telemóvel está sem rede
+    Então vejo os movimentos por confirmar com os botões desligados
+    E a explicação de que se confirmam só com rede
+
+  Cenário: PON-10 — anterior à abertura da conta
+    Dado um evento com data anterior à abertura da "Carteira"
+    Quando tento confirmá-lo nessa conta
+    Então a app recusa, porque o saldo de abertura já inclui esse dinheiro
+    E posso ignorá-lo ou escolher outra conta
+
+  Cenário: PON-11 — confirmado na conta errada
+    Dado que confirmei os 70,00 € na "Carteira"
+    Quando abro o movimento e uso "Mudar conta" para a "Conta Ordem"
+    Então a "Carteira" desce 70,00 € e a "Conta Ordem" sobe 70,00 €
+    E o valor e a data continuam bloqueados
+
+  Cenário: PON-12 — a conta de uma origem foi arquivada
+    Dado que a origem "Numerário" aponta para uma conta arquivada
+    Quando quero confirmar o pagamento
+    Então a app volta a perguntar a conta
 ```
