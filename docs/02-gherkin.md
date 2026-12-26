@@ -1,6 +1,6 @@
 # Critérios de aceitação em Gherkin
 
-> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **painel do Hub**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
+> Apenas para os fluxos críticos com regras de negócio complexas (decisão da Fase 1): **ciclo do cartão de crédito**, **categorização**, **Round Up**, **terceiros e acertos**, **recorrentes**, **ecrã inicial**, **painel do Hub**, **contas e configuração inicial no Hub**, **digitalização de faturas** e **ficha do comerciante**. A leitura do QR está em `castros-tech` / `castros-test`. Os valores coincidem com os vetores em `castros-hub/contracts/test-vectors/`. Os IDs dos cenários aparecem na [matriz de rastreabilidade](03-traceability.md).
 
 ## Funcionalidade: Ciclo do cartão de crédito (fecho a 15, pagamento a 16)
 
@@ -554,6 +554,42 @@ Funcionalidade: Perceber os números do painel
     Dado que o Hub ficou sem ligação
     Quando abro um movimento
     Então vejo os dados, mas "Editar" e "Eliminar" estão desligados, com a razão ao lado
+```
+
+## Funcionalidade: Contas e configuração inicial (Hub)
+
+```gherkin
+# language: pt
+Funcionalidade: Configurar as contas no Hub
+  Para não depender do telemóvel
+  Como dono
+  Quero criar e corrigir contas, cartões, métodos e categorias no browser
+
+  Cenário: CFG-01 — interromper e retomar a configuração inicial
+    Dado que ainda não há contas
+    Quando crio "Banco A" com 1 234,56 €, avanço até às categorias e fecho a página
+    Então "Hoje" convida-me a acabar a configuração inicial
+    E ao voltar, neste browser, continuo no passo das categorias, com a conta já gravada
+
+  Cenário: CFG-02 — corrigir o saldo de abertura
+    Dado uma conta com saldo de abertura de 1 000,00 € e saldo atual de 4 287,82 €
+    Quando corrijo o saldo de abertura para 1 100,00 €
+    Então o saldo atual passa a 4 387,82 €
+
+  Cenário: CFG-03 — corrigir a dívida na abertura de um cartão
+    Dado "Cartão C" com 50,00 € de dívida na abertura, no extrato de novembro de 2025
+    Quando corrijo a dívida para 80,00 €
+    Então a dívida do cartão e o extrato de novembro de 2025 sobem 30,00 €
+
+  Cenário: CFG-04 — uma conta em uso não se apaga
+    Dado que "Banco A" tem movimentos
+    Quando a tento apagar
+    Então vejo que só pode ser arquivada, e nada muda
+
+  Cenário: CFG-05 — a mesma conta alterada em dois aparelhos
+    Dado que abri a mesma conta para editar em dois browsers
+    Quando mudo o nome num e o saldo de abertura no outro
+    Então a conta fica com as duas alterações
 ```
 
 ## Funcionalidade: Ficha do comerciante (Hub)

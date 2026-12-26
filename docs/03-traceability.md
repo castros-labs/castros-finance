@@ -4,10 +4,10 @@
 
 | US | RF | Resumo | Caso de teste | Tipo | Gherkin / vetor |
 |---|---|---|---|---|---|
-| US-FIN-01 | RF-FIN-01 | Assistente de configuração inicial (app e Hub), por passos | TC-FIN-01 | W+I | — |
-| US-FIN-01 | RF-FIN-02 | Tipos de conta | TC-FIN-02 | I | — |
-| US-FIN-01 | RF-FIN-03 | Saldo e data de abertura por conta | TC-FIN-03 | U | — |
-| US-FIN-01 | RF-FIN-04 | Uma conta com movimentos não pode ser apagada, apenas arquivada (fica oculta nas list… | TC-FIN-04 | I | — |
+| US-FIN-01 | RF-FIN-01 | Assistente de configuração inicial (app e Hub), por passos | TC-FIN-01 | W+I+G | CFG-01 |
+| US-FIN-01 | RF-FIN-02 | Tipos de conta | TC-FIN-02 | I+G | CFG-05 |
+| US-FIN-01 | RF-FIN-03 | Saldo e data de abertura por conta | TC-FIN-03 | U+G | CFG-02, CFG-03 |
+| US-FIN-01 | RF-FIN-04 | Uma conta com movimentos não pode ser apagada, apenas arquivada (fica oculta nas list… | TC-FIN-04 | I+G | CFG-04 |
 | US-FIN-02 | RF-FIN-05 | Métodos de pagamento com kind (cash, debitCard, creditCard, mbway, transfer, directDe… | TC-FIN-05 | I | — |
 | US-FIN-03 | RF-FIN-06 | (R4) Posições de abertura | TC-FIN-06 | I | — |
 | US-FIN-03 | RF-FIN-07 | Categorias | TC-FIN-07 | I | — |
