@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/accounts/account_form_page.dart';
 import '../features/accounts/accounts_page.dart';
+import '../features/bridge/funding_accounts_page.dart';
 import '../features/cards/card_page.dart';
 import '../features/cards/statement_page.dart';
 import '../features/categories/categories_page.dart';
@@ -116,6 +117,7 @@ GoRouter buildRouter() => GoRouter(
       builder: (context, state) => SettlementFormPage(id: state.pathParameters['id']),
     ),
     GoRoute(path: Routes.pending, builder: (context, state) => const PendingPage()),
+    GoRoute(path: Routes.fundingAccounts, builder: (context, state) => const FundingAccountsPage()),
     GoRoute(path: Routes.uploads, builder: (context, state) => const UploadsPage()),
     GoRoute(path: Routes.recurring, builder: (context, state) => const RecurringListPage()),
     GoRoute(

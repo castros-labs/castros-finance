@@ -36,6 +36,7 @@ abstract final class FinanceStrings {
   static const pending = 'Pendentes';
   static const confirm = 'Confirmar';
   static const skip = 'Saltar';
+  static const dismiss = 'Ignorar';
 
   static String left(int count) => count == 1 ? 'falta 1' : 'faltam $count';
 
@@ -105,6 +106,23 @@ abstract final class FinanceStrings {
 
   static const receiptTooBig = 'O ficheiro tem mais de 5 MB: a fatura não fica guardada.';
   static const receiptNotKept = 'Não foi possível guardar a fatura neste telemóvel.';
+
+  /// The app of the repairs.
+  static const tech = 'castro\'s tech';
+  static const fundingAccounts = 'Contas do castro\'s tech';
+  static const bridgeBeforeOpening =
+      'É anterior à abertura da conta: o saldo de abertura já inclui este dinheiro. Ignore-o ou escolha outra conta.';
+
+  static String bridgePending(int count) =>
+      count == 1 ? '1 movimento do $tech por confirmar' : '$count movimentos do $tech por confirmar';
+
+  /// Finance only knows the keys: the names are written in castro's tech.
+  static String fundingKey(String key) => switch (key) {
+    'cash' => 'Numerário',
+    'checking' => 'Conta à ordem',
+    _ => key,
+  };
+
   static const uploads = 'Faturas por enviar';
   static const authorizeDrive = 'Autorizar o Google Drive';
 
@@ -144,6 +162,7 @@ abstract final class FinanceStrings {
     LedgerIssue.methodMissing => 'Escolha o método de pagamento.',
     LedgerIssue.methodNotFound => 'O método escolhido já não existe.',
     LedgerIssue.accountNotFound => 'A conta escolhida já não existe.',
+    LedgerIssue.accountArchived => 'Esta conta foi arquivada. Escolha outra.',
     LedgerIssue.sameAccount => 'Escolha duas contas diferentes.',
     LedgerIssue.cardTransfer => 'Não é possível transferir dinheiro a partir de um cartão de crédito.',
     LedgerIssue.categoryNotFound => 'Não foi possível ler a categoria deste movimento.',
@@ -153,6 +172,8 @@ abstract final class FinanceStrings {
     LedgerIssue.directionMissing => 'Indique se recebeu ou pagou.',
     LedgerIssue.cardSettlement => 'Um acerto não pode usar um cartão de crédito.',
     LedgerIssue.recurringEnded => 'O último mês já passou. Mude «Termina em».',
+    LedgerIssue.bridgeChanged => 'Este movimento mudou entretanto e nada foi gravado. Veja o que diz agora e repita.',
+    LedgerIssue.bridgeAnswered => 'Este movimento já foi tratado noutro aparelho ou anulado no castro\'s tech.',
     LedgerIssue.readOnly => 'Este movimento não se altera aqui.',
   };
 

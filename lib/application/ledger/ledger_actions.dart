@@ -1,6 +1,7 @@
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/doc.dart';
 
+import '../../domain/bridge/bridge_rules.dart';
 import '../../domain/categorization/categorize.dart';
 import '../../domain/ledger/accounting_month.dart';
 import '../../domain/ledger/effects.dart';
@@ -215,6 +216,27 @@ final class LedgerActions {
   /// The stored status follows the calculated one, so that the Hub can read it (RF-FIN-32).
   void updateStatementStatus(Map<String, FinanceStatementStatus> statuses) {
     if (statuses.isNotEmpty) _repository.updateStatementStatus(statuses);
+  }
+
+  /// The only change of a transaction that came from castro's tech (RF-FIN-73): the amount and the
+  /// date are corrected there.
+  Doc<FinanceTransaction> changeAccount(Doc<FinanceTransaction> tx, String accountId, LedgerSetup setup) {
+    if (tx.value.bridgeEventId == null || tx.value.status != FinanceTransactionStatus.confirmed) {
+      _refuse(LedgerIssue.readOnly);
+    }
+    final account = setup.accounts.find(accountId)?.value;
+    if (account == null) _refuse(LedgerIssue.accountNotFound);
+    if (account.archived) _refuse(LedgerIssue.accountArchived);
+    final issue = BridgeRules.check(tx.value.transactionDate, account, today: _today());
+    if (issue != null) _refuse(issue);
+    final (moved, period) = BridgeRules.moved(tx.value, accountId, account);
+    final isNew = period != null && setup.statements.find(moved.statementId) == null;
+    return _repository.update(
+      tx,
+      moved,
+      -_effects(tx.value, setup) + _effects(moved, setup),
+      newStatement: isNew ? (accountId: accountId, period: period) : null,
+    );
   }
 
   /// Returns what [undoDelete] needs.

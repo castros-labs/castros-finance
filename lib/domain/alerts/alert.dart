@@ -4,7 +4,7 @@ import '../home/attention.dart';
 
 /// Kinds of the alert catalogue (docs/04-domain/warranties-vehicles-alerts.md). The others arrive
 /// with their modules.
-enum AlertKind { cardStatement, recurringPending }
+enum AlertKind { cardStatement, recurringPending, bridgePending }
 
 /// What a tap opens: [id] is the card of a statement; the pending transactions have a page of their own.
 typedef AlertTarget = ({AlertKind kind, String id});
@@ -59,6 +59,31 @@ List<Alert> cardAlerts(
           body: 'Fechou a ${formatDate(bill.statement.periodEnd)}. Toque para ver o cartão.',
         ),
 ];
+
+/// One reminder with everything that came from castro's tech, the day after it arrived. What nobody
+/// answered by then has it the day after the app was last open. [arrivedOn] has a date per event.
+List<Alert> bridgeAlerts(
+  Iterable<LisbonDate> arrivedOn, {
+  required LisbonDate today,
+  required String Function(int count) titleOf,
+}) {
+  if (arrivedOn.isEmpty) return const [];
+  final tomorrow = today.addDays(1);
+  final date = arrivedOn
+      .map((day) => day.addDays(1))
+      .map((day) => day.isBefore(today) ? tomorrow : day)
+      .reduce((a, b) => b.isBefore(a) ? b : a);
+  return [
+    Alert(
+      kind: AlertKind.bridgePending,
+      sourceId: 'inbox',
+      targetId: 'inbox',
+      date: date,
+      title: titleOf(arrivedOn.length),
+      body: 'Toque para confirmar ou ignorar.',
+    ),
+  ];
+}
 
 /// One reminder a day with everything recurring to confirm on that day (RF-FIN-18, 71). The next
 /// months have theirs too: the app may stay closed until then.

@@ -23,6 +23,7 @@ class LocalAlertScheduler implements AlertScheduler {
         'Movimentos recorrentes por confirmar',
         'ic_stat_repeat',
       ),
+      AlertKind.bridgePending => ('bridge', 'castro\'s tech', 'Dinheiro das reparações por confirmar', 'ic_stat_build'),
     };
     return NotificationDetails(
       android: AndroidNotificationDetails(

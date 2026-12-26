@@ -38,6 +38,16 @@ class FinanceStore extends DomainStore {
     }
   }
 
+  /// The same.
+  @override
+  Future<T> onServer<T>(Future<T> Function(Transaction transaction) change) async {
+    try {
+      return await super.onServer(change);
+    } on NeedsConnection {
+      throw const SetupException(SetupIssue.needsConnection);
+    }
+  }
+
   /// The local cache changes at once; the commit itself only ends when the server answers, so
   /// nothing waits for it. A [quiet] write is not reported to the owner if the server refuses it.
   ///

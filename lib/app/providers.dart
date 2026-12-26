@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/alerts/alert_scheduler.dart';
+import '../application/bridge/bridge_actions.dart';
+import '../application/bridge/bridge_repository.dart';
 import '../application/categorization/rules_actions.dart';
 import '../application/categorization/rules_repository.dart';
 import '../application/home/home_repository.dart';
@@ -21,6 +23,7 @@ import '../application/setup/setup_repository.dart';
 import '../application/third_parties/third_party_actions.dart';
 import '../application/third_parties/third_party_repository.dart';
 import '../data/firestore/finance_store.dart';
+import '../data/firestore/firestore_bridge_repository.dart';
 import '../data/firestore/firestore_home_repository.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
 import '../data/firestore/firestore_recurring_repository.dart';
@@ -30,12 +33,14 @@ import '../data/firestore/firestore_third_party_repository.dart';
 import '../data/notifications/local_alert_scheduler.dart';
 import '../data/receipts/ml_kit_receipt_reader.dart';
 import '../domain/alerts/alert.dart';
+import '../domain/bridge/bridge_rules.dart';
 import '../domain/home/attention.dart';
 import '../domain/home/home_layout.dart';
 import '../domain/home/month_comparison.dart';
 import '../domain/ledger/statements.dart';
 import '../domain/ledger/transaction_rules.dart';
 import '../domain/recurring/recurring_rules.dart';
+import 'strings.dart';
 
 /// Composition root: the only place that knows which repositories are used.
 final _storeProvider = Provider<FinanceStore>((ref) {
@@ -54,13 +59,15 @@ final thirdPartyRepositoryProvider = Provider<ThirdPartyRepository>(
 final recurringRepositoryProvider = Provider<RecurringRepository>(
   (ref) => FirestoreRecurringRepository(ref.watch(_storeProvider)),
 );
+final bridgeRepositoryProvider = Provider<BridgeRepository>(
+  (ref) => FirestoreBridgeRepository(ref.watch(_storeProvider)),
+);
 final homeRepositoryProvider = Provider<HomeRepository>((ref) => FirestoreHomeRepository(ref.watch(_storeProvider)));
 
 /// The device's calendar date. The phone is assumed to be in Portugal.
-LisbonDate today() {
-  final now = DateTime.now();
-  return LisbonDate(now.year, now.month, now.day);
-}
+LisbonDate today() => _dateOf(DateTime.now());
+
+LisbonDate _dateOf(DateTime at) => LisbonDate(at.year, at.month, at.day);
 
 /// [today] for what has to change by itself at midnight: statements close with the app open.
 final todayProvider = NotifierProvider<_Today, LisbonDate>(_Today.new);
@@ -99,6 +106,9 @@ final receiptKeeperProvider = Provider<ReceiptKeeper>(
 );
 final ledgerActionsProvider = Provider<LedgerActions>(
   (ref) => LedgerActions(ref.watch(ledgerRepositoryProvider), today),
+);
+final bridgeActionsProvider = Provider<BridgeActions>(
+  (ref) => BridgeActions(ref.watch(bridgeRepositoryProvider), today),
 );
 final rulesActionsProvider = Provider<RulesActions>((ref) => RulesActions(ref.watch(rulesRepositoryProvider)));
 final thirdPartyActionsProvider = Provider<ThirdPartyActions>(
@@ -187,6 +197,46 @@ final pendingProvider = StreamProvider<List<Doc<FinanceTransaction>>>(
     (r) => r.watchPending().map((list) => [...list.docs.where((tx) => TransactionRules.isPending(tx.value))]),
   ),
 );
+
+/// Events of castro's tech waiting to be confirmed or ignored, oldest first (RF-FIN-72).
+final bridgeEventsProvider = StreamProvider<DocList<BridgeEvent>>(
+  (ref) => _perSession(ref, bridgeRepositoryProvider, (r) => r.watchPending()),
+);
+final _bridgeEventProvider = StreamProvider.autoDispose.family<BridgeEvent?, String>(
+  (ref, id) => _perSession(ref, bridgeRepositoryProvider, (r) => r.watchEvent(id)),
+);
+
+/// The same with the account of each one; null until everything is loaded.
+final bridgeInboxProvider = Provider.autoDispose<List<BridgeItem>?>((ref) {
+  final events = ref.watch(bridgeEventsProvider).value;
+  final setup = ref.watch(ledgerSetupProvider);
+  final settings = ref.watch(settingsProvider).value;
+  if (events == null || setup == null || settings == null) return null;
+  final today = ref.watch(todayProvider);
+
+  BridgeOriginal? originalOf(BridgeEvent event) {
+    final id = event.kind == BridgeEventKind.reversal ? event.reversesEventId : null;
+    final original = id == null ? null : ref.watch(_bridgeEventProvider(id)).value;
+    if (original == null) return null;
+    final transaction = original.financeTransactionId;
+    if (original.status != BridgeEventStatus.confirmed || transaction == null) {
+      return (status: original.status, accountId: null);
+    }
+    final accountId = ref.watch(transactionProvider(transaction)).value?.value.accountId;
+    return accountId == null ? null : (status: original.status, accountId: accountId);
+  }
+
+  return [
+    for (final event in events.docs)
+      BridgeActions.itemOf(
+        event.value,
+        setup: setup,
+        fundingKeyMap: settings.value.fundingKeyMap ?? const {},
+        today: today,
+        original: originalOf(event.value),
+      ),
+  ];
+});
 final occurrencesProvider = StreamProvider.autoDispose.family<DocList<FinanceTransaction>, String>(
   (ref, id) => _perSession(ref, ledgerRepositoryProvider, (r) => r.watchOccurrences(id)),
 );
@@ -325,6 +375,9 @@ final lastSyncProvider = Provider<({bool synced, DateTime? at})>((ref) {
   return (synced: synced, at: at == null ? null : DateTime.fromMillisecondsSinceEpoch(at));
 });
 
+/// Some changes only exist on the server.
+final isOnlineProvider = Provider<bool>((ref) => ref.watch(lastSyncProvider.select((sync) => sync.synced)));
+
 final alertSchedulerProvider = Provider<AlertScheduler>((ref) => LocalAlertScheduler());
 final alertsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
   // The owner may have changed it in the settings of the phone.
@@ -339,6 +392,8 @@ final alertsProvider = Provider<List<Alert>?>((ref) {
   final recurring = ref.watch(recurringProvider).value;
   final pending = ref.watch(pendingProvider).value;
   if (cards == null || recurring == null || pending == null) return null;
+  // The others do not wait for it.
+  final bridge = ref.watch(bridgeEventsProvider).value?.docs ?? const [];
   final today = ref.watch(todayProvider);
   final toReview = ref.watch(recurringToReviewProvider);
   return [
@@ -350,6 +405,11 @@ final alertsProvider = Provider<List<Alert>?>((ref) {
           for (final date in RecurringRules.datesUntil(item.value, today.addDays(_alertDays)))
             (date: date, name: item.value.template.entityName ?? item.value.template.description),
     ], today: today),
+    ...bridgeAlerts(
+      [for (final event in bridge) event.createdAt == null ? today : _dateOf(event.createdAt!)],
+      today: today,
+      titleOf: FinanceStrings.bridgePending,
+    ),
   ];
 });
 

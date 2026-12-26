@@ -130,6 +130,8 @@ final class SetupActions {
 
   void setDefaultMethod(String id) => _repository.setDefaultMethod(id);
 
+  void setFundingAccount(String key, String accountId) => _repository.setFundingAccount(key, accountId);
+
   /// Creates the initial categories that do not exist yet. It asks the server first: from the cache
   /// alone, a renamed category could be missing and would get its original name back.
   Future<int> createInitialCategories() async {

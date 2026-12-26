@@ -26,6 +26,7 @@ class MorePage extends StatelessWidget {
           item(Icons.repeat, FinanceStrings.recurring, Routes.recurring),
           item(Icons.category_outlined, 'Categorias', Routes.categories),
           item(Icons.rule, 'Regras', Routes.rules),
+          item(Icons.build_outlined, FinanceStrings.fundingAccounts, Routes.fundingAccounts),
           const Divider(),
           item(Icons.checklist, 'Configuração inicial', Routes.onboarding),
           item(Icons.settings_outlined, CoreStrings.settings, Routes.settings),
