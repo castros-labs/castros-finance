@@ -70,7 +70,7 @@ Feedback: a snackbar "Guardado · Supermercado · −43,74 €" with **Desfazer*
 
 ## Hub — Finance module
 
-> **State:** Dashboard, Movimentos, Contas, Recorrentes, Terceiros, Entidades and Definições (payment methods, categories, rules and the setup wizard) exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). "Anexar fatura" and the other pages come in the next slices.
+> **State:** Dashboard, Movimentos, Contas, Recorrentes, Terceiros, Entidades and Definições (payment methods, categories, rules and the setup wizard) exist ([castros-hub](https://github.com/castros-labs/castros-hub) `src/features/finance/`). The other pages come with their releases.
 
 ```mermaid
 flowchart LR
@@ -101,7 +101,7 @@ flowchart LR
 | Terceiros | As in the app: balance, history, opening balance, archive and delete. "Registar acerto" has an address of its own, and a settlement is edited, deleted and undone like any transaction |
 | Ponte | Multi-select confirm, funding-key mapping inline |
 | Entidades | List with search by name or NIF, filters "Sem NIF" and "Nome parecido"; **ficha do comerciante**: name, legal name, NIFs (check digit, never duplicated: move or merge), default payment method, notes, the entity's rules (read only), the total and the transactions of the last 12 months; rename (updates every transaction) and merge, after a summary (RF-FIN-84…87). Without a connection it only reads. The detail of a transaction links to the ficha |
-| Movimentos | "Novo movimento" (or `N`): amount, merchant, Enter. "Pagar cartão" on a statement, with the oldest debt. Edit, delete, confirm and skip from the detail, with "Desfazer" for 10 s. Only with a connection. Later: drag-and-drop "Anexar fatura" on a transaction (no scanning or reading in the Hub) |
+| Movimentos | "Novo movimento" (or `N`): amount, merchant, Enter. "Pagar cartão" on a statement, with the oldest debt. Edit, delete, confirm and skip from the detail, with "Desfazer" for 10 s. Only with a connection. The detail also has the receipt: "Anexar fatura" (drop or choose a PDF or photographs, then "Enviar para o Google Drive"), "Ver fatura" and "Remover fatura", without scanning or reading (RF-FIN-77, 82, 83) |
 | Garantias | Drag-and-drop invoice upload (through the PWA queue) |
 
 Keyboard shortcuts in the Hub: `N` new transaction, `/` search, `G D` dashboard, `G M` movimentos. They do nothing while typing or with a dialog open.
