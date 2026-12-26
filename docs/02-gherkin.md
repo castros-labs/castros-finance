@@ -369,6 +369,28 @@ Funcionalidade: Digitalizar a fatura e preencher a despesa
     E o ficheiro continua no Drive
     Quando a removo também do segundo
     Então o ficheiro vai para o lixo do Drive
+
+  Cenário: FAT-11 — anexar no Hub uma fatura recebida por e-mail
+    Dado uma despesa de 12,40 € da "Loja A", de 2026-12-15, sem fatura
+    Quando a abro no Hub, arrasto um PDF para o detalhe e carrego em "Enviar para o Google Drive"
+    Então o PDF fica em "Finance/Receipts/2026/12/" com o nome "2026-12-15_Loja A_12,40.pdf"
+    E o movimento e os saldos não mudam
+    E a app também mostra "Ver fatura"
+
+  Cenário: FAT-12 — o envio falha no Hub
+    Dado que escolhi duas fotografias para uma despesa no Hub
+    Quando o Google Drive não responde
+    Então a despesa continua sem fatura e o Hub explica porquê
+    E posso enviar outra vez sem voltar a escolher as fotografias
+    E o Drive fica com um só ficheiro
+
+  Cenário: FAT-13 — a fatura está por enviar num telemóvel
+    Dado uma despesa com uma fatura por enviar no telemóvel
+    Quando a abro no Hub
+    Então vejo que há uma fatura por enviar e não posso anexar outra
+    Quando a removo e confirmo
+    Então posso anexar outra no Hub
+    E o telemóvel já não envia a sua
 ```
 
 ## Funcionalidade: Movimentos recorrentes

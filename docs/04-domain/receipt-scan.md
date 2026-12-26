@@ -4,7 +4,7 @@
 
 The owner scans the receipt while recording an expense. The app reads it **on the phone**, fills in the amount, date and entity, and the owner confirms with **Guardar**. The PDF goes to the owner's Drive through the upload queue.
 
-> **Status:** reading, pre-fill and keeping the PDF in Google Drive exist in the Android app. Still to come: the warranty with the same file (R4), and attaching in the Hub.
+> **Status:** reading, pre-fill and keeping the PDF in Google Drive exist in the Android app. The Hub attaches, opens and removes a receipt, without reading it. Still to come: the warranty with the same file (R4).
 
 ## Flow
 
@@ -97,9 +97,10 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 | Reference | `transactions/{id}.receipt` (`DriveFileRef` + `atcud`, `docType`, `source: scan \| file`) and `receiptPending` until the upload ends. A new transaction is written already with `receiptPending`: two writes could reach the server in another order |
 | Upload | In the background, with the app open or closed ([seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)). Google asks for permission with the first receipt; after a "no", Atenção shows "Autorizar o Google Drive". What fails 5 times, or is refused, shows in Atenção and in "Faturas por enviar", with "Repetir" and "Descartar" |
 | Attach | "Anexar fatura" on a transaction that exists, also on a pending one, but not on a transfer. Only the QR is looked for: no field changes, and a different total is only a notice |
+| In the Hub | From the detail of a transaction, by dropping a file or choosing it: one PDF up to 5 MB, or up to 5 photographs joined in one PDF with the rules above. Same folder, same name. No queue: it is sent at once and only with a connection, and the reference is written after the file is in the Drive. A transaction that got a receipt, or started to wait for one, on another device meanwhile refuses it, and the file goes to the trash if nothing else uses it |
 | Warranty | "Tem garantia" creates the warranty with `invoice` = the same `DriveFileRef`: one file, no second upload |
 | Delete | Deleting the transaction keeps the file. "Remover fatura" asks first, clears the reference and moves the file to the **trash of the Drive**, where Google deletes it after 30 days. If another transaction uses the same file, it stays |
-| Other phones | A receipt waits on the phone where it was scanned. On another one the transaction shows "Fatura pendente" and can stop waiting for it. Signing out loses what was not sent, after a warning |
+| Other phones | A receipt waits on the phone where it was scanned. On another one, or in the Hub, the transaction shows that it is pending and can stop waiting for it: the phone then throws its file away. Signing out loses what was not sent, after a warning |
 | Dedupe | sha256 within the folder (RF-HUB-14): scanning the same PDF twice reuses the file |
 
 ## 6. Privacy
