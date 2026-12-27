@@ -113,7 +113,7 @@ class _ReceiptTileState extends ConsumerState<ReceiptTile> {
                 : Text(
                     upload == null
                         ? 'Não está neste telemóvel. Se não for enviada por outro, remova-a.'
-                        : FinanceStrings.uploadState(upload),
+                        : uploadState(upload),
                   ),
             trailing: remove,
           );

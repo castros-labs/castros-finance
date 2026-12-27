@@ -118,7 +118,7 @@ GoRouter buildRouter() => GoRouter(
     ),
     GoRoute(path: Routes.pending, builder: (context, state) => const PendingPage()),
     GoRoute(path: Routes.fundingAccounts, builder: (context, state) => const FundingAccountsPage()),
-    GoRoute(path: Routes.uploads, builder: (context, state) => const UploadsPage()),
+    GoRoute(path: Routes.uploads, builder: (context, state) => const ReceiptUploadsPage()),
     GoRoute(path: Routes.recurring, builder: (context, state) => const RecurringListPage()),
     GoRoute(
       path: Routes.newRecurring,

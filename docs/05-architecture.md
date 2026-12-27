@@ -22,7 +22,7 @@ flowchart TB
   subgraph data["data / infrastructure"]
     LW["LedgerWriter (batch builder) · writeEffects"]
     REPO["Firestore repositories + mappers (generated contracts)"]
-    DRV["DriveUploads (castros_core: Drift + WorkManager) · ReceiptTarget"]
+    DRV["DriveUploads (castros_core: Drift + WorkManager, page of what waits) · ReceiptTarget"]
     NOTIF["AlertScheduler (flutter_local_notifications)"]
     SEC["BiometricGate · SecureWindow (FLAG_SECURE)"]
   end
