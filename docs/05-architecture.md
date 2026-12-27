@@ -178,7 +178,7 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Local DB / background | `drift`, `workmanager` |
 | Notifications | `flutter_local_notifications`, `timezone`, both through `castros_core` |
 | Security | `local_auth` |
-| Media | Android's `Bitmap` through a method channel, `receiptPdf` (pages → one PDF), `crypto` (sha256, in `castros_core`) |
+| Media | `pdfOfPhotos` (pages → one PDF) and `crypto` (sha256), both in `castros_core` |
 | Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition`, `file_selector`; Android's `PdfRenderer` through a method channel |
 | Charts | `fl_chart` |
 | Models | Package `castros_contracts` from castros-hub ([ADR-0011](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0011-shared-dart-packages.md)): plain Dart classes generated from the JSON Schemas by the in-repo generator ([ADR-0013](https://github.com/castros-labs/castros-hub/blob/main/docs/adr/0013-contract-code-generation.md)); no `build_runner` |

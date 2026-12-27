@@ -60,7 +60,6 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    implementation("androidx.exifinterface:exifinterface:1.4.1")
     // Same version as google_mlkit_document_scanner: ReceiptChannel.kt asks whether it is installed.
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
 }

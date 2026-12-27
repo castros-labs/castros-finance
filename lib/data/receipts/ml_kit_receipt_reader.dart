@@ -8,7 +8,6 @@ import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import '../../application/receipts/receipt_reader.dart';
-import '../../domain/receipts/receipt_pdf.dart';
 import '../../domain/receipts/receipt_rows.dart';
 
 /// ML Kit: the scanner belongs to Google Play services; QR and text are read by models inside the
@@ -121,13 +120,9 @@ class _MlKitPages implements ReceiptPages {
       if (await File(pdf).length() > DriveClient.maxBytes) return null;
       bytes = await File(pdf).readAsBytes();
     } else {
-      final pages = await MlKitReceiptReader._android.invokeListMethod<Map<Object?, Object?>>('compress', {
-        'paths': _paths,
-      });
-      bytes = receiptPdf([
-        for (final page in pages!)
-          (jpeg: page['jpeg']! as Uint8List, width: page['width']! as int, height: page['height']! as int),
-      ]);
+      final pages = await pdfOfPhotos([for (final path in _paths) File(path)]);
+      if (pages == null) throw const ReceiptException(ReceiptIssue.unreadableFile);
+      bytes = pages;
     }
     final path = await MlKitReceiptReader._android.invokeMethod<String>('newDraft');
     await File(path!).writeAsBytes(bytes, flush: true);
