@@ -2,7 +2,6 @@ import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../providers.dart';
 import '../strings.dart';
 
 /// Row that opens the calendar. Future dates cannot be chosen.

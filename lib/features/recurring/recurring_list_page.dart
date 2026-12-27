@@ -47,7 +47,7 @@ class RecurringListPage extends ConsumerWidget {
         final stopped = [...recurring.docs.where((item) => !item.value.active)];
         return ListView(
           children: [
-            const ReminderNotice('Lembretes desligados'),
+            const FinanceReminderNotice('Lembretes desligados'),
             InvalidNotice(recurring.invalid),
             for (final item in recurring.docs)
               if (item.value.active) _RecurringTile(item),

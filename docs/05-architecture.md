@@ -48,7 +48,7 @@ lib/
 │   ├── security/                         # BiometricGate (local_auth), SecureWindow (FLAG_SECURE)
 │   ├── firebase/                         # init, emulators, offline persistence
 │   ├── drive/                            # queue (Drift), WorkManager worker, folders, sha256 dedupe
-│   ├── notifications/                    # AlertScheduler, schedule mirror
+│   ├── notifications/                    # LocalAlertScheduler of castros_core, with the channels of the app
 │   └── telemetry/                        # Crashlytics wrapper (no PII)
 ├── contracts/                            # re-exports package:castros_contracts (ADR-0011) — never edit models
 ├── domain/                               # pure Dart
@@ -59,7 +59,7 @@ lib/
 │   ├── categorization/
 │   ├── bridge/                           # account and transaction of an event of castro's tech (finance-bridge.json)
 │   ├── recurring/                        # dates of the recurring transactions (finance-recurring.json)
-│   ├── home/                             # month comparison, balances, next days and layout of Início (finance-month-comparison.json)
+│   ├── home/                             # month comparison, balances, next days and cards of Início (finance-month-comparison.json); their order is in castros_core
 │   ├── investments/                      # Holdings, managed plans, CA schedule
 │   ├── challenge/ · allocation/ · networth/ · warranties/ · vehicles/
 ├── application/                          # use cases + repository interfaces, by area (setup/, ledger/, …)
@@ -155,7 +155,6 @@ With an empty copy the screen waits for the server, so that an existing account 
 | Table | Purpose |
 |---|---|
 | `uploads` (`castros_core`, a database of its own) | Drive uploads (state machine in [castros-hub seq-drive-upload](https://github.com/castros-labs/castros-hub/blob/main/docs/04-flows/seq-drive-upload.md)) |
-| `alert_mirror` | Scheduled local notifications (id, kind, sourceId, fireAt) so diffs can be computed and the home screen can list upcoming alerts offline |
 | `app_prefs` | Last opened month, last background timestamp (biometric re-lock) |
 
 Firestore's own offline persistence holds all domain data. Drift holds only device-local state. The step of the setup wizard is a single number and lives in `shared_preferences` (`finance.onboardingStep`).
@@ -177,7 +176,7 @@ Firestore's own offline persistence holds all domain data. Drift holds only devi
 | Firebase | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_crashlytics` |
 | Google / Drive | `google_sign_in` (authorisation API for `drive.file`), `http` |
 | Local DB / background | `drift`, `workmanager` |
-| Notifications | `flutter_local_notifications`, `timezone` |
+| Notifications | `flutter_local_notifications`, `timezone`, both through `castros_core` |
 | Security | `local_auth` |
 | Media | Android's `Bitmap` through a method channel, `receiptPdf` (pages → one PDF), `crypto` (sha256, in `castros_core`) |
 | Receipt reading (on-device, ADR-0012) | `google_mlkit_document_scanner`, `google_mlkit_barcode_scanning`, `google_mlkit_text_recognition`, `file_selector`; Android's `PdfRenderer` through a method channel |

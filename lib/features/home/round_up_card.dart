@@ -6,8 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/routes.dart';
-import '../../app/widgets/private_text.dart';
-import 'home_section.dart';
+import '../../app/widgets/private_amount.dart';
 
 /// Round Up of the month and everything it has put aside; nothing for who does not use it
 /// (RF-FIN-37, 76).
@@ -32,12 +31,12 @@ class RoundUpCard extends ConsumerWidget {
       children: [
         ListTile(
           title: const Text('Este mês'),
-          trailing: PrivateText(PtFormat.money(saved), style: style),
+          trailing: PrivateAmount(PtFormat.money(saved), style: style),
           onTap: () => context.push(Routes.transactionList(month: month, hasRoundUp: true)),
         ),
         ListTile(
           title: const Text('Total acumulado'),
-          trailing: PrivateText(PtFormat.money(total), style: style),
+          trailing: PrivateAmount(PtFormat.money(total), style: style),
         ),
       ],
     );

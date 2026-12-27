@@ -32,7 +32,7 @@ class PendingPage extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.only(bottom: 88),
               children: [
-                const ReminderNotice('Lembretes desligados'),
+                const FinanceReminderNotice('Lembretes desligados'),
                 if (hasEvents) ...[
                   _title(context, FinanceStrings.tech),
                   InvalidNotice(events.invalid),

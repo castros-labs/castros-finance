@@ -54,7 +54,7 @@ class CardPage extends ConsumerWidget {
                   label: const Text('Pagar cartão'),
                 ),
               ),
-            const ReminderNotice('Lembrete de pagamento desligado'),
+            const FinanceReminderNotice('Lembrete de pagamento desligado'),
             if (!account.value.openingBalanceCents.isZero && card.openingStatementId == null)
               ListTile(
                 leading: const Icon(Icons.info_outline),

@@ -2,16 +2,14 @@ import 'dart:async';
 
 import 'package:castros_contracts/castros_contracts.dart';
 import 'package:castros_core/castros_core.dart';
+import 'package:castros_core/notifications.dart';
 import 'package:castros_core/store.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../application/alerts/alert_scheduler.dart';
 import '../application/bridge/bridge_actions.dart';
 import '../application/bridge/bridge_repository.dart';
 import '../application/categorization/rules_actions.dart';
 import '../application/categorization/rules_repository.dart';
-import '../application/home/home_repository.dart';
 import '../application/ledger/ledger_actions.dart';
 import '../application/ledger/ledger_repository.dart';
 import '../application/receipts/receipt_actions.dart';
@@ -24,18 +22,16 @@ import '../application/third_parties/third_party_actions.dart';
 import '../application/third_parties/third_party_repository.dart';
 import '../data/firestore/finance_store.dart';
 import '../data/firestore/firestore_bridge_repository.dart';
-import '../data/firestore/firestore_home_repository.dart';
 import '../data/firestore/firestore_ledger_repository.dart';
 import '../data/firestore/firestore_recurring_repository.dart';
 import '../data/firestore/firestore_rules_repository.dart';
 import '../data/firestore/firestore_setup_repository.dart';
 import '../data/firestore/firestore_third_party_repository.dart';
-import '../data/notifications/local_alert_scheduler.dart';
 import '../data/receipts/ml_kit_receipt_reader.dart';
 import '../domain/alerts/alert.dart';
 import '../domain/bridge/bridge_rules.dart';
 import '../domain/home/attention.dart';
-import '../domain/home/home_layout.dart';
+import '../domain/home/home_card.dart';
 import '../domain/home/month_comparison.dart';
 import '../domain/ledger/statements.dart';
 import '../domain/ledger/transaction_rules.dart';
@@ -62,42 +58,10 @@ final recurringRepositoryProvider = Provider<RecurringRepository>(
 final bridgeRepositoryProvider = Provider<BridgeRepository>(
   (ref) => FirestoreBridgeRepository(ref.watch(_storeProvider)),
 );
-final homeRepositoryProvider = Provider<HomeRepository>((ref) => FirestoreHomeRepository(ref.watch(_storeProvider)));
-
-/// The device's calendar date. The phone is assumed to be in Portugal.
-LisbonDate today() => _dateOf(DateTime.now());
-
-LisbonDate _dateOf(DateTime at) => LisbonDate(at.year, at.month, at.day);
-
-/// [today] for what has to change by itself at midnight: statements close with the app open.
-final todayProvider = NotifierProvider<_Today, LisbonDate>(_Today.new);
-
-class _Today extends Notifier<LisbonDate> {
-  Timer? _midnight;
-
-  @override
-  LisbonDate build() {
-    // The timer stops while the phone sleeps.
-    final lifecycle = AppLifecycleListener(onResume: _refresh);
-    ref.onDispose(() {
-      lifecycle.dispose();
-      _midnight?.cancel();
-    });
-    _wait();
-    return today();
-  }
-
-  void _refresh() {
-    state = today();
-    _wait();
-  }
-
-  void _wait() {
-    final now = DateTime.now();
-    _midnight?.cancel();
-    _midnight = Timer(DateTime(now.year, now.month, now.day + 1, 0, 0, 1).difference(now), _refresh);
-  }
-}
+final homeRepositoryProvider = Provider<HomeRepository>((ref) {
+  final store = ref.watch(_storeProvider);
+  return FirestoreHomeRepository(store, commit: store.commit);
+});
 
 final setupActionsProvider = Provider<SetupActions>((ref) => SetupActions(ref.watch(setupRepositoryProvider), today));
 final receiptActionsProvider = Provider<ReceiptActions>((ref) => const ReceiptActions(MlKitReceiptReader(), today));
@@ -338,8 +302,8 @@ final monthComparisonProvider = Provider.autoDispose<MonthComparison?>((ref) {
 final homeSettingsProvider = StreamProvider<HomeSettings>(
   (ref) => _perSession(ref, homeRepositoryProvider, (r) => r.watch()),
 );
-final homeLayoutProvider = Provider<List<HomeSlot>>(
-  (ref) => HomeLayout.resolve(ref.watch(homeSettingsProvider).value?.layout),
+final homeLayoutProvider = Provider<List<HomeSlot<HomeCard>>>(
+  (ref) => HomeLayout.resolve(HomeCard.values, ref.watch(homeSettingsProvider).value?.layout),
 );
 
 /// The eye of the home screen, kept on this phone.
@@ -357,37 +321,45 @@ class HideAmounts extends Notifier<bool> {
   }
 }
 
-/// When the phone last had what the server has. While `synced`, that is now.
-final lastSyncProvider = Provider<({bool synced, DateTime? at})>((ref) {
-  const key = 'finance.lastSync';
-  final prefs = ref.watch(sharedPreferencesProvider);
-  final synced = ref.watch(homeSettingsProvider.select((settings) => settings.value?.fromServer ?? false));
-  if (synced) {
-    void remember() => unawaited(prefs.setInt(key, DateTime.now().millisecondsSinceEpoch));
-    remember();
-    final lifecycle = AppLifecycleListener(onHide: remember);
-    ref.onDispose(() {
-      lifecycle.dispose();
-      remember();
-    });
-  }
-  final at = prefs.getInt(key);
-  return (synced: synced, at: at == null ? null : DateTime.fromMillisecondsSinceEpoch(at));
-});
+final lastSyncProvider = Provider<LastSync>(
+  (ref) => watchLastSync(
+    ref,
+    key: 'finance.lastSync',
+    synced: ref.watch(homeSettingsProvider.select((settings) => settings.value?.fromServer ?? false)),
+  ),
+);
 
 /// Some changes only exist on the server.
 final isOnlineProvider = Provider<bool>((ref) => ref.watch(lastSyncProvider.select((sync) => sync.synced)));
 
-final alertSchedulerProvider = Provider<AlertScheduler>((ref) => LocalAlertScheduler());
-final alertsAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
-  // The owner may have changed it in the settings of the phone.
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
-  return ref.watch(alertSchedulerProvider).isAllowed();
-});
+final alertSchedulerProvider = Provider<AlertScheduler<AlertKind>>(
+  (ref) => LocalAlertScheduler(
+    app: 'finance',
+    channels: const {
+      AlertKind.cardStatement: (
+        id: 'cards',
+        name: 'Cartões',
+        description: 'Extratos de cartão de crédito por pagar',
+        icon: 'ic_stat_card',
+      ),
+      AlertKind.recurringPending: (
+        id: 'recurring',
+        name: 'Recorrentes',
+        description: 'Movimentos recorrentes por confirmar',
+        icon: 'ic_stat_repeat',
+      ),
+      AlertKind.bridgePending: (
+        id: 'bridge',
+        name: "castro's tech",
+        description: 'Dinheiro das reparações por confirmar',
+        icon: 'ic_stat_build',
+      ),
+    },
+  ),
+);
 
 /// Every reminder that should be scheduled (RF-FIN-71); null until everything is loaded.
-final alertsProvider = Provider<List<Alert>?>((ref) {
+final alertsProvider = Provider<List<Alert<AlertKind>>?>((ref) {
   final cards = ref.watch(activeCardsProvider);
   final recurring = ref.watch(recurringProvider).value;
   final pending = ref.watch(pendingProvider).value;
@@ -406,7 +378,7 @@ final alertsProvider = Provider<List<Alert>?>((ref) {
             (date: date, name: item.value.template.entityName ?? item.value.template.description),
     ], today: today),
     ...bridgeAlerts(
-      [for (final event in bridge) event.createdAt == null ? today : _dateOf(event.createdAt!)],
+      [for (final event in bridge) event.createdAt == null ? today : dateOf(event.createdAt!)],
       today: today,
       titleOf: FinanceStrings.bridgePending,
     ),

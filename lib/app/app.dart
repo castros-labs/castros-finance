@@ -21,11 +21,11 @@ class FinanceApp extends ConsumerStatefulWidget {
 
 class _FinanceAppState extends ConsumerState<FinanceApp> {
   final _router = buildRouter();
-  late final StreamSubscription<AlertTarget> _taps;
+  late final StreamSubscription<AlertTarget<AlertKind>> _taps;
   late final StreamSubscription<String> _lost;
 
   /// To open, tapped before there was a session.
-  AlertTarget? _tapped;
+  AlertTarget<AlertKind>? _tapped;
 
   /// Names still to show in [_showLost].
   final _lostNames = <String>[];
@@ -101,7 +101,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp> {
     _lostNames.clear();
   }
 
-  void _syncAlerts(List<Alert>? alerts) {
+  void _syncAlerts(List<Alert<AlertKind>>? alerts) {
     if (alerts == null || !ref.read(ownerSessionProvider).isActive) return;
     unawaited(ref.read(alertSchedulerProvider).sync(alerts));
   }
