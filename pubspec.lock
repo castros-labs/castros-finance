@@ -69,20 +69,20 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/castros_contracts"
-      ref: d1ed0b152c58817ec0051457e16085ca8c162620
-      resolved-ref: d1ed0b152c58817ec0051457e16085ca8c162620
+      ref: "24988e31134bbb876404a5622d4c1b1937dedd1b"
+      resolved-ref: "24988e31134bbb876404a5622d4c1b1937dedd1b"
       url: "https://github.com/castros-labs/castros-hub.git"
     source: git
-    version: "0.21.0"
+    version: "0.22.0"
   castros_core:
     dependency: "direct main"
     description:
       path: "packages/castros_core"
-      ref: "core-v0.5.7"
-      resolved-ref: d1ed0b152c58817ec0051457e16085ca8c162620
+      ref: "core-v0.6.0"
+      resolved-ref: "24988e31134bbb876404a5622d4c1b1937dedd1b"
       url: "https://github.com/castros-labs/castros-hub.git"
     source: git
-    version: "0.5.7"
+    version: "0.6.0"
   characters:
     dependency: transitive
     description:
@@ -361,7 +361,7 @@ packages:
     source: hosted
     version: "6.0.0"
   flutter_local_notifications:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: flutter_local_notifications
       sha256: cc29d7a6fd2487ae9e62f8f8bfe1a57a38cf7fa929b15bcbf6caed760c07829f
@@ -941,7 +941,7 @@ packages:
     source: hosted
     version: "0.7.14"
   timezone:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: timezone
       sha256: "9f4e5a1a0e4fef7dd3424842c0575db01bfb7a11730e8d55753fcd5c5c98767b"
