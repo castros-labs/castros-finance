@@ -38,9 +38,6 @@ class AttentionCard extends ConsumerWidget {
       );
     }
 
-    final uploads = ref.watch(uploadsProvider).value ?? const [];
-    final unauthorized = uploads.where((item) => item.issue == UploadIssue.authorization).length;
-    final failed = uploads.where((item) => item.state == UploadState.failed).length;
     // One line for all of them, whatever the number: the balances stay on the first screen.
     final bridge = ref.watch(bridgeEventsProvider).value?.docs.length ?? 0;
     final toReview = ref.watch(recurringToReviewProvider).length;
@@ -63,24 +60,12 @@ class AttentionCard extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(Routes.recurring),
         ),
-      if (unauthorized > 0)
-        ListTile(
-          leading: Icon(Icons.cloud_off_outlined, color: scheme.error),
-          title: const Text(FinanceStrings.authorizeDrive),
-          subtitle: Text(unauthorized == 1 ? '1 fatura à espera' : '$unauthorized faturas à espera'),
-          onTap: () async {
-            final isAuthorized = await ref.read(driveUploadsProvider).authorize();
-            if (!isAuthorized && context.mounted) showMessage(context, 'O Google Drive não ficou autorizado.');
-          },
-        ),
-      if (failed > 0)
-        ListTile(
-          leading: Icon(Icons.sync_problem, color: scheme.error),
-          title: Text(failed == 1 ? '1 fatura não foi enviada' : '$failed faturas não foram enviadas'),
-          subtitle: const Text('Repetir ou descartar'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(Routes.uploads),
-        ),
+      ...uploadNotices(
+        context,
+        ref,
+        words: (one: 'fatura', many: 'faturas', sent: 'enviada'),
+        openUploads: () => context.push(Routes.uploads),
+      ),
       for (final card in cards)
         if ([...card.bills.where((bill) => bill.isToPay)] case final bills when bills.isNotEmpty)
           _billsTile(context, card, bills, today: today),

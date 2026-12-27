@@ -39,7 +39,7 @@ class ReceiptTarget implements UploadTarget {
 
   /// Deleted transactions count: they can be restored.
   @override
-  Future<bool> isUsed(String driveId) async {
+  Future<bool> isUsed(Upload upload, String driveId) async {
     final found = await _main
         .collection('transactions')
         .where('receipt.fileId', isEqualTo: driveId)
