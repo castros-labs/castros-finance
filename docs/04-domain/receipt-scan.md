@@ -121,8 +121,8 @@ The issuer NIF is **always collected** and is the entity's identity, so one comp
 | QR | ML Kit Barcode Scanning (`google_mlkit_barcode_scanning`) on each page |
 | Text | ML Kit Text Recognition, Latin script (`google_mlkit_text_recognition`) |
 | Chosen file | `file_selector`; pages of a PDF become images with Android's `PdfRenderer` (`ReceiptChannel.kt`) |
-| Small pages | Android's `Bitmap` and `ExifInterface` (`ReceiptChannel.kt`) |
-| PDF for Drive | `receiptPdf`, about 60 lines without a library: the images go in as they are, and the same pages always give the same file, which the dedupe needs |
+| Small pages | Android's `Bitmap` and `ExifInterface`, in `castros_core` |
+| PDF for Drive | `pdfOfPhotos` of `castros_core`, shared with castros-tech, without a library: the images go in as they are, and the same pages always give the same file, which the dedupe needs |
 | Queue and Drive | `castros_core`: `drift`, `workmanager`, `http` |
 
 The models make the app bigger. In December 2026 the arm64 release went from 22 MB to 66 MB, of which about 27 MB are copies of ML Kit for other processors: `flutter build apk --split-per-abi` leaves them out (40 MB for arm64). The release build needs `android/app/proguard-rules.pro`, because the plugin mentions scripts that the app does not include.
