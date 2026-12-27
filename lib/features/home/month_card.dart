@@ -8,10 +8,9 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/category_icons.dart';
-import '../../app/widgets/private_text.dart';
+import '../../app/widgets/private_amount.dart';
 import '../../domain/home/month_comparison.dart';
 import '../../domain/ledger/transaction_flow.dart';
-import 'home_section.dart';
 
 /// "Este mês" against the same day of the previous one, from their summaries (RF-FIN-76).
 class MonthCard extends ConsumerWidget {
@@ -30,8 +29,7 @@ class MonthCard extends ConsumerWidget {
       );
     }
 
-    final MonthComparison(:current, :previous) = comparison;
-    final since = FinanceStrings.comparedDate(comparison.previousDate, isWholeMonth: comparison.isWholeMonth);
+    final MonthComparison(:current, :previous, :previousMonth) = comparison;
     final rate = current.savingsRatePct;
     final previousRate = previous?.savingsRatePct;
     final top = topCategories(
@@ -42,7 +40,7 @@ class MonthCard extends ConsumerWidget {
     Widget amount(String label, Money value, Money? before, TransactionFlow flow) => _Figure(
       label,
       PtFormat.money(value),
-      comparison: before == null ? null : FinanceStrings.comparedAmount(value - before, since),
+      comparison: before == null ? null : Comparison.amount(value - before, previousMonth),
       onTap: () => context.push(Routes.transactionList(month: month, flow: flow)),
     );
 
@@ -56,9 +54,7 @@ class MonthCard extends ConsumerWidget {
         _Figure(
           'Taxa de poupança',
           rate == null ? '—' : '$rate %',
-          comparison: rate == null || previousRate == null
-              ? null
-              : FinanceStrings.comparedPoints(rate - previousRate, since),
+          comparison: rate == null || previousRate == null ? null : _points(rate - previousRate, previousMonth),
           onTap: () => context.push(Routes.transactionList(month: month)),
         ),
         if (top.isNotEmpty)
@@ -74,7 +70,7 @@ class MonthCard extends ConsumerWidget {
               null => Icons.help_outline,
             }),
             title: Text(categories.find(categoryId)?.value.name ?? FinanceStrings.uncategorized),
-            trailing: PrivateText(PtFormat.money(spent), style: Theme.of(context).textTheme.bodyMedium),
+            trailing: PrivateAmount(PtFormat.money(spent), style: Theme.of(context).textTheme.bodyMedium),
             onTap: () => context.push(
               Routes.transactionList(month: month, flow: TransactionFlow.expense, categoryId: categoryId ?? ''),
             ),
@@ -83,6 +79,9 @@ class MonthCard extends ConsumerWidget {
     );
   }
 }
+
+String _points(int points, PreviousMonth previous) =>
+    Comparison.of(points, points.abs() == 1 ? '1 ponto' : '${points.abs()} pontos', previous);
 
 class _Figure extends StatelessWidget {
   const _Figure(this.label, this.value, {required this.comparison, required this.onTap});
@@ -97,8 +96,8 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     title: Text(label),
-    subtitle: comparison == null ? null : PrivateText(comparison!),
-    trailing: PrivateText(value, style: Theme.of(context).textTheme.titleMedium),
+    subtitle: comparison == null ? null : PrivateAmount(comparison!),
+    trailing: PrivateAmount(value, style: Theme.of(context).textTheme.titleMedium),
     onTap: onTap,
   );
 }

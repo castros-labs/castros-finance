@@ -8,7 +8,7 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/new_transaction_button.dart';
-import '../../domain/home/home_layout.dart';
+import '../../domain/home/home_card.dart';
 import 'attention_card.dart';
 import 'balances_card.dart';
 import 'month_card.dart';
@@ -25,11 +25,7 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text("castro's finance"),
         actions: [
-          IconButton(
-            icon: Icon(isHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-            tooltip: isHidden ? 'Mostrar valores' : 'Esconder valores',
-            onPressed: ref.read(hideAmountsProvider.notifier).toggle,
-          ),
+          PrivacyButton(isHidden: isHidden, onPressed: ref.read(hideAmountsProvider.notifier).toggle),
           IconButton(
             icon: const Icon(Icons.tune),
             tooltip: FinanceStrings.customizeHome,
@@ -52,28 +48,9 @@ class HomePage extends ConsumerWidget {
                   HomeCard.month => const MonthCard(),
                   HomeCard.roundUp => const RoundUpCard(),
                 },
-            const _LastSync(),
+            LastSyncText(ref.watch(lastSyncProvider)),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// How recent the figures are: without a connection they are the last ones the phone has.
-class _LastSync extends ConsumerWidget {
-  const _LastSync();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (:synced, :at) = ref.watch(lastSyncProvider);
-    if (at == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(
-        synced ? 'Atualizado agora' : FinanceStrings.updatedAt(at, today: ref.watch(todayProvider)),
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:castros_contracts/castros_contracts.dart';
+import 'package:castros_core/home.dart';
 
 /// Figures of a month, or of its first days.
 final class MonthFigures {
@@ -19,33 +20,29 @@ final class MonthFigures {
 /// "Este mês" of the home screen (docs/04-domain/net-worth-and-dashboards.md;
 /// finance-month-comparison.json). It only reads the summaries of two months.
 final class MonthComparison {
-  const MonthComparison._(this.current, this.previous, this.previousDate);
+  const MonthComparison._(this.current, this.previous, this.previousMonth);
 
   final MonthFigures current;
 
-  /// The previous month up to [previousDate]; null when there is nothing fair to compare with.
+  /// The figures of [previousMonth]; null when there is nothing fair to compare with.
   final MonthFigures? previous;
 
-  /// Same day of the previous month, or its last one when all of it counts.
-  final LisbonDate previousDate;
-
-  bool get isWholeMonth => previousDate.day == previousDate.yearMonth.lengthInDays;
+  final PreviousMonth previousMonth;
 
   factory MonthComparison.of(
     LisbonDate today, {
     required FinanceMonthSummary? current,
     required FinanceMonthSummary? previous,
   }) {
-    final before = today.yearMonth.addMonths(-1);
-    final isWhole = today.day >= before.lengthInDays || today.day == today.yearMonth.lengthInDays;
+    final previousMonth = PreviousMonth.of(today);
     return MonthComparison._(
       _total(current),
       previous == null
           ? null
-          : isWhole
+          : previousMonth.isWhole
           ? _total(previous)
           : _upTo(today.day, previous),
-      isWhole ? before.lastDay : LisbonDate(before.year, before.month, today.day),
+      previousMonth,
     );
   }
 

@@ -10,7 +10,7 @@ import '../routes.dart';
 import '../strings.dart';
 import 'category_icons.dart';
 import 'feedback.dart';
-import 'private_text.dart';
+import 'private_amount.dart';
 import 'transaction_tile.dart';
 
 typedef Confirmed = ({Doc<FinanceTransaction> saved, VoidCallback undo});
@@ -176,7 +176,7 @@ class _PendingTile extends StatelessWidget {
             ].join(' · '),
           ),
           trailing: isPrivate
-              ? PrivateText(signedAmount(tx), style: theme.textTheme.titleMedium)
+              ? PrivateAmount(signedAmount(tx), style: theme.textTheme.titleMedium)
               : Text(signedAmount(tx), style: theme.textTheme.titleMedium),
           onTap: open,
         ),

@@ -8,10 +8,9 @@ import '../../app/providers.dart';
 import '../../app/routes.dart';
 import '../../app/strings.dart';
 import '../../app/widgets/pending_list.dart';
-import '../../app/widgets/private_text.dart';
+import '../../app/widgets/private_amount.dart';
 import '../../domain/home/attention.dart';
 import '../../domain/ledger/statements.dart';
-import 'home_section.dart';
 
 /// What needs the owner, most urgent first (RF-FIN-76, RF-HUB-42).
 class AttentionCard extends ConsumerWidget {
@@ -127,7 +126,7 @@ class AttentionCard extends ConsumerWidget {
       leading: Icon(Icons.credit_card, color: scheme.error),
       title: Text(bills.length == 1 ? 'Extrato ${card.name}' : '${bills.length} extratos ${card.name}'),
       subtitle: Text(when),
-      trailing: PrivateText(
+      trailing: PrivateAmount(
         PtFormat.money(Money.sum(bills.map((bill) => bill.due))),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.error),
       ),
@@ -142,7 +141,7 @@ class AttentionCard extends ConsumerWidget {
     subtitle: Text(FinanceStrings.day(item.date)),
     trailing: item.amount == null
         ? const Text('valor varia')
-        : PrivateText(PtFormat.money(item.amount!), style: Theme.of(context).textTheme.bodyMedium),
+        : PrivateAmount(PtFormat.money(item.amount!), style: Theme.of(context).textTheme.bodyMedium),
     onTap: () =>
         context.push(item.kind == UpcomingKind.cardPayment ? Routes.card(item.id) : Routes.recurringItem(item.id)),
   );

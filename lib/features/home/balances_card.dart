@@ -5,10 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/strings.dart';
-import '../../app/widgets/private_text.dart';
+import '../../app/widgets/private_amount.dart';
 import '../../app/widgets/setup_tiles.dart';
 import '../../domain/home/balances.dart';
-import 'home_section.dart';
 
 /// "Disponível" and every account, side by side (RF-FIN-31, 38).
 class BalancesCard extends StatelessWidget {
@@ -36,7 +35,7 @@ class BalancesCard extends StatelessWidget {
         ListTile(
           title: const Text('Disponível'),
           subtitle: const Text('Numerário e contas à ordem'),
-          trailing: PrivateText(
+          trailing: PrivateAmount(
             PtFormat.money(available),
             style: theme.textTheme.headlineSmall?.copyWith(
               color: available.isNegative ? theme.colorScheme.error : null,
@@ -92,7 +91,7 @@ class _AccountCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                PrivateText(
+                PrivateAmount(
                   PtFormat.money(value.balanceCents),
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: value.balanceCents.isNegative ? theme.colorScheme.error : null,
@@ -102,7 +101,7 @@ class _AccountCard extends StatelessWidget {
                   Text(FinanceStrings.accountType(value.type), style: theme.textTheme.bodySmall)
                 else ...[
                   Text('Limite disponível', style: theme.textTheme.bodySmall),
-                  PrivateText(PtFormat.money(card.limitCents + value.balanceCents), style: theme.textTheme.bodySmall),
+                  PrivateAmount(PtFormat.money(card.limitCents + value.balanceCents), style: theme.textTheme.bodySmall),
                 ],
               ],
             ),
