@@ -139,7 +139,7 @@ The **mark** is the newest `updatedAt` the server confirmed. It is kept in the p
 
 - there is no mark: first open, after signing out, or the collection is empty;
 - the copy has fewer documents than the mark says;
-- `finance/main.lastDeletionAt` changed: a deleted document never shows up in a query of changes, so `FinanceStore.deleteForGood` writes it with every physical delete;
+- `finance/main.lastDeletionAt` changed: a deleted document never shows up in a query of changes, so `FinanceStore.deleteForGood` writes it with every physical delete. If the app is already following the whole collection when it changes, that listener stays open and the full read happens at the next opening;
 - 30 days passed since the last full read, or the clock of the phone went back.
 
 With an empty copy the screen waits for the server, so that an existing account never looks like a new one. A new repository that writes to one of these collections must set `updatedAt`.
